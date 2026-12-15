@@ -166,6 +166,7 @@ h2.sec{font-size:20px;margin:18px 0 10px}
     <div class="tools">
       <div class="seg" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
       <span class="muted" style="font-size:13px" id="aiNote">IA: cerca de 70 MB na primeira vez</span>
+      <label class="muted" style="font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:36px"><input type="checkbox" id="aiAuto" checked style="width:18px;height:18px"> Usar IA automaticamente</label>
     </div>
     <div class="tools">
       <div class="seg" role="group" aria-label="Filtro de visualização" id="views"></div>
@@ -459,11 +460,16 @@ $('views').innerHTML=VIEWS.map(v=>`<button data-v="${v.id}" aria-pressed="${v.id
 $('chips').innerHTML=LAYERS.map(l=>`<button class="chip" data-l="${l.id}" aria-pressed="${l.on}"><i style="background:${l.c}"></i>${l.n}</button>`).join('');
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;[...$('views').children].forEach(x=>x.setAttribute('aria-pressed',x==b));render()};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=LAYERS.find(x=>x.id==b.dataset.l);l.on=!l.on;b.setAttribute('aria-pressed',l.on);buildOverlay();render()};
-$('srcs').onclick=async e=>{const b=e.target.closest('button');if(!b||!A)return;const want=b.dataset.s;
+async function useSource(want){if(!A)return;const a0=A;
   if(want=='ai'&&!A.ai){const bs=[...$('srcs').children];bs.forEach(x=>x.disabled=true);
     try{await runAI();$('aiNote').textContent='Modelos de uso não comercial (pesquisa)'}catch(err){console.error(err);msg('Os modelos de IA não puderam rodar neste navegador: '+(err&&err.message||err));bs.forEach(x=>x.disabled=false);status('Análise pronta (detecção clássica)');return}
-    bs.forEach(x=>x.disabled=false)}
-  setSource(want);status(want=='ai'?'Análise pronta · detecção por IA (pesquisa)':'Análise pronta · detecção clássica')};
+    bs.forEach(x=>x.disabled=false);if(A!==a0)return}
+  setSource(want);status(want=='ai'?'Análise pronta · detecção por IA (pesquisa)':'Análise pronta · detecção clássica')}
+$('srcs').onclick=e=>{const b=e.target.closest('button');if(b)useSource(b.dataset.s)};
+// IA automática: as rugas da detecção clássica são fracas (Dice 0,21 contra 0,62 da IA no FFHQ-Wrinkle)
+const aiAuto=()=>{try{return localStorage.getItem('mdp-ia-auto')!=='0'}catch(e){return true}};
+$('aiAuto').checked=aiAuto();
+$('aiAuto').onchange=e=>{try{localStorage.setItem('mdp-ia-auto',e.target.checked?'1':'0')}catch(err){}};
 $('op').oninput=render;$('split').oninput=render;
 
 /* ---------- análise ---------- */
@@ -522,7 +528,7 @@ async function analyze(img,opts={}){
   const uMouth=(Math.abs(uvI(61).u)+Math.abs(uvI(291).u))/2,uNose=(Math.abs(uvI(98).u)+Math.abs(uvI(327).u))/2;
   const alR=uvI(98),alL=uvI(327),mR=uvI(61),mL=uvI(291);
   const zone=new Uint8Array(N);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!skin[i])continue;
+  const zoneOf=(x,y)=>{
     const q=UV({x,y}),u=q.u,v=q.v,au=Math.abs(u),R=u<0;let z=0;
     if(au<.32&&v>=vBrow-.5&&v<=v168+.12)z=2;
     else if(v<vBrow-.08)z=1;
@@ -535,7 +541,8 @@ async function analyze(img,opts={}){
     else if(au<uMouth*1.3&&v<vLipBot+.28)z=12;
     else if(au<uMouth*1.2)z=13;
     else z=R?14:15;
-    zone[i]=z}
+    return z};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(skin[i])zone[i]=zoneOf(x,y)}
 
   status('Corrigindo a cor pelo branco dos olhos…');await tick();
   const d0=img0.data;
@@ -615,7 +622,7 @@ async function analyze(img,opts={}){
   const ITA_G=[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']];
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
-  A={W,H,N,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
+  A={W,H,N,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
      wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
   computeStats();const zones=A.zones;
 
@@ -653,12 +660,14 @@ function computeStats(){
   const {W,H,N,zone,L,Bb,Hb,HbMed,pg,tex,sh,wr,acne,UV}=A,sk=A.skinUse;
   const inSk=c=>sk[clamp(Math.round(c.cy),0,H-1)*W+clamp(Math.round(c.cx),0,W-1)];
   const spots=A.spots.filter(inSk),scars=A.scars.filter(inSk);
-  const Z=ZN.map(()=>({n:0,wr:0,red:0,pg:0,tex:0,sh:0,L:0,b:0,acne:0,spots:0,scars:0}));
-  for(let i=0;i<N;i++){const z=zone[i];if(!z||!sk[i])continue;const q=Z[z];q.n++;q.wr+=wr[i];q.red+=Math.max(0,Hb[i]-HbMed);q.pg+=pg[i];q.tex+=tex[i];q.sh+=sh[i];q.L+=L[i];q.b+=Bb[i]}
+  const Z=ZN.map(()=>({n:0,nw:0,wr:0,red:0,pg:0,tex:0,sh:0,L:0,b:0,acne:0,spots:0,scars:0}));
+  const wAI=A.src=='ai'&&A.ai&&A.ai.zoneW;
+  for(let i=0;i<N;i++){const z=zone[i];if(!z||!sk[i])continue;const q=Z[z];q.n++;if(!wAI){q.nw++;q.wr+=wr[i]}q.red+=Math.max(0,Hb[i]-HbMed);q.pg+=pg[i];q.tex+=tex[i];q.sh+=sh[i];q.L+=L[i];q.b+=Bb[i]}
+  if(wAI){const zw=A.ai.zoneW;for(let i=0;i<N;i++){const z=zw[i];if(!z)continue;Z[z].nw++;Z[z].wr+=wr[i]}} // rugas por IA: pele do SegFormer
   const zAt=(x,y)=>zone[clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1)];
   acne.forEach(c=>{const z=zAt(c.cx,c.cy);if(z)Z[z].acne++});spots.forEach(c=>{const z=zAt(c.cx,c.cy);if(z)Z[z].spots++});scars.forEach(c=>{const z=zAt(c.cx,c.cy);if(z)Z[z].scars++});
   const sat=(x,k)=>Math.round(100*(1-Math.exp(-x/k)));
-  const idx=q=>({wr:sat(q.wr/q.n,.035),red:sat(q.red/q.n,.08),pg:sat(q.pg/q.n,.02),tex:sat(q.tex/q.n,1.2),sh:sat(q.sh/q.n,.04)});
+  const idx=q=>({wr:sat(q.wr/Math.max(1,q.nw),.035),red:sat(q.red/q.n,.08),pg:sat(q.pg/q.n,.02),tex:sat(q.tex/q.n,1.2),sh:sat(q.sh/q.n,.04)});
   A.zones=Z.map((q,i)=>i&&q.n>=50?{i,n:q.n,acne:q.acne,spots:q.spots,scars:q.scars,L:q.L/q.n,b:q.b/q.n,...idx(q)}:null);
   const tot=Z.slice(1).reduce((t,q)=>{for(const k in q)t[k]=(t[k]||0)+q[k];return t},{});
   A.G=idx(tot);
@@ -684,6 +693,12 @@ async function session(key){
   return SESS[key];
 }
 const IMN=[.485,.456,.406],ISD=[.229,.224,.225];
+// Shades-of-Gray (Finlayson e Trezzi, 2004), igual ao color_normalize do Skinlens usado no treino do modelo de rugas
+function shadesOfGray(c,p){const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),d=im.data,n=d.length/4;
+  const m=[0,0,0];for(let i=0;i<n;i++)for(let k=0;k<3;k++)m[k]+=Math.pow(d[i*4+k]+1,p);
+  const il=m.map(v=>Math.pow(v/n,1/p)),mu=(il[0]+il[1]+il[2])/3;
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)d[i*4+k]=clamp((d[i*4+k]+1)*mu/il[k]-1,0,255);
+  x.putImageData(im,0,0)}
 function toTensor(canvas,w,h,pad32){
   const W2=pad32?Math.ceil(w/32)*32:w,H2=pad32?Math.ceil(h/32)*32:h;
   const d=canvas.getContext('2d').getImageData(0,0,w,h).data,t=new Float32Array(3*W2*H2),P=W2*H2;
@@ -701,12 +716,15 @@ async function runAI(){
   const segSkin=new Uint8Array(N);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sx=Math.min(511,Math.floor(x*512/W)),sy=Math.min(511,Math.floor(y*512/H)),i=sy*512+sx;let best=0,bv=-1e9;for(let c=0;c<19;c++){const v=lg[c*P+i];if(v>bv){bv=v;best=c}}segSkin[y*W+x]=best==1||best==10?1:0}
   const skinUse=new Uint8Array(N);for(let i=0;i<N;i++)skinUse[i]=A.skin[i]&&segSkin[i];
-  // 2) rugas: U-Net (FFHQ-Wrinkle), entrada com 600 px de largura, limiar 0,65
+  // 2) rugas: U-Net (FFHQ-Wrinkle) com o mesmo preparo do treino (Skinlens): foto original, rosto com 600 px de
+  //    largura, cor por Shades-of-Gray (p=6) e limiar 0,65. A máscara é a pele do SegFormer: a máscara clássica
+  //    tira sombras escuras e cortava cerca de 25% das rugas marcadas por especialistas no FFHQ-Wrinkle.
   const sWr=await session('wr');status('Procurando rugas com IA…');await tick();
-  const w2=600,h2=Math.round(H*600/W),c2=cnv(w2,h2);c2.getContext('2d').drawImage(baseC,0,0,w2,h2);
+  const w2=600,h2=Math.round(H*600/W),c2=cnv(w2,h2);{const x2=c2.getContext('2d');x2.imageSmoothingQuality='high';x2.drawImage(sCan,crop.x0,crop.y0,crop.cw,crop.ch,0,0,w2,h2);shadesOfGray(c2,6)}
   const T2=toTensor(c2,w2,h2,true);const o2=await sWr.run({image:T2.t});const pr=o2.logit.data,lt=Math.log(.65/.35);
-  const wrAI=new Uint8Array(N);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sx=Math.min(w2-1,Math.floor(x*w2/W)),sy=Math.min(h2-1,Math.floor(y*h2/H));const i=y*W+x;wrAI[i]=pr[sy*T2.W2+sx]>lt&&skinUse[i]?1:0}
+  const wrAI=new Uint8Array(N),wrSkin=new Uint8Array(N),zoneW=new Uint8Array(N);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sx=Math.min(w2-1,Math.floor(x*w2/W)),sy=Math.min(h2-1,Math.floor(y*h2/H));const i=y*W+x;
+    if(!segSkin[i])continue;wrSkin[i]=1;zoneW[i]=A.zone[i]||A.zoneOf(x,y);wrAI[i]=pr[sy*T2.W2+sx]>lt?1:0}
   // 3) acne: U-Net (ACNE04 + Acne04-v2), escala de treino 5,1 px/mm, limiar 0,75
   const sAc=await session('ac');status('Procurando lesões de acne com IA…');await tick();
   let f=5.1*crop.k/pxmm;const w3=Math.round(crop.cw*f),h3=Math.round(crop.ch*f);
@@ -716,7 +734,7 @@ async function runAI(){
   const bin=new Uint8Array(w3b*h3b);for(let y=0;y<h3b;y++)for(let x=0;x<w3b;x++)bin[y*w3b+x]=p3[y*T3.W2+x]>l3?1:0;
   const sc=crop.k/f;
   const acneAI=comps(bin,w3b,h3b).out.filter(c=>c.n>=4).map(c=>({cx:c.cx*sc,cy:c.cy*sc,n:c.n*sc*sc})).filter(c=>skinUse[clamp(Math.round(c.cy),0,H-1)*W+clamp(Math.round(c.cx),0,W-1)]);
-  A.ai={skinUse,wr:wrAI,acne:acneAI};
+  A.ai={skinUse,wr:wrAI,wrSkin,zoneW,acne:acneAI};
 }
 function setSource(src){
   A.src=src;
@@ -812,7 +830,8 @@ async function handle(f){
   lastImg=img;await runAnalyze(img,{});
 }
 async function runAnalyze(img,opts){
-  try{await analyze(img,opts)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e))}
+  try{await analyze(img,opts)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e));return}
+  if(aiAuto()&&A&&!A.ai)await useSource('ai');
 }
 $('file').onchange=e=>handle(e.target.files[0]);
 const dz=$('drop');
@@ -942,7 +961,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const ALG_VERSION='0.6.0';
+const ALG_VERSION='0.7.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});

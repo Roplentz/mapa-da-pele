@@ -12,7 +12,9 @@
    - Manchas: melanina − média local > max(mediana + 3·σ_MAD, 0,10), sem excesso de Hb.
    - Rugas: maior autovalor da Hessiana (σ = 1,6 e 2,8 px), filtro tipo Frangi, no componente de sombreamento; componentes alongados.
    - Textura: |G(0,8) − G(2,4)|; relevo: DoG de escala média (experimental); brilho: fração especular.
-7. **Modo pesquisa (IA)**: SegFormer-B0 (CelebAMask-HQ, classes pele e nariz) refina a máscara; U-Net ResNet34 de rugas (entrada 600 px, limiar 0,65); U-Net ResNet34 de acne (escala 5,1 px/mm pela íris, limiar 0,75, área ≥ 4 px). Pesos int8 por canal.
+7. **Modo pesquisa (IA)**: roda automaticamente depois da análise clássica (opção "Usar IA automaticamente", guardada no navegador). SegFormer-B0 (CelebAMask-HQ, classes pele e nariz) refina a máscara; U-Net ResNet34 de acne (escala 5,1 px/mm pela íris, limiar 0,75, área ≥ 4 px). Pesos int8 por canal.
+   - Rugas (v0.7.0): U-Net ResNet34 do Skinlens treinada no FFHQ-Wrinkle, com o mesmo preparo do treino: recorte do rosto direto da foto original (sem a correção pela esclera), 600 px de largura, cor por Shades-of-Gray (p = 6) e limiar 0,65. A máscara das rugas é a pele do SegFormer (classes pele e nariz), não a máscara clássica, que tira sombras escuras e cortava cerca de 25% das rugas marcadas por especialistas. O índice de rugas por zona usa a mesma máscara como denominador.
+   - Conferência no FFHQ-Wrinkle (rótulos manuais de Moon et al., 19 fotos da lista de teste oficial, mesma tolerância de 3 px em imagens de 1024 px): detecção clássica Dice 0,21 (sensibilidade 51%); IA na v0.6.0 Dice 0,63 (sensibilidade 77%); IA na v0.7.0 ver `docs/ROADMAP.md`. Parte dessas fotos pode ter entrado no treino do Skinlens (divisão aleatória própria); o Skinlens relata Dice 0,618 no seu grupo de teste separado. A U-Net ResNet50 de rmsandu (Hugging Face) ficou abaixo (Dice 0,54) e o modelo oficial dos autores do FFHQ-Wrinkle exige um mapa de textura como 4º canal, que não é reproduzível no navegador.
 8. **Escalas**: Hayashi por hemiface (clássico: 5/20/50; IA: 13/69/121, calibração do Skinlens no ACNE04). ITA° = atan((L* − 50)/b*) (Chardon et al., 1991). Escala mm pela íris (11,7 mm).
 
 ## Captura com guia (ao vivo)
@@ -42,6 +44,7 @@ Pares de teste-reteste: duas primeiras sessões do mesmo participante na mesma d
 - Chardon A, Cretois I, Hourseau C. Skin colour typology and suntanning pathways. *Int J Cosmet Sci*. 1991;13(4):191–208.
 - Frangi AF, et al. Multiscale vessel enhancement filtering. *MICCAI*. 1998.
 - Wu X, et al. Joint acne image grading and counting via label distribution learning (ACNE04). *ICCV*. 2019.
-- Moon S, et al. Facial wrinkle segmentation for cosmetic dermatology (FFHQ-Wrinkle). *ICPR*. 2024.
+- Moon J, Chung H, Jang I. Facial wrinkle segmentation for cosmetic dermatology: pretraining with texture map-based weak supervision (FFHQ-Wrinkle). *ICPR*. 2024. arXiv:2408.10060.
+- Finlayson GD, Trezzi E. Shades of gray and colour constancy. *Color Imaging Conf*. 2004.
 - Skinlens (github.com/SyueFa/Skinlens), código MIT.
 - Umeyama S. Least-squares estimation of transformation parameters between two point patterns. *IEEE TPAMI*. 1991;13(4):376–80.

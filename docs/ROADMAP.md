@@ -14,11 +14,24 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 5 | Dados para pesquisa: marcação por especialista (acne, manchas, cicatrizes, rugas) com avaliação cega por padrão e concordância imediata com o app e entre avaliadores; lesões e máscara de rugas guardadas na sessão; exportação de lesões em mm no sistema de coordenadas do rosto; modelo de TCLE; publicação na Vercel com acesso protegido (`vercel.json`) | ✅ |
 | 6 | Validação: painel no app (pares de teste-reteste automáticos por participante e data; ICC(2,1), viés e MDC95; concordância app × avaliadores e entre avaliadores; kappa ponderado do Hayashi); a comparação antes/depois passa a usar a MDC95 medida; `tools/validacao.py` (IC95%, Bland-Altman, análise por zona, F1 de rugas) conferido com os valores publicados de Shrout & Fleiss; protocolo do estudo com cálculo amostral (`docs/PROTOCOLO_VALIDACAO.md`). **Ferramentas prontas; resultados dependem da coleta.** | 🟡 |
 
+## Correções depois dos sprints
+
+- **v0.7.0 — rugas** (teste do usuário: detecção fraca ou ausente). Conferido contra os rótulos manuais do FFHQ-Wrinkle (19 fotos da lista de teste oficial, imagens de 1024 px, tolerância de 3 px):
+
+  | Detecção | Dice | Precisão | Sensibilidade |
+  |---|---|---|---|
+  | Clássica (filtro de Hessiana) | 0,21 | 25% | 51% |
+  | IA v0.6.0 | 0,63 | 91% | 77% |
+  | **IA v0.7.0** | **0,69** | **91%** | **90%** |
+
+  Causas: a máscara de pele clássica (que tira sombras) cortava ~25% das rugas; a entrada do modelo usava a foto corrigida pela esclera em vez do preparo do treino. Correções: máscara das rugas pela pele do SegFormer, recorte direto da foto original com Shades-of-Gray (p = 6), IA rodando automaticamente após a análise (opção "Usar IA automaticamente"). Alternativas públicas testadas: U-Net ResNet50 de rmsandu (Hugging Face) Dice 0,54; modelo oficial dos autores do FFHQ-Wrinkle exige mapa de textura como 4º canal. `tools/avaliar_rugas_ffhq.py` reproduz a conferência (30 fotos: Dice 0,71).
+
 ## Pendências conhecidas
 
 - Contagem clássica de acne instável: a mesma foto girada 6° e 5% mais clara passou de 7 para 20 lesões (teste sintético). Usar o modo IA para acne e medir a repetibilidade no Sprint 6.
 
-- Índices 0–100 calibrados em poucas fotos; o modo IA marca rugas mais largas e infla o índice de rugas (recalibrar no Sprint 6).
+- Índices 0–100 calibrados em poucas fotos; o índice de rugas pela IA satura (93/100) em rostos com muitas rugas: recalibrar com os dados da coleta.
+- Detecção clássica de rugas é fraca (Dice 0,21) e marca barba e textura; serve só como alternativa quando a IA não roda.
 - Correção de cor pela esclera clareia a pele em relação à cartela (teste sintético: ITA 70–74° pela esclera vs. 53–54° pela cartela). Em pesquisa, usar sempre a cartela.
 - Limiares de foco (1,5 na análise; 60 no guia ao vivo) provisórios: calibrar com fotos reais.
 - ICA de cromóforos cai para os vetores de referência em fotos de baixa resolução.
