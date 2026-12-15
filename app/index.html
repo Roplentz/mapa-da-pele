@@ -40,7 +40,8 @@ header h1{font-size:42px;letter-spacing:-.02em}
     <p id="status">Envie uma foto frontal do rosto para começar.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <label class="btn primary" for="file">Enviar foto</label>
+    <button id="bGuide" class="primary">Fotografar com guia</button>
+    <label class="btn" for="file">Enviar foto</label>
     <input type="file" id="file" accept="image/*">
     <button id="bCopy" hidden>Copiar relatório</button>
   </div>
@@ -110,6 +111,54 @@ h2.sec{font-size:20px;margin:18px 0 10px}
 .qual li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;margin:6px 0;font-size:15px}
 .qual li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--c,#3aa66a)}
 </style>
+
+<style>
+#camsec,#calsec{max-width:1280px;margin:0 auto;padding:8px 20px 24px}
+.camgrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.camgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+#camview{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:78vh}
+#camview video,#camview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#camview.mirror video,#camview.mirror canvas{transform:scaleX(-1)}
+#ccount{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;font-weight:700;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
+.qual li.bad::before{background:#d9534f}.qual li.wait::before{background:#9aa7b0}
+#calcv{width:100%;height:auto;display:block;border-radius:10px;background:#000;cursor:crosshair;touch-action:manipulation}
+</style>
+<section id="camsec" hidden>
+  <div class="panel camgrid">
+    <div id="camview" class="mirror"><video id="cvid" playsinline muted></video><canvas id="cov"></canvas><div id="ccount"></div></div>
+    <div>
+      <h2 style="font-size:24px;margin-bottom:6px">Foto padronizada</h2>
+      <p class="muted" style="margin:0 0 12px;font-size:15px">Encaixe o rosto no contorno. A foto é tirada sozinha quando todos os itens ficam verdes por 1 segundo.</p>
+      <ul class="qual" id="checks"></ul>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="autoCap" checked style="width:20px;height:20px"> Captura automática</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button id="bShot" class="primary">Capturar agora</button>
+        <button id="bFlip">Trocar câmera</button>
+        <button id="bCamClose">Cancelar</button>
+      </div>
+      <p class="muted" style="font-size:14px;margin:12px 0 0">Melhor resultado: câmera traseira com outra pessoa fotografando, luz difusa de frente, fundo neutro, 40–50 cm de distância. Se usar cartela de cores, segure-a ao lado do rosto, no mesmo plano.</p>
+    </div>
+  </div>
+</section>
+
+<section id="calsec" hidden>
+  <div class="panel">
+    <h2 style="font-size:22px;margin-bottom:8px">Calibrar a cor com uma referência na foto</h2>
+    <div class="tools" style="margin:0 0 10px">
+      <div class="seg" role="group" aria-label="Tipo de referência" id="calkind"><button data-k="cc24" aria-pressed="true">Cartela de 24 cores</button><button data-k="white" aria-pressed="false">Cartão branco ou cinza</button></div>
+    </div>
+    <p id="calhelp" style="margin:0 0 10px;font-size:15px"></p>
+    <canvas id="calcv" aria-label="Foto para marcar a referência de cor"></canvas>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+      <button id="calApply" class="primary" disabled>Aplicar e reanalisar</button>
+      <button id="calUndo">Desfazer toque</button>
+      <button id="calClear">Remover calibração</button>
+      <button id="calClose">Fechar</button>
+      <span id="calInfo" class="muted" style="font-size:14px"></span>
+    </div>
+  </div>
+</section>
+
 <section id="work" hidden>
   <div id="viewer" class="panel">
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
@@ -134,6 +183,7 @@ h2.sec{font-size:20px;margin:18px 0 10px}
     <ol class="top" id="top"></ol>
     <h2 class="sec">Qualidade da foto</h2>
     <ul class="qual" id="qual"></ul>
+    <button id="bCalOpen" style="margin-top:12px">Calibrar a cor com cartela ou cartão</button>
     <h2 class="sec">Pontos faciais</h2>
     <p id="mesh" style="margin:0;font-size:15px"></p>
   </div>
@@ -193,7 +243,7 @@ const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
 /* ---------- modelo ---------- */
-let fl=null;
+let fl=null,MP=null;
 async function loadModel(){
   if(fl)return fl;
   status('Carregando o modelo facial (5 MB)…');
@@ -203,7 +253,8 @@ async function loadModel(){
   status('Iniciando o motor de visão (9 MB)…');
   const base=new URL('./wasm/',location.href).href;
   const fs={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'};
-  const opt=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numFaces:1,outputFacialTransformationMatrixes:true});
+  MP={mp,fs,buf};
+  const opt=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
   try{fl=await mp.FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){fl=await mp.FaceLandmarker.createFromOptions(fs,opt('CPU'))}
   return fl;
 }
@@ -339,16 +390,33 @@ $('srcs').onclick=async e=>{const b=e.target.closest('button');if(!b||!A)return;
 $('op').oninput=render;$('split').oninput=render;
 
 /* ---------- análise ---------- */
-async function analyze(img){
+
+/* detecção em duas passadas: imagem inteira ou janelas (rostos pequenos na foto), depois recorte ao redor do rosto */
+function detectFace(c){
+  const tryOn=(x,y,w,h)=>{x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));w=Math.round(Math.min(w,c.width-x));h=Math.round(Math.min(h,c.height-y));
+    const t=cnv(w,h);t.getContext('2d').drawImage(c,x,y,w,h,0,0,w,h);const r=fl.detect(t);
+    return r.faceLandmarks&&r.faceLandmarks.length?{r,lm:r.faceLandmarks[0].map(p=>({x:x+p.x*w,y:y+p.y*h,z:p.z}))}:null};
+  let hit=tryOn(0,0,c.width,c.height);
+  for(const f of [.6,.4]){if(hit)break;const S=Math.min(c.width,c.height)*f,st=S/2;
+    for(let y=0;y+S<=c.height+1&&!hit;y+=st)for(let x=0;x+S<=c.width+1&&!hit;x+=st)hit=tryOn(x,y,S,S)}
+  if(!hit)return null;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of hit.lm){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+  const S=Math.max(x1-x0,y1-y0)*1.8,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  if(S<Math.min(c.width,c.height)*.85){const ref=tryOn(cx-S/2,cy-S/2,S,S);if(ref)return ref}
+  return hit;
+}
+async function analyze(img,opts={}){
   msg('');$('bCopy').hidden=true;
   await loadModel();
   status('Procurando o rosto…');await tick();
   const maxS=1800,sc=Math.min(1,maxS/Math.max(img.naturalWidth,img.naturalHeight));
   const sw=Math.round(img.naturalWidth*sc),sh=Math.round(img.naturalHeight*sc);
   const sCan=document.createElement('canvas');sCan.width=sw;sCan.height=sh;sCan.getContext('2d').drawImage(img,0,0,sw,sh);
-  const r=fl.detect(sCan);
-  if(!r.faceLandmarks||!r.faceLandmarks.length){status('Nenhum rosto encontrado.');msg('Não encontrei um rosto nesta foto. Use uma foto frontal, bem iluminada, com o rosto inteiro visível.');return}
-  const lmS=r.faceLandmarks[0].map(p=>({x:p.x*sw,y:p.y*sh,z:p.z}));
+  const sRaw=cnv(sw,sh);sRaw.getContext('2d').drawImage(sCan,0,0);
+  if(opts.ccm)applyCCM(sCan,opts.ccm.M);
+  const det=detectFace(sCan);
+  if(!det){status('Nenhum rosto encontrado.');msg('Não encontrei um rosto nesta foto. Use uma foto frontal, bem iluminada, com o rosto inteiro visível.');return}
+  const r=det.r,lmS=det.lm;
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of lmS){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const mg=.07*(x1-x0);x0=Math.max(0,x0-mg);y0=Math.max(0,y0-mg);x1=Math.min(sw,x1+mg);y1=Math.min(sh,y1+mg);
   const cw=x1-x0,ch=y1-y0,W=640,k=W/cw,H=Math.round(ch*k);
@@ -398,7 +466,7 @@ async function analyze(img){
   for(let i=0;i<N;i++){lr[i]=LIN[d0[i*4]];lg[i]=LIN[d0[i*4+1]];lb[i]=LIN[d0[i*4+2]]}
   const irisRr=Math.hypot(P(469).x-P(471).x,P(469).y-P(471).y)/2,irisLr=Math.hypot(P(474).x-P(476).x,P(474).y-P(476).y)/2;
   const pxmm=(irisRr+irisLr)/11.7; // diâmetro médio da íris humana ≈ 11,7 mm
-  const wb=whiteBalance(lr,lg,lb,W,H,[{poly:EYE_R.map(P),c:P(468),r:irisRr*1.2},{poly:EYE_L.map(P),c:P(473),r:irisLr*1.2}],skin);
+  const wb=opts.ccm?{k:[1,1,1],w:1,cal:opts.ccm}:whiteBalance(lr,lg,lb,W,H,[{poly:EYE_R.map(P),c:P(468),r:irisRr*1.2},{poly:EYE_L.map(P),c:P(473),r:irisLr*1.2}],skin);
   for(let i=0;i<N;i++){lr[i]*=wb.k[0];lg[i]*=wb.k[1];lb[i]*=wb.k[2]}
   const baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;{const x=baseC.getContext('2d'),im=x.createImageData(W,H),o=im.data;for(let i=0;i<N;i++){o[i*4]=toS(lr[i]);o[i*4+1]=toS(lg[i]);o[i*4+2]=toS(lb[i]);o[i*4+3]=255}x.putImageData(im,0,0)}
 
@@ -471,7 +539,7 @@ async function analyze(img){
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
   A={W,H,N,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
-     wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null};
+     wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
   computeStats();const zones=A.zones;
 
   // qualidade
@@ -487,9 +555,13 @@ async function analyze(img){
   const cd=zones[8]&&zones[9]?zones[8].L-zones[9].L:0;
   q.push(Math.abs(cd)>7?{c:'#e8a23a',t:`Luz desigual entre os lados do rosto (diferença de ${Math.round(Math.abs(cd))} em L*): compare lados com cautela.`}:{t:'Iluminação equilibrada entre os lados.'});
 
-  q.push({c:wb.w<.3?'#e8a23a':undefined,t:`Correção de cor: ${wb.w>=.3?`pelo branco dos olhos (confiança ${Math.round(wb.w*100)}%)`:'por estimativa geral da cena (olhos pouco visíveis); para comparar fotos, mantenha a mesma luz'}.`});
+  if(wb.cal)q.push({c:wb.cal.dE>6?'#e8a23a':undefined,t:`Correção de cor: por ${wb.cal.kind}${wb.cal.dE!=null?` (erro médio ΔE ${wb.cal.dE.toFixed(1).replace('.',',')})`:''}.`});
+  else q.push({c:wb.w<.3?'#e8a23a':undefined,t:`Correção de cor: ${wb.w>=.3?`pelo branco dos olhos (confiança ${Math.round(wb.w*100)}%)`:'por estimativa geral da cena (olhos pouco visíveis); para comparar fotos, mantenha a mesma luz'}.`});
   q.push({c:pxmm<5?'#e8a23a':undefined,t:`Escala pela íris: ${pxmm.toFixed(1).replace('.',',')} px/mm${pxmm<5?' (baixa: lesões menores que 1 mm não aparecem)':''}.`});
   q.push({t:`Separação de pigmentos: ${cb.src}.`});
+  {let s2=0,n2=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!skE[i])continue;const l=4*L[i]-L[i-1]-L[i+1]-L[i-W]-L[i+W];s2+=l*l;n2++}
+   const sharp=n2?s2/n2:0;A.sharp=sharp;q.push(sharp<SHARP_MIN?{c:'#e8a23a',t:`Foco: imagem pouco nítida (índice ${sharp.toFixed(1).replace('.',',')}); rugas finas e poros ficam subestimados.`}:{t:`Foco adequado (índice ${sharp.toFixed(1).replace('.',',')}).`})}
+  {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;if(bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5)q.push({c:'#e8a23a',t:'Olhos fechados ou semicerrados: a correção de cor pelos olhos fica menos confiável.'})}
   A.q=q;A.pose=pose;
   buildViews();buildOverlay();
   $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;
@@ -498,6 +570,7 @@ async function analyze(img){
 }
 
 /* ---------- estatísticas (recalculadas ao trocar a fonte de detecção) ---------- */
+const SHARP_MIN=1.5;
 const HAY=['sem lesões inflamatórias','leve','moderada','grave','muito grave'];
 function computeStats(){
   const {W,H,N,zone,L,Bb,Hb,HbMed,pg,tex,sh,wr,acne,UV}=A,sk=A.skinUse;
@@ -647,7 +720,7 @@ function showResults(){
 $('bCopy').onclick=async()=>{
   if(!A)return;const {G,counts,zones,q}=A;
   const t=['Mapa da Pele — relatório',`Data: ${new Date().toLocaleDateString('pt-BR')}`,`Detecção: ${A.src=='ai'?'IA (modelos de pesquisa, uso não comercial)':'clássica (filtros de imagem)'}`,'',
-    ...MET.map(m=>`${m.n}: ${G[m.k]}/100`),`Pontos inflamatórios prováveis: ${counts.acne}`,`Manchas localizadas: ${counts.spots}`,`Irregularidades de relevo (experimental): ${counts.scars}`,`Acne (Hayashi, por hemiface): ${A.hayTxt} (${A.half[0]} dir., ${A.half[1]} esq.)`,`Tom de pele: ITA ${Math.round(A.ita)}° (${A.itaG})`,`Escala: ${A.pxmm.toFixed(1)} px/mm (íris)`,'',
+    ...MET.map(m=>`${m.n}: ${G[m.k]}/100`),`Pontos inflamatórios prováveis: ${counts.acne}`,`Manchas localizadas: ${counts.spots}`,`Irregularidades de relevo (experimental): ${counts.scars}`,`Acne (Hayashi, por hemiface): ${A.hayTxt} (${A.half[0]} dir., ${A.half[1]} esq.)`,`Tom de pele: ITA ${Math.round(A.ita)}° (${A.itaG})`,`Escala: ${A.pxmm.toFixed(1)} px/mm (íris)`,`Diâmetro médio das lesões de acne: ${A.acne.length?(A.acne.reduce((t,c)=>t+2*Math.sqrt(c.n/Math.PI),0)/A.acne.length/A.pxmm).toFixed(1)+' mm':'–'}`,`Correção de cor: ${A.wb.cal?A.wb.cal.kind:'branco dos olhos / estimativa da cena'}`,'',
     'Por zona (rugas / vermelhidão / manchas / textura / brilho):',...zones.filter(Boolean).map(z=>`- ${ZN[z.i]}: ${z.wr} / ${z.red} / ${z.pg} / ${z.tex} / ${z.sh}`),'',
     'Qualidade da foto:',...q.map(i=>'- '+i.t),'','Índices relativos (0–100) para acompanhamento; não é diagnóstico.'].join('\n');
   try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Relatório copiado'}catch(e){$('bCopy').textContent='Não foi possível copiar'}
@@ -659,7 +732,10 @@ async function handle(f){
   if(!f||!f.type.startsWith('image/')){msg('Escolha um arquivo de imagem (JPG ou PNG).');return}
   const img=new Image();img.src=URL.createObjectURL(f);
   try{await img.decode()}catch(e){msg('Não consegui abrir esta imagem. Se for HEIC do iPhone, exporte como JPG.');return}
-  try{await analyze(img)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e))}
+  lastImg=img;await runAnalyze(img,{});
+}
+async function runAnalyze(img,opts){
+  try{await analyze(img,opts)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e))}
 }
 $('file').onchange=e=>handle(e.target.files[0]);
 const dz=$('drop');
@@ -667,6 +743,126 @@ const dz=$('drop');
 ['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
 document.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)handle(f)});
 document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)handle(it.getAsFile())});
+
+/* ================= Sprint 3: calibração de cor e câmera com guia ================= */
+let lastImg=null;
+// valores sRGB (D65) publicados da cartela ColorChecker Classic de 24 cores, linhas de cima para baixo
+const CC24=[[115,82,68],[194,150,130],[98,122,157],[87,108,67],[133,128,177],[103,189,170],[214,126,44],[80,91,166],[193,90,99],[94,60,108],[157,188,64],[224,163,46],[56,61,150],[70,148,73],[175,54,60],[231,199,31],[187,86,149],[8,133,161],[243,243,242],[200,200,200],[160,160,160],[122,122,121],[85,85,85],[52,52,52]];
+const lin8=v=>LIN[Math.round(clamp(v,0,255))];
+function labOf(r,g,b){const x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;const fx=fLab(x),fy=fLab(y),fz=fLab(z);return[116*fy-16,500*(fx-fy),200*(fy-fz)]}
+function applyCCM(c,M){const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){const r=LIN[d[i]],g=LIN[d[i+1]],b=LIN[d[i+2]];
+    d[i]=toS(M[0][0]*r+M[0][1]*g+M[0][2]*b);d[i+1]=toS(M[1][0]*r+M[1][1]*g+M[1][2]*b);d[i+2]=toS(M[2][0]*r+M[2][1]*g+M[2][2]*b)}
+  x.putImageData(im,0,0)}
+function sampleLin(c,x,y,rad){const x0=Math.max(0,Math.round(x-rad)),y0=Math.max(0,Math.round(y-rad)),w=Math.max(1,Math.min(c.width-x0,Math.round(2*rad))),h=Math.max(1,Math.min(c.height-y0,Math.round(2*rad)));
+  const d=c.getContext('2d').getImageData(x0,y0,w,h).data,ch=[[],[],[]];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)ch[k].push(d[i+k]);
+  return ch.map(a=>{a.sort((p,q)=>p-q);return lin8(a[a.length>>1])})}
+function ccGrid(t){ // t: centros tocados das amostras 1, 6, 24, 19 -> 24 centros por interpolação bilinear
+  const P=[];for(let r=0;r<4;r++)for(let c=0;c<6;c++){const u=c/5,v=r/3;
+    const top={x:lerp(t[0].x,t[1].x,u),y:lerp(t[0].y,t[1].y,u)},bot={x:lerp(t[3].x,t[2].x,u),y:lerp(t[3].y,t[2].y,u)};P.push({x:lerp(top.x,bot.x,v),y:lerp(top.y,bot.y,v)})}
+  const cell=Math.min(Math.hypot(t[1].x-t[0].x,t[1].y-t[0].y)/5,Math.hypot(t[3].x-t[0].x,t[3].y-t[0].y)/3);return{P,rad:Math.max(2,cell*.22)}}
+function fitCCM(meas,targ){ // mínimos quadrados M·m ≈ t (3x3, sem deslocamento)
+  const XtX=[[0,0,0],[0,0,0],[0,0,0]],XtT=[[0,0,0],[0,0,0],[0,0,0]];
+  meas.forEach((m,i)=>{const t=targ[i];for(let a=0;a<3;a++)for(let b=0;b<3;b++){XtX[a][b]+=m[a]*m[b];XtT[a][b]+=m[a]*t[b]}});
+  const I=inv3(XtX),B=[[0,0,0],[0,0,0],[0,0,0]];for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let k=0;k<3;k++)B[a][b]+=I[a][k]*XtT[k][b];
+  return[[B[0][0],B[1][0],B[2][0]],[B[0][1],B[1][1],B[2][1]],[B[0][2],B[1][2],B[2][2]]]}
+const CAL={kind:'cc24',taps:[],ccm:null};
+function calHelp(){$('calhelp').textContent=CAL.kind=='cc24'
+  ?['Toque no centro da amostra marrom-escura (canto da cartela, cor 1).','Agora na amostra verde-água do mesmo lado (cor 6).','Agora na amostra preta (cor 24).','Agora na amostra branca (cor 19).','Confira os 24 quadrados marcados e toque em “Aplicar”.'][Math.min(CAL.taps.length,4)]
+  :CAL.taps.length?'Toque em “Aplicar” ou marque de novo.':'Toque no centro do cartão branco ou cinza (área lisa, sem reflexo).'}
+function calDraw(){const c=$('calcv'),x=c.getContext('2d');x.drawImage(A.sRaw,0,0);const s=c.width/900;x.lineWidth=3*s;x.font=`700 ${18*s}px sans-serif`;
+  CAL.taps.forEach((t,i)=>{x.strokeStyle='#2bd3ff';x.beginPath();x.arc(t.x,t.y,10*s,0,7);x.stroke();x.fillStyle='#2bd3ff';x.fillText(CAL.kind=='cc24'?['1','6','24','19'][i]:'✓',t.x+12*s,t.y-12*s)});
+  let ok=false,info='';
+  if(CAL.kind=='cc24'&&CAL.taps.length==4){const {P,rad}=ccGrid(CAL.taps);x.strokeStyle='#fff';x.lineWidth=2*s;P.forEach(p=>x.strokeRect(p.x-rad,p.y-rad,2*rad,2*rad));
+    const meas=P.map(p=>sampleLin(A.sRaw,p.x,p.y,rad)),targ=CC24.map(c=>c.map(lin8));
+    const use=meas.map((m,i)=>Math.max(...m)<.97&&i!=23?i:-1).filter(i=>i>=0);
+    const M=fitCCM(use.map(i=>meas[i]),use.map(i=>targ[i]));
+    const dE=use.map(i=>{const m=meas[i],o=[0,1,2].map(r=>M[r][0]*m[0]+M[r][1]*m[1]+M[r][2]*m[2]),a=labOf(...o),b=labOf(...targ[i]);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])});
+    const dEm=dE.reduce((p,q)=>p+q,0)/dE.length;CAL.ccm={M,kind:'cartela de 24 cores',dE:dEm,n:use.length};ok=true;
+    info=`Erro médio após a correção: ΔE ${dEm.toFixed(1).replace('.',',')} (${use.length} amostras)${dEm>6?' · alto: confira os toques':''}`}
+  if(CAL.kind=='white'&&CAL.taps.length==1){const t=CAL.taps[0],m=sampleLin(A.sRaw,t.x,t.y,8*s),y=Yl(m);
+    if(Math.max(...m)>.97){info='Área estourada: escolha um ponto sem reflexo.'}
+    else{CAL.ccm={M:[[y/m[0],0,0],[0,y/m[1],0],[0,0,y/m[2]]],kind:'cartão branco/cinza',dE:null};ok=true;info='Balanço de branco pelo cartão.'}}
+  if(!ok&&!info)CAL.ccm=null;
+  $('calApply').disabled=!ok;$('calInfo').textContent=info;calHelp()}
+function openCal(){if(!A)return;const c=$('calcv');c.width=A.sRaw.width;c.height=A.sRaw.height;CAL.taps=[];CAL.ccm=null;$('calsec').hidden=false;calDraw();$('calsec').scrollIntoView({behavior:'smooth'})}
+$('calcv').onclick=e=>{const c=$('calcv'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;
+  const max=CAL.kind=='cc24'?4:1;if(CAL.taps.length>=max)CAL.taps=[];CAL.taps.push({x,y});calDraw()};
+$('calkind').onclick=e=>{const b=e.target.closest('button');if(!b)return;CAL.kind=b.dataset.k;[...$('calkind').children].forEach(x=>x.setAttribute('aria-pressed',x==b));CAL.taps=[];calDraw()};
+$('calUndo').onclick=()=>{CAL.taps.pop();calDraw()};
+$('calClose').onclick=()=>{$('calsec').hidden=true};
+$('calApply').onclick=async()=>{if(!CAL.ccm||!lastImg)return;$('calsec').hidden=true;await runAnalyze(lastImg,{ccm:CAL.ccm})};
+$('calClear').onclick=async()=>{$('calsec').hidden=true;if(lastImg)await runAnalyze(lastImg,{})};
+$('bCalOpen').onclick=openCal;
+
+/* ---------- câmera com guia ---------- */
+let flV=null,camStream=null,facing='user',okSince=0,camOn=false,lastChk=0;
+async function videoLM(){if(flV)return flV;await loadModel();const o=d=>({baseOptions:{modelAssetBuffer:MP.buf,delegate:d},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
+  try{flV=await MP.mp.FaceLandmarker.createFromOptions(MP.fs,o('GPU'))}catch(e){flV=await MP.mp.FaceLandmarker.createFromOptions(MP.fs,o('CPU'))}return flV}
+const CAMBLOCK='A câmera não abriu. Dentro do visualizador do Claude ela é bloqueada: no celular, toque em “Enviar foto” e escolha “Câmera”; no computador, use o app publicado fora do Claude ou rode-o localmente (veja o README do repositório).';
+async function openCam(){
+  msg('');
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('sem getUserMedia');
+    status('Preparando a câmera…');await videoLM();
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1920}},audio:false});
+    const v=$('cvid');v.srcObject=camStream;await v.play();
+    $('camview').classList.toggle('mirror',facing=='user');$('camsec').hidden=false;$('empty').hidden=true;camOn=true;okSince=0;
+    status('Câmera ativa · encaixe o rosto no contorno');$('camsec').scrollIntoView({behavior:'smooth'});requestAnimationFrame(camLoop);
+  }catch(e){console.warn(e);closeCam();msg(CAMBLOCK)}
+}
+function closeCam(){camOn=false;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('camsec').hidden=true;$('ccount').textContent='';if(!A)$('empty').hidden=false}
+const small=cnv(192,192);
+function camChecks(r,v){
+  const W=v.videoWidth,H=v.videoHeight,C=[];
+  if(!r.faceLandmarks?.length)return[{ok:false,t:'Nenhum rosto na imagem'}];
+  const L=r.faceLandmarks[0],p=i=>({x:L[i].x*W,y:L[i].y*H});
+  const fw=Math.hypot(p(454).x-p(234).x,p(454).y-p(234).y)/W;
+  C.push({ok:fw>=.42&&fw<=.78,t:fw<.42?'Aproxime o rosto da câmera':fw>.78?'Afaste um pouco o rosto':'Distância adequada'});
+  const nx=L[1].x,ny=L[1].y;C.push({ok:Math.abs(nx-.5)<.1&&Math.abs(ny-.5)<.12,t:Math.abs(nx-.5)>=.1||Math.abs(ny-.5)>=.12?'Centralize o rosto no contorno':'Rosto centralizado'});
+  const ir=(Math.hypot(p(469).x-p(471).x,p(469).y-p(471).y)+Math.hypot(p(474).x-p(476).x,p(474).y-p(476).y))/2/11.7;
+  C.push({ok:ir>=6,t:`Resolução: ${ir.toFixed(1).replace('.',',')} px/mm${ir<6?' (mínimo 6: aproxime ou use a câmera traseira)':''}`});
+  try{const m=r.facialTransformationMatrixes[0].data,yaw=Math.atan2(m[8],m[10])*180/Math.PI,pitch=Math.atan2(-m[9],Math.hypot(m[8],m[10]))*180/Math.PI,roll=Math.atan2(m[1],m[0])*180/Math.PI;
+    const ok=Math.abs(yaw)<8&&Math.abs(pitch)<10&&Math.abs(roll)<6;
+    C.push({ok,t:ok?'Cabeça de frente e reta':Math.abs(roll)>=6?'Endireite a cabeça (está inclinada para o lado)':Math.abs(yaw)>=8?'Olhe de frente para a câmera':'Ajuste o queixo (nem para cima nem para baixo)'})}catch(e){}
+  const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;
+  const eyes=bl('eyeBlinkLeft')<.5&&bl('eyeBlinkRight')<.5;C.push({ok:eyes,t:eyes?'Olhos abertos':'Abra os olhos'});
+  // luz e foco num recorte reduzido do rosto
+  let x0=1,x1=0,y0=1,y1=0;for(const q of L){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}
+  const sx=x0*W,sy=y0*H,sw=(x1-x0)*W,sh=(y1-y0)*H,sx2=small.getContext('2d',{willReadFrequently:true});sx2.drawImage(v,sx,sy,sw,sh,0,0,192,192);
+  const d=sx2.getImageData(0,0,192,192).data;
+  const reg=(cx,cy)=>{let s=0,n=0;const X=Math.round((cx-x0)/(x1-x0)*192),Y=Math.round((cy-y0)/(y1-y0)*192);for(let yy=Y-8;yy<=Y+8;yy++)for(let xx=X-8;xx<=X+8;xx++){if(xx<0||yy<0||xx>191||yy>191)continue;const i=(yy*192+xx)*4;s+=.2126*LIN[d[i]]+.7152*LIN[d[i+1]]+.0722*LIN[d[i+2]];n++}return s/Math.max(n,1)};
+  const cR=reg(L[50].x,L[50].y),cL=reg(L[280].x,L[280].y),fo=reg(L[151].x,L[151].y),mean=(cR+cL+fo)/3;
+  let clip=0,cnt=0,lap=0,lm=0;const g=new Float32Array(192*192);for(let i=0;i<g.length;i++){g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];if(d[i*4]>=250||d[i*4+1]>=250||d[i*4+2]>=250)clip++;cnt++}
+  for(let y=40;y<152;y++)for(let x=40;x<152;x++){const i=y*192+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-192]-g[i+192];lap+=l*l;lm++}
+  const sharp=lap/lm;
+  C.push({ok:mean>.12&&mean<.6,t:mean<=.12?'Pouca luz: aumente a iluminação':mean>=.6?'Luz forte demais':'Iluminação adequada'});
+  C.push({ok:clip/cnt<.02,t:clip/cnt>=.02?'Reflexo forte na pele: difunda a luz ou mude o ângulo':'Sem reflexo estourado'});
+  const bal=Math.abs(cR-cL)/Math.max(cR,cL,1e-4);C.push({ok:bal<.15,t:bal>=.15?'Luz desigual entre os lados do rosto':'Luz equilibrada entre os lados'});
+  C.push({ok:sharp>=60,t:sharp<60?'Imagem tremida ou fora de foco: segure firme':'Foco adequado'});
+  return C;
+}
+function drawGuide(r,v,allOk){
+  const c=$('cov'),W=v.videoWidth,H=v.videoHeight;if(c.width!=W){c.width=W;c.height=H}const x=c.getContext('2d');x.clearRect(0,0,W,H);
+  x.strokeStyle=allOk?'#3aa66a':'rgba(255,255,255,.85)';x.lineWidth=Math.max(3,W/250);x.setLineDash([W/60,W/90]);
+  x.beginPath();x.ellipse(W/2,H/2,W*.3,Math.min(H*.42,W*.42),0,0,7);x.stroke();x.setLineDash([]);
+  if(r.faceLandmarks?.length){x.fillStyle=allOk?'#3aa66a':'#2bd3ff';for(const i of OVAL){const q=r.faceLandmarks[0][i];x.beginPath();x.arc(q.x*W,q.y*H,Math.max(2,W/300),0,7);x.fill()}}
+}
+function camLoop(now){
+  if(!camOn)return;const v=$('cvid');
+  if(v.readyState>=2&&now-lastChk>90){lastChk=now;
+    const r=flV.detectForVideo(v,now),C=camChecks(r,v),allOk=C.every(c=>c.ok);
+    $('checks').innerHTML=C.map(c=>`<li class="${c.ok?'':'bad'}">${esc(c.t)}</li>`).join('');drawGuide(r,v,allOk);
+    if(allOk&&$('autoCap').checked){if(!okSince)okSince=now;const left=1200-(now-okSince);$('ccount').textContent=left>0?Math.ceil(left/400):'';if(left<=0){capture();return}}else{okSince=0;$('ccount').textContent=''}}
+  requestAnimationFrame(camLoop)}
+async function capture(){
+  const v=$('cvid');const c=cnv(v.videoWidth,v.videoHeight);c.getContext('2d').drawImage(v,0,0);
+  closeCam();status('Foto capturada · analisando…');
+  const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.95));handle(new File([blob],'captura.jpg',{type:'image/jpeg'}));
+}
+$('bGuide').onclick=openCam;$('bCamClose').onclick=()=>{closeCam();status(A?'Análise pronta':'Envie uma foto frontal do rosto para começar.')};
+$('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'environment':'user';closeCam();await openCam()};
+
 loadModel().then(()=>status('Modelo pronto. Envie uma foto frontal do rosto.')).catch(e=>{console.warn(e);status('Envie uma foto frontal do rosto para começar.')});
 }
 </script>

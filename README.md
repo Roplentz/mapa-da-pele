@@ -8,7 +8,8 @@ O app encontra 478 pontos faciais (MediaPipe), divide o rosto em 15 zonas e mede
 - **vermelhidão e acne**: mapa de hemoglobina; acne contada por hemiface e graduada pela escala de Hayashi
 - **manchas**: excessos locais de melanina
 - **textura, relevo (experimental) e brilho/oleosidade**
-- **tom de pele** (ITA°) e **qualidade da foto** (resolução, pose, exposição, luz, escala pela íris)
+- **tom de pele** (ITA°) e **qualidade da foto** (resolução, pose, exposição, luz, foco, olhos, escala pela íris)
+- **captura padronizada**: câmera com guia e captura automática; calibração de cor por cartela de 24 cores ou cartão branco (ver `docs/PROTOCOLO_CAPTURA.md`)
 
 Projeto de pesquisa de Prof. Dr. Rodrigo Della Méa Plentz (UFCSPA).
 
@@ -31,6 +32,7 @@ A página precisa ser servida por HTTP (não abre por `file://`). A versão publ
 | `tools/quantize_weights.py` | comprime pesos ONNX para int8 por canal |
 | `docs/ROADMAP.md` | sprints até o app ficar pronto para pesquisa |
 | `docs/METODOS.md` | métodos, parâmetros e referências |
+| `docs/PROTOCOLO_CAPTURA.md` | como fotografar para pesquisa |
 | `docs/LICENCAS.md` | licenças do código, dos modelos e das bases de dados |
 
 ## Aviso
