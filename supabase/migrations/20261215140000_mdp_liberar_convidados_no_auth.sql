@@ -1,10 +1,10 @@
--- PROPOSTA (não aplicada): liberar no Auth os e-mails convidados pelo coordenador do Mapa da Pele.
+-- Liberar no Auth os e-mails convidados pelo coordenador do Mapa da Pele.
 --
 -- O projeto Supabase rodrigo-ai-os tem o gatilho private.enforce_owner_only_auth_user, do outro app,
 -- que só aceita a conta plentz.rodrigo@gmail.com. Esta versão mantém essa regra e aceita também
 -- os e-mails de mdp_convites (e de mdp_priv.mdp_admins). As tabelas do outro app têm RLS por
 -- usuário (auth.uid() = user_id), então um convidado não enxerga os dados dele.
--- Aplicar só com autorização do dono do projeto.
+-- Aplicada em 15/12/2026 com autorização do dono do projeto (Rodrigo).
 
 create or replace function private.enforce_owner_only_auth_user()
 returns trigger language plpgsql security definer
