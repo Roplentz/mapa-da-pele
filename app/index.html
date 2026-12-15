@@ -236,6 +236,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="bCsv">Exportar índices (CSV)</button>
         <button id="bLes">Exportar lesões (CSV)</button>
+        <button id="bVal">Validação</button>
         <button id="bBackup">Backup completo</button>
         <label class="btn" for="restore">Restaurar backup</label><input type="file" id="restore" accept=".json,application/json" hidden>
         <button id="bTrkClose">Fechar</button>
@@ -244,6 +245,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
     <p class="muted" id="trkNote" style="font-size:14px;margin:8px 0 0">Participantes identificados só por código. Fotos e resultados ficam guardados apenas neste navegador; faça backups regulares.</p>
     <div class="plist" id="plist"></div>
     <div id="pdetail"></div>
+    <div id="valbox" hidden style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"></div>
   </div>
 </section>
 
@@ -940,7 +942,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const ALG_VERSION='0.5.0';
+const ALG_VERSION='0.6.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});
@@ -1059,7 +1061,8 @@ async function compare(a,b){
   const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm;
   if(rmsMm>2)warn.push(`Alinhamento impreciso (${rmsMm.toFixed(1).replace('.',',')} mm): posição ou expressão diferentes.`);
   const za=new Map(a.zones.map(z=>[z.i,z])),zb=new Map(b.zones.map(z=>[z.i,z]));
-  const cell=(d)=>d==null?'<td class="n">–</td>':`<td class="n ${d>=5?'up':d<=-5?'dn':''}">${d>0?'+':''}${d}</td>`;
+  const MDC=getMDC(),thr=k=>MDC&&MDC[k]!=null?Math.max(1,MDC[k]):5;
+  const cell=(d,k)=>d==null?'<td class="n">–</td>':`<td class="n ${k&&d>=thr(k)?'up':k&&d<=-thr(k)?'dn':''}">${d>0?'+':''}${d}</td>`;
   const rows=[{n:'Rosto inteiro',A:{...a.G,...a.counts},B:{...b.G,...b.counts}},...[...new Set([...za.keys(),...zb.keys()])].sort((x,y)=>x-y).map(i=>({n:ZN[i],A:za.get(i),B:zb.get(i)}))];
   box.innerHTML=`<h3 style="font-size:18px;margin:18px 0 8px">${esc(fmtD(a.data))} (${esc(a.rotulo)}) → ${esc(fmtD(b.data))} (${esc(b.rotulo)})</h3>
     ${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
@@ -1068,8 +1071,8 @@ async function compare(a,b){
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="cmpMk" checked style="width:20px;height:20px"> Marcações</label></div>
       <p class="muted" style="font-size:13px;margin:0">Alinhadas pelos pontos estáveis do rosto (erro ${rmsMm.toFixed(1).replace('.',',')} mm).</p></div>
     <div class="scroll"><table><thead><tr><th>Zona</th>${MET.map(m=>`<th>${m.n.split(' (')[0]}</th>`).join('')}<th>Acne</th><th>Manchas</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td>${esc(r.n)}</td>${MET.map(m=>cell(r.A&&r.B?r.B[m.k]-r.A[m.k]:null)).join('')}${cell(r.A&&r.B?(r.B.acne-r.A.acne):null)}${cell(r.A&&r.B?(r.B.spots-r.A.spots):null)}</tr>`).join('')}
-    </tbody></table><p class="muted" style="font-size:13px">Variação (depois − antes). Verde: diminuiu 5 pontos ou mais; vermelho: aumentou 5 ou mais. A mínima diferença real ainda será definida no Sprint 6.</p></div></div>`;
+      ${rows.map(r=>`<tr><td>${esc(r.n)}</td>${MET.map(m=>cell(r.A&&r.B?r.B[m.k]-r.A[m.k]:null,m.k)).join('')}${cell(r.A&&r.B?(r.B.acne-r.A.acne):null,'acne')}${cell(r.A&&r.B?(r.B.spots-r.A.spots):null,'spots')}</tr>`).join('')}
+    </tbody></table><p class="muted" style="font-size:13px">Variação (depois − antes). ${MDC?`Verde/vermelho: mudança acima da mínima diferença detectável (MDC95) medida em ${MDC.pares} pares de teste-reteste.`:'Verde/vermelho: mudança de 5 pontos ou mais (provisório: rode a Validação com pares de teste-reteste para usar a MDC95).'}</p></div></div>`;
   const [iA,iB,mA,mB]=await Promise.all([a.img,b.img,a.mk,b.mk].map(x=>createImageBitmap(x)));
   const c=$('cmpcv');c.width=a.W;c.height=a.H;
   const draw=()=>{const x=c.getContext('2d'),mk=$('cmpMk').checked,sp=$('cmpSplit').value/100*a.W;
@@ -1181,7 +1184,7 @@ async function showAgreement(av){
   for(const o of others){
     h+=`<div class="scroll"><table><thead><tr><th>${esc(av)} × ${esc(o.n)}</th><th>${esc(av)}</th><th>${esc(o.n)}</th><th>Em comum</th><th>F1</th></tr></thead><tbody>`;
     for(const t of ['acne','mancha','cicatriz']){const m=matchPts(toL(t),o.les(t),tol);h+=`<tr><td>${t[0].toUpperCase()+t.slice(1)}</td><td class="n">${m.nG}</td><td class="n">${m.nP}</td><td class="n">${m.tp}</td><td class="n">${pc(m.f1)}</td></tr>`}
-    const lf=o.lines?lineF1(myLines,o.lines,W,H,s.pxmm):null;h+=`<tr><td>Rugas (linhas, tolerância 1 mm)</td><td class="n">${(mine.rugas||[]).length}</td><td class="n">–</td><td class="n">–</td><td class="n">${pc(lf)}</td></tr></tbody></table></div>`}
+    const lf=o.lines&&(mine.rugas||[]).length?lineF1(myLines,o.lines,W,H,s.pxmm):null;h+=`<tr><td>Rugas (linhas, tolerância 1 mm)</td><td class="n">${(mine.rugas||[]).length}</td><td class="n">–</td><td class="n">–</td><td class="n">${pc(lf)}</td></tr></tbody></table></div>`}
   h+='<p class="muted" style="font-size:13px">Lesões pareadas a até 2 mm. F1 = 2 × em comum ÷ (total de cada lado).</p>';
   $('annRes').innerHTML=h;
 }
@@ -1197,6 +1200,56 @@ $('bLes').onclick=async()=>{
     for(const [av,v] of Object.entries(s.anotacoes||{}))for(const l of v.lesoes||[]){L.push([...base,'avaliador:'+av,l.tipo=='cicatriz'?'relevo':l.tipo,...mm(l.x,l.y),(2*l.r/s.pxmm).toFixed(2),''].map(csvq).join(','));n++}}
   if(!n){msg('Nenhuma lesão registrada nas sessões salvas (sessões da versão 0.5 em diante guardam as lesões).');return}
   await saveFile(`mapa-da-pele-lesoes-${today()}.csv`,'﻿'+L.join('\n'),'text/csv')};
+
+
+/* ================= Sprint 6: validação (repetibilidade e concordância) ================= */
+function icc21(Y){const n=Y.length,k=2;if(n<3)return null;const gm=Y.flat().reduce((a,b)=>a+b,0)/(n*k);
+  const rm=Y.map(r=>(r[0]+r[1])/2),cm=[0,1].map(j=>Y.reduce((a,r)=>a+r[j],0)/n);
+  const ssr=k*rm.reduce((a,m)=>a+(m-gm)**2,0),ssc=n*cm.reduce((a,m)=>a+(m-gm)**2,0),sst=Y.flat().reduce((a,v)=>a+(v-gm)**2,0),sse=sst-ssr-ssc;
+  const msr=ssr/(n-1),msc=ssc/(k-1),mse=sse/((n-1)*(k-1)),den=msr+(k-1)*mse+k*(msc-mse)/n;return den>0?(msr-mse)/den:null}
+function baStats(a,b){const d=a.map((x,i)=>b[i]-x),m=d.reduce((p,q)=>p+q,0)/d.length,sd=Math.sqrt(d.reduce((p,q)=>p+(q-m)**2,0)/Math.max(1,d.length-1));return{vies:m,sd,mdc:1.96*sd}}
+function kappaQ(a,b,c=5){const O=Array.from({length:c},()=>Array(c).fill(0));a.forEach((x,i)=>O[x][b[i]]++);const n=a.length;if(!n)return null;
+  const ra=O.map(r=>r.reduce((p,q)=>p+q,0)),cb=O[0].map((_,j)=>O.reduce((p,r)=>p+r[j],0));let num=0,den=0;
+  for(let i=0;i<c;i++)for(let j=0;j<c;j++){const w=((i-j)/(c-1))**2;num+=w*O[i][j];den+=w*ra[i]*cb[j]/n}return den>0?1-num/den:null}
+const iccTxt=v=>v==null?'–':v.toFixed(2).replace('.',',')+(v>=.9?' (excelente)':v>=.75?' (boa)':v>=.5?' (moderada)':' (ruim)');
+const f1v=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%',n1=v=>v==null||isNaN(v)?'–':v.toFixed(1).replace('.',',');
+function getMDC(){try{return JSON.parse(localStorage.getItem('mdp-mdc')||'null')}catch(e){return null}}
+async function openVal(){
+  const box=$('valbox');box.hidden=false;
+  const S=(await dbAll('sessions')).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
+  const g=new Map();for(const s of S){const k=s.code+'|'+s.data;if(!g.has(k))g.set(k,[]);g.get(k).push(s)}
+  const pares=[...g.values()].filter(l=>l.length>=2).map(l=>l.slice(0,2));
+  let h=`<h3 style="font-size:20px;margin:0 0 6px">Validação</h3><p class="muted" style="font-size:14px;margin:0 0 12px">Resumo calculado neste navegador. Para o artigo, exporte o backup completo e rode <code>tools/validacao.py</code> do repositório (intervalos de confiança, gráficos de Bland-Altman e análise por zona).</p>`;
+  h+=`<h4 style="margin:10px 0 6px">1. Repetibilidade (teste-reteste)</h4><p style="font-size:14px;margin:0 0 8px">Pares encontrados: <b>${pares.length}</b> (duas sessões do mesmo participante na mesma data). Recomendado: 30.</p>`;
+  const mdc={};
+  if(pares.length>=3){
+    const itens=[...MET.map(m=>({k:m.k,n:m.n,f:s=>s.G[m.k]})),{k:'acne',n:'Lesões de acne',f:s=>s.counts.acne},{k:'spots',n:'Manchas localizadas',f:s=>s.counts.spots},{k:'ita',n:'ITA°',f:s=>s.ita}];
+    h+=`<div class="scroll"><table><thead><tr><th>Medida</th><th>ICC(2,1)</th><th>Viés</th><th>MDC95</th></tr></thead><tbody>`;
+    for(const it of itens){const a=pares.map(p=>it.f(p[0])),b=pares.map(p=>it.f(p[1])),ic=icc21(a.map((x,i)=>[x,b[i]])),ba=baStats(a,b);if(MET.find(m=>m.k==it.k))mdc[it.k]=+ba.mdc.toFixed(1);
+      h+=`<tr><td>${esc(it.n)}</td><td class="n">${iccTxt(ic)}</td><td class="n">${n1(ba.vies)}</td><td class="n">${n1(ba.mdc)}</td></tr>`}
+    h+=`</tbody></table></div><p class="muted" style="font-size:13px">MDC95: menor mudança entre duas sessões que supera o erro de medida (95%). A partir de agora, a comparação antes/depois destaca só variações acima desse valor.</p>`;
+    try{localStorage.setItem('mdp-mdc',JSON.stringify({...mdc,pares:pares.length,em:new Date().toISOString()}))}catch(e){}
+  }else h+='<p class="muted" style="font-size:14px">São necessários ao menos 3 pares para calcular.</p>';
+  const marc=S.filter(s=>s.anotacoes&&Object.keys(s.anotacoes).length);
+  const avs=[...new Set(marc.flatMap(s=>Object.keys(s.anotacoes)))].sort();
+  h+=`<h4 style="margin:16px 0 6px">2. Concordância com avaliadores</h4><p style="font-size:14px;margin:0 0 8px">Sessões marcadas: <b>${marc.length}</b> · avaliadores: ${esc(avs.join(', ')||'nenhum')}.</p>`;
+  const comps=[...avs.map(a=>['App',a]),...avs.flatMap((a,i)=>avs.slice(i+1).map(b=>[a,b]))];
+  const TT=[['acne','acne'],['mancha','mancha'],['cicatriz','relevo']];
+  for(const [fa,fb] of comps){
+    const ses=marc.filter(s=>s.anotacoes[fb]&&(fa=='App'?Array.isArray(s.lesoes):s.anotacoes[fa]));if(!ses.length)continue;
+    h+=`<div class="scroll"><table><thead><tr><th>${esc(fa)} × ${esc(fb)} (${ses.length})</th><th>${esc(fa)}</th><th>${esc(fb)}</th><th>Em comum</th><th>F1</th><th>ICC contagens</th></tr></thead><tbody>`;
+    for(const [ta,tp] of TT){let c=0,na=0,nb=0;const ca=[],cb=[];
+      for(const s of ses){const A=fa=='App'?s.lesoes.filter(l=>l.tipo==tp).map(l=>({x:l.x,y:l.y,r:l.dmm/2*s.pxmm})):s.anotacoes[fa].lesoes.filter(l=>l.tipo==ta),B=s.anotacoes[fb].lesoes.filter(l=>l.tipo==ta);
+        c+=matchPts(B,A,2*s.pxmm).tp;na+=A.length;nb+=B.length;ca.push(A.length);cb.push(B.length)}
+      h+=`<tr><td>${ta[0].toUpperCase()+ta.slice(1)}</td><td class="n">${na}</td><td class="n">${nb}</td><td class="n">${c}</td><td class="n">${f1v(na+nb?2*c/(na+nb):null)}</td><td class="n">${ses.length>=3?iccTxt(icc21(ca.map((x,i)=>[x,cb[i]]))):'–'}</td></tr>`}
+    const grau=(s,f)=>{if(f=='App')return s.hayG;const hf=[0,0],a=s.lm[33],b=s.lm[263],O=[(a[0]+b[0])/2,(a[1]+b[1])/2],ex=[b[0]-a[0],b[1]-a[1]];
+      for(const l of s.anotacoes[f].lesoes)if(l.tipo=='acne')hf[(l.x-O[0])*ex[0]+(l.y-O[1])*ex[1]<0?0:1]++;const hy=n=>n<=0?0:n<=5?1:n<=20?2:n<=50?3:4;return Math.max(hy(hf[0]),hy(hf[1]))};
+    const kq=ses.length>=3?kappaQ(ses.map(s=>grau(s,fa)),ses.map(s=>grau(s,fb))):null;
+    h+=`</tbody></table></div><p style="font-size:14px;margin:4px 0 12px">Grau de Hayashi: kappa ponderado ${ses.length<3?'– (mínimo 3 sessões)':kq==null?'indefinido (todos com o mesmo grau)':kq.toFixed(2).replace('.',',')}.</p>`}
+  if(!comps.length)h+='<p class="muted" style="font-size:14px">Use “Marcar” nas sessões para registrar a avaliação de especialistas.</p>';
+  box.innerHTML=h;box.scrollIntoView({behavior:'smooth'});
+}
+$('bVal').onclick=openVal;
 
 loadModel().then(()=>status('Modelo pronto. Envie uma foto frontal do rosto.')).catch(e=>{console.warn(e);status('Envie uma foto frontal do rosto para começar.')});
 }

@@ -2,6 +2,8 @@
 
 Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Sprint 6.
 
+**Próximo passo**: coleta piloto (35 participantes, teste-reteste e marcação por 2 avaliadores), depois recalibração dos limiares e índices na parte de calibração e relato na parte de teste (ver `docs/PROTOCOLO_VALIDACAO.md`).
+
 | Sprint | Tema | Situação |
 |---|---|---|
 | 0 | Protótipo: pontos faciais, 15 zonas, filtros de cor, detecção clássica | ✅ |
@@ -10,7 +12,7 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 3 | Captura padronizada: câmera com guia (distância, centralização, px/mm, pose, olhos, luz, reflexo, equilíbrio, foco) e captura automática; calibração por cartela de 24 cores (matriz 3×3, ΔE) ou cartão branco; detecção de rosto em duas passadas; foco e olhos na qualidade; tamanho das lesões em mm; protocolo de captura | ✅ |
 | 4 | Acompanhamento: participantes por código, sessões salvas no navegador (IndexedDB) com foto corrigida, marcações, pontos e índices versionados; gráfico de evolução; comparação antes/depois alinhada pelos pontos estáveis (Umeyama) com variação por zona e avisos de comparabilidade; exportação CSV (formato longo), backup e restauração; esquema Supabase opcional (`supabase/schema.sql`); brilho relativo à pele e sem pixels estourados | ✅ |
 | 5 | Dados para pesquisa: marcação por especialista (acne, manchas, cicatrizes, rugas) com avaliação cega por padrão e concordância imediata com o app e entre avaliadores; lesões e máscara de rugas guardadas na sessão; exportação de lesões em mm no sistema de coordenadas do rosto; modelo de TCLE; publicação na Vercel com acesso protegido (`vercel.json`) | ✅ |
-| 6 | Validação (usar a marcação do Sprint 5 como referência): teste-reteste (ICC), concordância com avaliadores (kappa ponderado, Bland-Altman), Dice nas segmentações, recalibração dos índices, relatório para CEP | ⏳ |
+| 6 | Validação: painel no app (pares de teste-reteste automáticos por participante e data; ICC(2,1), viés e MDC95; concordância app × avaliadores e entre avaliadores; kappa ponderado do Hayashi); a comparação antes/depois passa a usar a MDC95 medida; `tools/validacao.py` (IC95%, Bland-Altman, análise por zona, F1 de rugas) conferido com os valores publicados de Shrout & Fleiss; protocolo do estudo com cálculo amostral (`docs/PROTOCOLO_VALIDACAO.md`). **Ferramentas prontas; resultados dependem da coleta.** | 🟡 |
 
 ## Pendências conhecidas
 

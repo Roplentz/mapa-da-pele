@@ -36,6 +36,8 @@ A página precisa ser servida por HTTP (não abre por `file://`). A versão publ
 | `docs/METODOS.md` | métodos, parâmetros e referências |
 | `supabase/schema.sql` | esquema opcional para sincronizar métricas (não aplicado) |
 | `docs/PROTOCOLO_CAPTURA.md` | como fotografar para pesquisa |
+| `tools/validacao.py` | análise de validação a partir do backup (ICC, Bland-Altman, MDC95, concordância, kappa) |
+| `docs/PROTOCOLO_VALIDACAO.md` | protocolo do estudo de validação e cálculo amostral |
 | `docs/TCLE_modelo.md` | modelo de TCLE para fotos do rosto (adaptar e submeter ao CEP) |
 | `vercel.json` | publicação na Vercel (monta o app durante o deploy) |
 | `docs/LICENCAS.md` | licenças do código, dos modelos e das bases de dados |

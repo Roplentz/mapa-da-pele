@@ -31,6 +31,10 @@ Sessão salva com: foto do rosto com cor corrigida (JPEG), imagem com marcaçõe
 
 Avaliadores identificados por código marcam lesões (centro e diâmetro) e traçam rugas sobre a foto com cor corrigida da sessão, sem ver a detecção do app por padrão. Lesões: pareamento guloso por distância, aceitando pares a até max(2 mm, soma dos raios); F1 = 2·VP/(n₁ + n₂). Rugas: traços rasterizados (0,5 mm) comparados à máscara do app ou de outro avaliador; precisão e sensibilidade com tolerância de 1 mm (dilatação), F1 das duas. Coordenadas exportadas em mm com origem no ponto médio dos cantos externos dos olhos, eixo x ao longo da linha dos olhos.
 
+## Validação
+
+Pares de teste-reteste: duas primeiras sessões do mesmo participante na mesma data. ICC(2,1) de concordância absoluta (dois fatores, efeitos aleatórios, medida única) e IC95% de McGraw & Wong; viés e limites de Bland-Altman; EPM = DP das diferenças/√2; MDC95 = 1,96 × DP das diferenças, gravada no navegador e usada como limiar de destaque na comparação antes/depois (sem dados, 5 pontos). Grau de Hayashi dos avaliadores calculado por hemiface a partir das lesões de acne marcadas (linha média pelo ponto entre os cantos externos dos olhos); kappa ponderado quadrático. Implementações conferidas com o exemplo de Shrout & Fleiss (1979): ICC(2,1) = 0,29 [0,02; 0,76], ICC(3,1) = 0,71.
+
 ## Referências
 
 - Tsumura N, Haneishi H, Miyake Y. Independent-component analysis of skin color image. *J Opt Soc Am A*. 1999;16(9):2169–76.
