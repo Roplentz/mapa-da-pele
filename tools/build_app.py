@@ -47,6 +47,8 @@ def main():
     # 2. ONNX Runtime Web
     for f in ("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
         npm_file("onnxruntime-web", "1.22.0", "dist/" + f, os.path.join(APP, "ort", f))
+    # 2b. Cliente Supabase (cadastro, anamnese e sincronização; só funciona fora do visualizador de artifacts)
+    npm_file("@supabase/supabase-js", "2.120.1", "dist/umd/supabase.js", os.path.join(APP, "supabase.js"))
     # 3. Face Landmarker
     fl = get("https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
              os.path.join(CACHE, "face_landmarker.task"))

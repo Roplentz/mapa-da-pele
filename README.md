@@ -34,7 +34,8 @@ A página precisa ser servida por HTTP (não abre por `file://`). A versão publ
 | `tools/quantize_weights.py` | comprime pesos ONNX para int8 por canal |
 | `docs/ROADMAP.md` | sprints até o app ficar pronto para pesquisa |
 | `docs/METODOS.md` | métodos, parâmetros e referências |
-| `supabase/schema.sql` | esquema opcional para sincronizar métricas (não aplicado) |
+| `supabase/migrations/` | banco do estudo no Supabase (tabelas `mdp_`): profissionais, participantes, identificação isolada, TCLE, anamnese, procedimentos, sessões, auditoria e RLS |
+| `docs/ANAMNESE.md` | ficha do participante e anamnese: escalas, campos, permissões e referências |
 | `docs/PROTOCOLO_CAPTURA.md` | como fotografar para pesquisa |
 | `tools/validacao.py` | análise de validação a partir do backup (ICC, Bland-Altman, MDC95, concordância, kappa) |
 | `docs/PROTOCOLO_VALIDACAO.md` | protocolo do estudo de validação e cálculo amostral |

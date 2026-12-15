@@ -42,6 +42,7 @@ header h1{font-size:42px;letter-spacing:-.02em}
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button id="bGuide" class="primary">Fotografar com guia</button>
     <button id="bTrk">Acompanhamento</button>
+    <button id="bConta">Conta</button>
     <label class="btn" for="file">Enviar foto</label>
     <input type="file" id="file" accept="image/*">
     <button id="bCopy" hidden>Copiar relatório</button>
@@ -240,6 +241,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
         <button id="bVal">Validação</button>
         <button id="bBackup">Backup completo</button>
         <label class="btn" for="restore">Restaurar backup</label><input type="file" id="restore" accept=".json,application/json" hidden>
+        <button id="bNovoP">Novo participante</button>
         <button id="bTrkClose">Fechar</button>
       </div>
     </div>
@@ -288,6 +290,43 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
   </div>
 </section>
 
+<style>
+#conta,#ficha{max-width:1280px;margin:0 auto;padding:0 20px 24px}
+.fgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fgrid label,.fq{display:grid;gap:4px;font-size:14px}
+.fgrid input,.fgrid select,.fgrid textarea,#ficha textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;color:inherit;font-family:inherit}
+#ficha fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+#ficha legend{font-weight:600;padding:0 6px}
+.fq{margin:10px 0}.fq>span{font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.opts input{width:18px;height:18px;margin:0}
+.opts label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#fTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.score{font-weight:600;color:var(--acc)}
+.rowlist{display:grid;gap:8px;margin:8px 0 14px}
+.rowlist>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+</style>
+<section id="conta" hidden>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
+      <h2 style="font-size:26px">Conta do profissional</h2>
+      <button id="bContaClose">Fechar</button>
+    </div>
+    <div id="contaBody"></div>
+  </div>
+</section>
+<section id="ficha" hidden>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
+      <h2 style="font-size:26px" id="fTitle">Ficha do participante</h2>
+      <button id="bFichaClose">Fechar</button>
+    </div>
+    <p class="muted" style="font-size:14px;margin:6px 0 0">Dados guardados no banco do estudo. Nome, CPF e contatos ficam numa tabela que só o profissional responsável vê; análises e exportações usam apenas o código.</p>
+    <div id="fTabs" role="tablist" aria-label="Partes da ficha"></div>
+    <div id="fBody"></div>
+  </div>
+</section>
 <section id="about">
   <details>
     <summary>Como cada filtro funciona</summary>
@@ -1013,6 +1052,7 @@ async function openSave(){
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
       await dbPut('sessions',s);box.hidden=true;
       msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);
+      enviarSessaoSilenciosa(s);
       await openTrk(code);
     }catch(e){console.error(e);msg('Não foi possível salvar a sessão: '+(e&&e.message||e))}finally{$('svOk')&&($('svOk').disabled=false)}
   };
@@ -1035,13 +1075,14 @@ async function openTrk(code,noScroll){
 }
 function renderDetail(list){
   const el=$('pdetail');if(!TRK.code){el.innerHTML='';return}
-  el.innerHTML=`<h3 style="font-size:20px;margin:6px 0 10px">${esc(TRK.code)}</h3>
+  el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
     ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
-  el.onclick=async e=>{const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
+  el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
+    const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
     const d=e.target.closest('button[data-del]');if(!d)return;
     if(d.dataset.confirm){await dbDel('sessions',d.dataset.del);TRK.sel=TRK.sel.filter(x=>x!=d.dataset.del);
       const rest=(await dbAll('sessions')).filter(s=>s.code==TRK.code);if(!rest.length)await dbDel('participants',TRK.code);openTrk(TRK.code);return}
@@ -1133,7 +1174,7 @@ $('restore').onchange=async e=>{
     let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
     status(`Backup restaurado: ${n} sessões.`);openTrk()}
   catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
-$('bSave').onclick=openSave;$('bTrk').onclick=()=>openTrk();$('bTrkClose').onclick=()=>{$('trk').hidden=true};
+$('bSave').onclick=openSave;$('bNovoP').onclick=()=>openFicha(null);$('bTrk').onclick=()=>openTrk();$('bTrkClose').onclick=()=>{$('trk').hidden=true};
 window.addEventListener('resize',()=>{if(!$('trk').hidden&&$('trend'))openTrk(TRK.code)});
 
 
@@ -1271,6 +1312,329 @@ async function openVal(){
 $('bVal').onclick=openVal;
 
 loadModel().then(()=>status('Modelo pronto. Envie uma foto frontal do rosto.')).catch(e=>{console.warn(e);status('Envie uma foto frontal do rosto para começar.')});
+
+/* =====================================================================================
+   Nuvem (Supabase): conta do profissional, ficha do participante (identificação, TCLE,
+   anamnese, procedimentos) e envio das sessões. Funciona no endereço da Vercel; dentro do
+   visualizador de artifacts do Claude a conexão externa é bloqueada.
+   ===================================================================================== */
+// projeto Supabase compartilhado (rodrigo-ai-os); tabelas do app com prefixo mdp_. A chave é publicável: a RLS protege os dados.
+const SUPA={url:'https://ndjpkfeuwpvwrkdcnjyv.supabase.co',key:'sb_publishable_exlKn3qpsM9GVus8I0-7DA_POCh5Gmw'};
+const FORM_VERSAO='1.0',TCLE_VERSAO='1.0';
+let SB=null,EU=null,PERFIL=null,FICHA={code:null,p:null,tab:'id'};
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const opt=(v,l,sel)=>`<option value="${esc(v)}" ${String(sel??'')===String(v)?'selected':''}>${esc(l)}</option>`;
+const numOrNull=v=>v===''||v==null?null:Number(String(v).replace(',','.'));
+const txtOrNull=v=>{v=(v??'').toString().trim();return v?v:null};
+const cpfValido=c=>{if(!/^\d{11}$/.test(c)||/^(\d)\1{10}$/.test(c))return false;
+  const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const d=s*10%11;return d==10?0:d};return dv(9)==+c[9]&&dv(10)==+c[10]};
+
+async function nuvem(){
+  if(SB)return SB;
+  if(!SUPA.url)throw new Error('o banco do estudo ainda não foi configurado neste app');
+  if(!window.supabase)await new Promise((ok,er)=>{const s=document.createElement('script');s.src='supabase.js';s.onload=ok;
+    s.onerror=()=>er(new Error('o cliente do banco não carregou'));document.head.appendChild(s)});
+  SB=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data}=await SB.auth.getSession();EU=data.session?.user||null;
+  SB.auth.onAuthStateChange((_e,s)=>{const u=s?.user||null;if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;if(!$('conta').hidden)openConta(true)}});
+  return SB}
+async function carregarPerfil(){if(!EU)return null;const {data,error}=await SB.from('mdp_profissionais').select('*').eq('id',EU.id).maybeSingle();if(error)throw error;PERFIL=data;return data}
+function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem conexão com o banco. Use o endereço da Vercel; o visualizador do Claude bloqueia conexões externas.';
+  if(/duplicate key.*codigo/i.test(m))return 'Este código de participante já existe no banco (de outro profissional). Use outro código.';
+  if(/duplicate key.*cpf/i.test(m))return 'Este CPF já está cadastrado no banco.';
+  if(/cpf/i.test(m)&&/check/i.test(m))return 'CPF inválido.';
+  if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
+  if(/Database error saving new user|owner-only/i.test(m))return 'Por enquanto o banco só aceita a conta do coordenador do estudo. Para cadastrar outros profissionais, o acesso precisa ser liberado no Supabase.';
+  if(/Email not confirmed/i.test(m))return 'Confirme o e-mail pelo link que enviamos antes de entrar.';
+  if(/row-level security/i.test(m))return 'Sem permissão para este registro (ele pertence a outro profissional).';
+  return 'Erro no banco: '+m}
+
+/* ---------- conta ---------- */
+async function openConta(noScroll){
+  $('conta').hidden=false;const el=$('contaBody');el.innerHTML='<p class="muted">Conectando ao banco…</p>';
+  if(!noScroll)$('conta').scrollIntoView({behavior:'smooth'});
+  try{await nuvem();if(EU&&!PERFIL)await carregarPerfil()}catch(e){el.innerHTML=`<p class="warn">${esc(erroNuvem(e))}</p>`;return}
+  if(!EU){
+    el.innerHTML=`<p class="muted" style="font-size:14px">Entre com o e-mail e a senha da sua conta de profissional. Quem ainda não tem conta pode criá-la aqui e confirmar pelo e-mail.</p>
+      <div class="fgrid" style="max-width:640px"><label>E-mail<input type="email" id="lgE" autocomplete="username"></label>
+      <label>Senha (mínimo 8 caracteres)<input type="password" id="lgS" autocomplete="current-password"></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="lgIn">Entrar</button><button id="lgUp">Criar conta</button><button id="lgRe">Esqueci a senha</button></div>`;
+    const cred=()=>({email:$('lgE').value.trim(),password:$('lgS').value});
+    $('lgIn').onclick=async()=>{const {error}=await SB.auth.signInWithPassword(cred());if(error)return msg(erroNuvem(error));msg('');EU=(await SB.auth.getUser()).data.user;openConta(true)};
+    $('lgUp').onclick=async()=>{const c=cred();if(c.password.length<8)return msg('Use uma senha com pelo menos 8 caracteres.');
+      const {data,error}=await SB.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}});if(error)return msg(erroNuvem(error));
+      if(data.session){EU=data.user;openConta(true)}else msg('Conta criada. Abra o link de confirmação enviado para '+c.email+' e depois entre.')};
+    $('lgRe').onclick=async()=>{const e=$('lgE').value.trim();if(!e)return msg('Digite o e-mail.');const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+      msg(error?erroNuvem(error):'Enviamos um link para redefinir a senha.')};
+    return}
+  const P=PERFIL||{};
+  el.innerHTML=`<p style="margin:6px 0 12px">${PERFIL?`<b>${esc(P.nome)}</b> · ${esc(P.conselho)} ${esc(P.registro)}/${esc(P.uf_registro)}${P.papel=='coordenador'?' · coordenador':''}`:'Complete seu cadastro de profissional para começar a registrar participantes.'}
+      <span class="muted" style="font-size:14px"> · ${esc(EU.email||'')}</span></p>
+    <div class="fgrid">
+      <label>Nome completo<input id="pfN" value="${esc(P.nome||'')}" autocomplete="name"></label>
+      <label>Conselho<select id="pfC">${['CREFITO','CRM','COREN','CRBM','CRF','CRN','CRO','outro'].map(c=>opt(c,c,P.conselho||'CREFITO')).join('')}</select></label>
+      <label>Número de registro<input id="pfR" value="${esc(P.registro||'')}"></label>
+      <label>UF do registro<select id="pfU">${UFS.map(u=>opt(u,u,P.uf_registro||'RS')).join('')}</select></label>
+      <label>Especialidade<input id="pfE" value="${esc(P.especialidade||'')}" placeholder="Ex.: dermatofuncional"></label>
+      <label>Instituição<input id="pfI" value="${esc(P.instituicao||'')}"></label>
+      <label>Telefone<input id="pfT" value="${esc(P.telefone||'')}" inputmode="tel" autocomplete="tel"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="pfOk">${PERFIL?'Salvar alterações':'Salvar cadastro'}</button><button id="pfSair">Sair</button></div>`;
+  $('pfOk').onclick=async()=>{
+    const row={id:EU.id,nome:$('pfN').value.trim(),conselho:$('pfC').value,registro:$('pfR').value.trim(),uf_registro:$('pfU').value,
+      especialidade:txtOrNull($('pfE').value),instituicao:txtOrNull($('pfI').value),telefone:txtOrNull($('pfT').value),email:EU.email};
+    if(row.nome.length<3||!row.registro)return msg('Informe nome e número de registro no conselho.');
+    const {error}=await SB.from('mdp_profissionais').upsert(row);if(error)return msg(erroNuvem(error));
+    msg('');await carregarPerfil();openConta(true)};
+  $('pfSair').onclick=async()=>{await SB.auth.signOut();EU=null;PERFIL=null;$('ficha').hidden=true;openConta(true)};
+}
+
+/* ---------- ficha do participante ---------- */
+async function pronto(){await nuvem();if(!EU)throw new Error('entre na sua conta primeiro (botão Conta)');if(!PERFIL&&!(await carregarPerfil()))throw new Error('complete seu cadastro de profissional (botão Conta)');}
+async function openFicha(code){
+  $('ficha').hidden=false;$('fBody').innerHTML='<p class="muted">Carregando…</p>';$('fTabs').innerHTML='';$('ficha').scrollIntoView({behavior:'smooth'});
+  try{await pronto()}catch(e){$('fBody').innerHTML=`<p class="warn">${esc(e.message?.startsWith('entre')||e.message?.startsWith('complete')?'Para abrir a ficha, '+e.message+'.':erroNuvem(e))}</p>`;return}
+  FICHA.code=code||null;FICHA.p=null;FICHA.tab='id';
+  if(code){const {data,error}=await SB.from('mdp_participantes').select('id,codigo,situacao,profissional_id').eq('codigo',code).maybeSingle();
+    if(error){$('fBody').innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}FICHA.p=data}
+  renderFicha()}
+function renderFicha(){
+  $('fTitle').textContent=FICHA.p?'Ficha · '+FICHA.p.codigo:FICHA.code?'Ficha · '+FICHA.code+' (ainda não cadastrado)':'Novo participante';
+  const tabs=[['id','Identificação'],['tcle','Consentimento'],['anam','Anamnese'],['proc','Procedimentos'],['ses','Sessões']];
+  $('fTabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" data-t="${k}" aria-pressed="${FICHA.tab==k}" ${!FICHA.p&&k!='id'?'disabled':''}>${n}</button>`).join('');
+  $('fTabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b&&!b.disabled){FICHA.tab=b.dataset.t;renderFicha()}};
+  ({id:fichaId,tcle:fichaTcle,anam:fichaAnam,proc:fichaProc,ses:fichaSes})[FICHA.tab]()}
+
+async function fichaId(){
+  const el=$('fBody');let I={};
+  if(FICHA.p){const {data,error}=await SB.rpc('mdp_ler_identificacao',{p_participante:FICHA.p.id});if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}I=data&&data[0]||{}}
+  el.innerHTML=`<div class="fgrid">
+    <label>Código do participante (sem nomes)<input id="idCod" value="${esc(FICHA.p?.codigo||FICHA.code||'')}" ${FICHA.p?'disabled':''} maxlength="20" placeholder="P001"></label>
+    <label>Nome completo<input id="idNome" value="${esc(I.nome_completo||'')}" autocomplete="off"></label>
+    <label>Nome social (opcional)<input id="idSoc" value="${esc(I.nome_social||'')}" autocomplete="off"></label>
+    <label>CPF (só números, opcional)<input id="idCpf" value="${esc(I.cpf||'')}" inputmode="numeric" maxlength="14" autocomplete="off"></label>
+    <label>Data de nascimento<input type="date" id="idNasc" value="${esc(I.data_nascimento||'')}"></label>
+    <label>Sexo ao nascer<select id="idSexo">${opt('','—',I.sexo_nascimento)}${opt('F','Feminino',I.sexo_nascimento)}${opt('M','Masculino',I.sexo_nascimento)}${opt('I','Intersexo',I.sexo_nascimento)}</select></label>
+    <label>Identidade de gênero (opcional)<input id="idGen" value="${esc(I.identidade_genero||'')}"></label>
+    <label>Cor ou raça (IBGE, autodeclarada)<select id="idCor">${opt('','—',I.cor_raca)}${[['branca','Branca'],['preta','Preta'],['parda','Parda'],['amarela','Amarela'],['indigena','Indígena'],['nao_declarada','Prefere não declarar']].map(([v,l])=>opt(v,l,I.cor_raca)).join('')}</select></label>
+    <label>Escolaridade<select id="idEsc">${opt('','—',I.escolaridade)}${[['fundamental_incompleto','Fundamental incompleto'],['fundamental','Fundamental completo'],['medio','Médio completo'],['superior','Superior completo'],['pos_graduacao','Pós-graduação'],['nao_declarada','Não declarada']].map(([v,l])=>opt(v,l,I.escolaridade)).join('')}</select></label>
+    <label>Ocupação<input id="idOcu" value="${esc(I.ocupacao||'')}"></label>
+    <label>Telefone<input id="idTel" value="${esc(I.telefone||'')}" inputmode="tel"></label>
+    <label>E-mail<input id="idMail" type="email" value="${esc(I.email||'')}"></label>
+    <label>CEP<input id="idCep" value="${esc(I.cep||'')}" inputmode="numeric" maxlength="9"></label>
+    <label>Cidade<input id="idCid" value="${esc(I.cidade||'')}"></label>
+    <label>UF<select id="idUf">${opt('','—',I.uf)}${UFS.map(u=>opt(u,u,I.uf)).join('')}</select></label>
+    <label>Contato de emergência<input id="idEme" value="${esc(I.contato_emergencia||'')}" placeholder="Nome e telefone"></label>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="idOk">${FICHA.p?'Salvar identificação':'Cadastrar participante'}</button></div>`;
+  $('idOk').onclick=async()=>{
+    const code=(FICHA.p?.codigo||$('idCod').value).trim().toUpperCase(),cpf=$('idCpf').value.replace(/\D/g,''),cep=$('idCep').value.replace(/\D/g,'');
+    if(!/^[A-Z0-9_-]{1,20}$/.test(code))return msg('Código: de 1 a 20 letras, números, hífen ou sublinhado (ex.: P001). Não use nomes.');
+    if($('idNome').value.trim().length<3)return msg('Informe o nome completo.');
+    if(!$('idNasc').value||!$('idSexo').value)return msg('Informe data de nascimento e sexo ao nascer.');
+    if(cpf&&!cpfValido(cpf))return msg('CPF inválido: confira os dígitos.');
+    if(cep&&cep.length!=8)return msg('CEP deve ter 8 dígitos.');
+    $('idOk').disabled=true;
+    try{
+      if(!FICHA.p){const {data,error}=await SB.from('mdp_participantes').insert({codigo:code}).select('id,codigo,situacao,profissional_id').single();if(error)throw error;FICHA.p=data;FICHA.code=code;
+        if(!(await dbAll('participants')).find(p=>p.code==code))await dbPut('participants',{code,criadoEm:new Date().toISOString()})}
+      const row={participante_id:FICHA.p.id,nome_completo:$('idNome').value.trim(),nome_social:txtOrNull($('idSoc').value),cpf:cpf||null,data_nascimento:$('idNasc').value,
+        sexo_nascimento:$('idSexo').value,identidade_genero:txtOrNull($('idGen').value),cor_raca:$('idCor').value||null,escolaridade:$('idEsc').value||null,
+        ocupacao:txtOrNull($('idOcu').value),telefone:txtOrNull($('idTel').value),email:txtOrNull($('idMail').value),cep:cep||null,cidade:txtOrNull($('idCid').value),
+        uf:$('idUf').value||null,contato_emergencia:txtOrNull($('idEme').value)};
+      const {error}=await SB.from('mdp_participantes_identificacao').upsert(row);if(error)throw error;
+      msg('');status(`Identificação de ${code} salva no banco.`);
+      const novo=!document.querySelector('#fTabs [data-t="tcle"]:not([disabled])');if(novo)FICHA.tab='tcle';renderFicha();
+    }catch(e){msg(erroNuvem(e))}finally{$('idOk')&&($('idOk').disabled=false)}};
+}
+
+async function fichaTcle(){
+  const el=$('fBody'),{data,error}=await SB.from('mdp_consentimentos').select('*').eq('participante_id',FICHA.p.id).order('data',{ascending:false});
+  if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}
+  el.innerHTML=`<div class="rowlist">${data.length?data.map(c=>`<div><span><b>TCLE ${esc(c.versao_tcle)}</b> · ${esc(fmtD(c.data))} · pesquisa ${c.aceita_pesquisa?'sim':'não'} · uso de imagem ${c.aceita_uso_imagem?'sim':'não'} · contato futuro ${c.aceita_contato_futuro?'sim':'não'}${c.revogado_em?' · <b>revogado</b>':''}</span>
+      ${c.revogado_em?'':`<button data-rev="${c.id}">Registrar revogação</button>`}</div>`).join(''):'<p class="muted">Nenhum consentimento registrado. Registre o TCLE assinado antes de coletar dados de pesquisa.</p>'}</div>
+    <fieldset><legend>Registrar TCLE assinado</legend><div class="fgrid">
+      <label>Versão do TCLE<input id="tcV" value="${TCLE_VERSAO}"></label><label>Data da assinatura<input type="date" id="tcD" value="${today()}"></label></div>
+      <div class="opts" style="margin-top:10px"><label><input type="checkbox" id="tcP" checked> Aceita participar da pesquisa</label>
+      <label><input type="checkbox" id="tcI"> Autoriza uso da imagem do rosto em publicações</label><label><input type="checkbox" id="tcC"> Aceita ser contatado(a) no futuro</label></div>
+      <button class="primary" id="tcOk" style="margin-top:12px">Registrar</button></fieldset>`;
+  $('tcOk').onclick=async()=>{const {error}=await SB.from('mdp_consentimentos').insert({participante_id:FICHA.p.id,versao_tcle:$('tcV').value.trim()||TCLE_VERSAO,data:$('tcD').value||today(),
+    aceita_pesquisa:$('tcP').checked,aceita_uso_imagem:$('tcI').checked,aceita_contato_futuro:$('tcC').checked});if(error)return msg(erroNuvem(error));msg('');fichaTcle()};
+  el.onclick=async e=>{const b=e.target.closest('button[data-rev]');if(!b)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar revogação';return}
+    const {error}=await SB.from('mdp_consentimentos').update({revogado_em:new Date().toISOString()}).eq('id',b.dataset.rev);if(error)return msg(erroNuvem(error));fichaTcle()};
+}
+
+/* ---------- anamnese ---------- */
+// Questionário de fototipo de Fitzpatrick (1988): 10 itens, 0–4 pontos cada
+const FITZ=[
+ ['Disposição genética','Cor dos olhos',['Azul, cinza ou verde claros','Azul, cinza ou verde','Mel ou castanho-claro','Castanho-escuro','Preto-acastanhado']],
+ ['Disposição genética','Cor natural do cabelo',['Ruivo','Loiro','Castanho-claro ou loiro-escuro','Castanho-escuro','Preto']],
+ ['Disposição genética','Cor da pele em áreas não expostas',['Avermelhada ou rosada','Muito clara','Clara com tom bege','Morena clara (castanho-claro)','Marrom-escura ou preta']],
+ ['Disposição genética','Sardas em áreas não expostas',['Muitas','Várias','Poucas','Raras','Nenhuma']],
+ ['Reação ao sol','O que acontece quando fica muito tempo ao sol',['Vermelhidão dolorosa, bolhas e descamação','Bolhas seguidas de descamação','Queima às vezes, seguida de descamação','Raramente queima','Nunca queima']],
+ ['Reação ao sol','Quanto você se bronzeia',['Quase nada ou nada','Bronzeado leve','Bronzeado moderado','Bronzeado escuro','Bronzeado muito escuro']],
+ ['Reação ao sol','Fica bronzeado(a) poucas horas depois do sol?',['Nunca','Raramente','Às vezes','Frequentemente','Sempre']],
+ ['Reação ao sol','Como o rosto reage ao sol',['Muito sensível','Sensível','Normal','Muito resistente','Nunca teve problema']],
+ ['Hábitos de bronzeamento','Última exposição ao sol, câmara de bronzeamento ou autobronzeador',['Mais de 3 meses','2 a 3 meses','1 a 2 meses','Menos de 1 mês','Menos de 2 semanas']],
+ ['Hábitos de bronzeamento','Expõe o rosto ao sol?',['Nunca','Quase nunca','Às vezes','Frequentemente','Sempre']]];
+const fitzTipo=s=>s<=7?'I':s<=16?'II':s<=24?'III':s<=30?'IV':'V–VI';
+const GLOGAU=[[1,'Tipo 1 · sem rugas','fotoenvelhecimento inicial, alterações pigmentares leves, sem ceratoses'],[2,'Tipo 2 · rugas em movimento','fotoenvelhecimento inicial a moderado, linhas aparecem só com a mímica'],
+  [3,'Tipo 3 · rugas em repouso','fotoenvelhecimento avançado, discromias e telangiectasias visíveis'],[4,'Tipo 4 · só rugas','fotoenvelhecimento grave, rugas em toda a face, sem pele normal']];
+const FWS=[[1,'Classe I'],[2,'Classe I'],[3,'Classe I'],[4,'Classe II'],[5,'Classe II'],[6,'Classe II'],[7,'Classe III'],[8,'Classe III'],[9,'Classe III']];
+const IGA=[[0,'0 · Limpa','sem lesões inflamatórias ou não inflamatórias'],[1,'1 · Quase limpa','raras lesões não inflamatórias, no máximo uma pequena inflamatória'],
+  [2,'2 · Leve','algumas não inflamatórias e poucas inflamatórias (pápulas/pústulas, sem nódulos)'],[3,'3 · Moderada','muitas não inflamatórias, algumas inflamatórias, no máximo um pequeno nódulo'],
+  [4,'4 · Grave','muitas lesões não inflamatórias e inflamatórias, alguns nódulos']];
+const COND=[['acne','Acne'],['rosacea','Rosácea'],['melasma','Melasma'],['dermatite_atopica','Dermatite atópica'],['dermatite_seborreica','Dermatite seborreica'],['psoriase','Psoríase'],
+  ['vitiligo','Vitiligo'],['ceratose_actinica','Ceratose actínica'],['hiperpigmentacao_pos_inflamatoria','Hiperpigmentação pós-inflamatória'],['outra','Outra']];
+const SIST=[['diabetes','Diabetes'],['tireoide','Doença da tireoide'],['sop','Síndrome dos ovários policísticos'],['autoimune','Doença autoimune'],['hipertensao','Hipertensão'],['outra','Outra']];
+const ROT=[['limpeza','Sabonete facial'],['hidratante','Hidratante'],['protetor','Protetor solar'],['retinoide','Retinoide (retinol, tretinoína)'],['acidos','Ácidos (glicólico, salicílico…)'],['vitamina_c','Vitamina C'],['maquiagem','Maquiagem diária']];
+const radios=(name,list,val)=>`<div class="opts">${list.map(([v,l])=>`<label><input type="radio" name="${name}" value="${esc(v)}" ${String(val??'')===String(v)?'checked':''}> ${esc(l)}</label>`).join('')}</div>`;
+const checks=(name,list,vals)=>`<div class="opts">${list.map(([v,l])=>`<label><input type="checkbox" name="${name}" value="${esc(v)}" ${(vals||[]).includes(v)?'checked':''}> ${esc(l)}</label>`).join('')}</div>`;
+const simnao=(name,val)=>radios(name,[['true','Sim'],['false','Não']],val==null?'':String(val));
+
+async function fichaAnam(editId){
+  const el=$('fBody'),{data,error}=await SB.from('mdp_anamneses').select('*').eq('participante_id',FICHA.p.id).order('data',{ascending:false});
+  if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}
+  const A0=editId?data.find(a=>a.id==editId)||{}:{},R=A0.rotina||{},fr=A0.fitz_respostas||[];
+  el.innerHTML=`<div class="rowlist">${data.length?data.map(a=>`<div><span><b>${esc(fmtD(a.data))}</b> · fototipo ${esc(a.fitz_tipo_clinico||a.fitz_tipo_questionario||'—')}${a.fitz_pontos!=null?' ('+a.fitz_pontos+' pts)':''} · Glogau ${a.glogau??'—'} · FWS ${a.fws_escore??'—'} · IGA ${a.iga_acne??'—'} · maços-ano ${a.macos_ano??'—'}</span>
+      <button data-ed="${a.id}">${a.id==editId?'Editando':'Editar'}</button></div>`).join(''):'<p class="muted">Nenhuma anamnese ainda.</p>'}</div>
+  <form id="anF" autocomplete="off">
+  <h3 style="font-size:18px;margin:10px 0">${editId?'Editar anamnese de '+esc(fmtD(A0.data)):'Nova anamnese'}</h3>
+  <div class="fgrid"><label>Data<input type="date" name="data" value="${esc(A0.data||today())}"></label><label style="grid-column:1/-1">Queixa principal<textarea name="queixa_principal" rows="2">${esc(A0.queixa_principal||'')}</textarea></label></div>
+
+  <fieldset><legend>Fototipo (questionário de Fitzpatrick) · <span class="score" id="fzOut">—</span></legend>
+    ${FITZ.map((q,i)=>`${i==0||FITZ[i-1][0]!=q[0]?`<p class="muted" style="margin:12px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em">${q[0]}</p>`:''}
+      <div class="fq"><span>${i+1}. ${esc(q[1])}</span>${radios('fz'+i,q[2].map((l,k)=>[k,l]),fr[i])}</div>`).join('')}
+    <div class="fgrid" style="margin-top:8px"><label>Fototipo confirmado pelo profissional<select name="fitz_tipo_clinico">${opt('','—',A0.fitz_tipo_clinico)}${['I','II','III','IV','V','VI'].map(t=>opt(t,t,A0.fitz_tipo_clinico)).join('')}</select></label></div>
+  </fieldset>
+
+  <fieldset><legend>Exposição solar e fotoproteção</legend><div class="fgrid">
+    <label>Horas de sol por dia (média)<input name="sol_horas_dia" inputmode="decimal" value="${A0.sol_horas_dia??''}"></label>
+    <label>Protetor solar no rosto<select name="protetor_frequencia">${opt('','—',A0.protetor_frequencia)}${[['nunca','Nunca'],['raramente','Raramente'],['as_vezes','Às vezes'],['diario','Todos os dias'],['diario_reaplica','Todos os dias, com reaplicação']].map(([v,l])=>opt(v,l,A0.protetor_frequencia)).join('')}</select></label>
+    <label>FPS habitual<input name="protetor_fps" inputmode="numeric" value="${A0.protetor_fps??''}"></label>
+    <label>Queimaduras solares com bolhas na vida<select name="queimaduras_solares_vida">${opt('','—',A0.queimaduras_solares_vida)}${[['nenhuma','Nenhuma'],['1_a_5','1 a 5'],['6_a_10','6 a 10'],['mais_de_10','Mais de 10']].map(([v,l])=>opt(v,l,A0.queimaduras_solares_vida)).join('')}</select></label></div>
+    <div class="fq"><span>Trabalha ao ar livre?</span>${simnao('sol_trabalho_ao_ar_livre',A0.sol_trabalho_ao_ar_livre)}</div>
+    <div class="fq"><span>Já usou câmara de bronzeamento?</span>${simnao('bronzeamento_artificial',A0.bronzeamento_artificial)}</div>
+  </fieldset>
+
+  <fieldset><legend>Hábitos · <span class="score" id="tbOut"></span></legend>
+    <div class="fq"><span>Tabagismo</span>${radios('tabagismo',[['nunca','Nunca fumou'],['ex','Ex-fumante'],['atual','Fuma atualmente']],A0.tabagismo)}</div>
+    <div class="fgrid"><label>Cigarros por dia<input name="cigarros_dia" inputmode="decimal" value="${A0.cigarros_dia??''}"></label>
+    <label>Anos fumando<input name="anos_fumando" inputmode="decimal" value="${A0.anos_fumando??''}"></label>
+    <label>Anos sem fumar (ex-fumante)<input name="anos_sem_fumar" inputmode="decimal" value="${A0.anos_sem_fumar??''}"></label>
+    <label>Doses de álcool por semana<input name="alcool_doses_semana" inputmode="decimal" value="${A0.alcool_doses_semana??''}"></label>
+    <label>Horas de sono por noite<input name="sono_horas" inputmode="decimal" value="${A0.sono_horas??''}"></label>
+    <label>Água por dia (litros)<input name="agua_litros_dia" inputmode="decimal" value="${A0.agua_litros_dia??''}"></label></div>
+  </fieldset>
+
+  <fieldset><legend>Saúde e medicamentos</legend>
+    <div class="fq"><span>Condições de pele (atuais ou prévias)</span>${checks('condicoes_pele',COND,A0.condicoes_pele)}</div>
+    <div class="fq"><span>Doenças sistêmicas</span>${checks('doencas_sistemicas',SIST,A0.doencas_sistemicas)}</div>
+    ${[['isotretinoina_ultimos_12m','Usou isotretinoína oral nos últimos 12 meses?'],['retinoide_topico','Usa retinoide tópico?'],['anticoncepcional_hormonal','Usa anticoncepcional hormonal?'],
+      ['reposicao_hormonal','Faz reposição hormonal?'],['fotossensibilizante','Usa medicamento fotossensibilizante (ex.: doxiciclina, amiodarona)?'],['corticoide','Usa corticoide (oral ou tópico no rosto)?'],
+      ['historico_queloide','Tem histórico de queloide?'],['historico_cancer_pele','Já teve câncer de pele?'],['gestante','Está gestante?'],['lactante','Está amamentando?']]
+      .map(([k,l])=>`<div class="fq"><span>${l}</span>${simnao(k,A0[k])}</div>`).join('')}
+    <div class="fq"><span>Fase reprodutiva</span>${radios('fase_reprodutiva',[['pre_menopausa','Pré-menopausa'],['perimenopausa','Perimenopausa'],['pos_menopausa','Pós-menopausa'],['nao_se_aplica','Não se aplica']],A0.fase_reprodutiva)}</div>
+    <div class="fgrid"><label style="grid-column:1/-1">Medicamentos em uso (um por linha: nome, dose, desde quando)<textarea name="medicamentos" rows="3">${esc((A0.medicamentos||[]).map(m=>m.texto||m.nome||'').join('\n'))}</textarea></label>
+    <label style="grid-column:1/-1">Alergias<input name="alergias" value="${esc(A0.alergias||'')}"></label></div>
+  </fieldset>
+
+  <fieldset><legend>Cuidados com a pele</legend>
+    <div class="fq"><span>Usa na rotina atual</span>${checks('rotina',ROT,Object.keys(R).filter(k=>R[k]))}</div>
+  </fieldset>
+
+  <fieldset><legend>Avaliação do profissional</legend>
+    <div class="fq"><span>Fotoenvelhecimento · Glogau</span>${radios('glogau',GLOGAU.map(([v,l])=>[v,l]),A0.glogau)}<small class="muted" id="glOut"></small></div>
+    <div class="fq"><span>Rugas e elastose · Fitzpatrick–Goldman (escore 1–9)</span>${radios('fws_escore',FWS.map(([v,c])=>[v,v+' ('+c+')']),A0.fws_escore)}
+      <small class="muted">Classe I (1–3): rugas finas, elastose leve · Classe II (4–6): rugas finas a moderadas, elastose moderada · Classe III (7–9): rugas finas a profundas, numerosas, elastose grave</small></div>
+    <div class="fq"><span>Acne · avaliação global (IGA)</span>${radios('iga_acne',IGA.map(([v,l])=>[v,l]),A0.iga_acne)}<small class="muted" id="igOut"></small></div>
+    <div class="fgrid"><label style="grid-column:1/-1">Observações<textarea name="observacoes" rows="3">${esc(A0.observacoes||'')}</textarea></label></div>
+  </fieldset>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="anOk">${editId?'Salvar alterações':'Salvar anamnese'}</button>${editId?'<button type="button" id="anNovo">Nova anamnese</button>':''}</div>
+  </form>`;
+  const F=$('anF');
+  const upd=()=>{const fd=new FormData(F),r=FITZ.map((_,i)=>fd.get('fz'+i)),n=r.filter(v=>v!=null).length,s=r.reduce((a,v)=>a+(+v||0),0);
+    $('fzOut').textContent=n==10?`${s} pontos · tipo ${fitzTipo(s)}`:`${n}/10 respondidas`;
+    const t=fd.get('tabagismo'),c=numOrNull(fd.get('cigarros_dia')),a=numOrNull(fd.get('anos_fumando'));
+    $('tbOut').textContent=t=='nunca'?'0 maços-ano':(t&&c!=null&&a!=null?`${(c/20*a).toFixed(1)} maços-ano`:'');
+    const g=GLOGAU.find(x=>x[0]==fd.get('glogau'));$('glOut').textContent=g?g[2]:'';const ig=IGA.find(x=>x[0]==fd.get('iga_acne'));$('igOut').textContent=ig?ig[2]:''};
+  F.oninput=upd;upd();
+  el.onclick=e=>{const b=e.target.closest('button[data-ed]');if(b)fichaAnam(b.dataset.ed);if(e.target.id=='anNovo')fichaAnam()};
+  F.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(F),bool=k=>fd.get(k)==null?null:fd.get(k)=='true',num=k=>numOrNull(fd.get(k));
+    const fz=FITZ.map((_,i)=>fd.get('fz'+i));const nfz=fz.filter(v=>v!=null).length;
+    if(nfz&&nfz<10)return msg('Responda as 10 perguntas do fototipo, ou deixe todas em branco.');
+    const row={participante_id:FICHA.p.id,data:fd.get('data')||today(),versao_formulario:FORM_VERSAO,queixa_principal:txtOrNull(fd.get('queixa_principal')),
+      fitz_respostas:nfz==10?fz.map(Number):null,fitz_tipo_clinico:fd.get('fitz_tipo_clinico')||null,
+      sol_horas_dia:num('sol_horas_dia'),sol_trabalho_ao_ar_livre:bool('sol_trabalho_ao_ar_livre'),protetor_frequencia:fd.get('protetor_frequencia')||null,protetor_fps:num('protetor_fps'),
+      bronzeamento_artificial:bool('bronzeamento_artificial'),queimaduras_solares_vida:fd.get('queimaduras_solares_vida')||null,
+      tabagismo:fd.get('tabagismo')||null,cigarros_dia:num('cigarros_dia'),anos_fumando:num('anos_fumando'),anos_sem_fumar:num('anos_sem_fumar'),
+      alcool_doses_semana:num('alcool_doses_semana'),sono_horas:num('sono_horas'),agua_litros_dia:num('agua_litros_dia'),
+      condicoes_pele:fd.getAll('condicoes_pele'),doencas_sistemicas:fd.getAll('doencas_sistemicas'),
+      medicamentos:String(fd.get('medicamentos')||'').split('\n').map(s=>s.trim()).filter(Boolean).map(texto=>({texto})),
+      isotretinoina_ultimos_12m:bool('isotretinoina_ultimos_12m'),retinoide_topico:bool('retinoide_topico'),anticoncepcional_hormonal:bool('anticoncepcional_hormonal'),
+      reposicao_hormonal:bool('reposicao_hormonal'),fotossensibilizante:bool('fotossensibilizante'),corticoide:bool('corticoide'),alergias:txtOrNull(fd.get('alergias')),
+      historico_queloide:bool('historico_queloide'),historico_cancer_pele:bool('historico_cancer_pele'),gestante:bool('gestante'),lactante:bool('lactante'),
+      fase_reprodutiva:fd.get('fase_reprodutiva')||null,rotina:Object.fromEntries(ROT.map(([k])=>[k,fd.getAll('rotina').includes(k)])),
+      glogau:num('glogau'),fws_escore:num('fws_escore'),fws_classe:fd.get('fws_escore')?Math.ceil(num('fws_escore')/3):null,iga_acne:num('iga_acne'),observacoes:txtOrNull(fd.get('observacoes'))};
+    for(const k of ['sol_horas_dia','protetor_fps','cigarros_dia','anos_fumando','anos_sem_fumar','alcool_doses_semana','sono_horas','agua_litros_dia'])if(row[k]!=null&&!(row[k]>=0))return msg('Valor numérico inválido em '+k.replace(/_/g,' ')+'.');
+    row.respostas={...row,respostas:undefined,participante_id:undefined};
+    $('anOk').disabled=true;
+    const q=editId?SB.from('mdp_anamneses').update(row).eq('id',editId):SB.from('mdp_anamneses').insert(row);
+    const {error}=await q;$('anOk')&&($('anOk').disabled=false);if(error)return msg(erroNuvem(error));msg('');status('Anamnese salva no banco.');fichaAnam()};
+}
+
+/* ---------- procedimentos ---------- */
+const PROC=[['toxina_botulinica','Toxina botulínica'],['preenchimento','Preenchimento (ácido hialurônico)'],['bioestimulador','Bioestimulador de colágeno'],['laser_ablativo','Laser ablativo'],
+  ['laser_nao_ablativo','Laser não ablativo'],['luz_pulsada','Luz intensa pulsada'],['peeling_quimico','Peeling químico'],['microagulhamento','Microagulhamento'],['radiofrequencia','Radiofrequência'],
+  ['ultrassom_microfocado','Ultrassom microfocado'],['eletroestimulacao','Eletroestimulação facial'],['fotobiomodulacao','Fotobiomodulação (LED/laser de baixa potência)'],['cirurgia','Cirurgia facial'],['outro','Outro']];
+const REG=[['testa','Testa'],['glabela','Glabela'],['periorbital','Periorbital'],['malar','Malar'],['nasolabial','Nasolabial'],['perioral','Perioral'],['mento','Mento'],['mandibula','Mandíbula'],['face_toda','Face toda']];
+async function fichaProc(){
+  const el=$('fBody'),{data,error}=await SB.from('mdp_procedimentos').select('*').eq('participante_id',FICHA.p.id).order('data',{ascending:false,nullsFirst:false});
+  if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}
+  const nm=Object.fromEntries(PROC),rg=Object.fromEntries(REG);
+  el.innerHTML=`<p class="muted" style="font-size:14px">Procedimentos recentes mudam rugas e manchas (a toxina botulínica age por cerca de 3 a 4 meses). Registre-os para interpretar a evolução das fotos.</p>
+    <div class="rowlist">${data.length?data.map(p=>`<div><span><b>${esc(nm[p.tipo]||p.tipo)}</b> · ${p.data?(p.data_aproximada?'aprox. ':'')+esc(fmtD(p.data)):'data desconhecida'}${p.regioes.length?' · '+p.regioes.map(r=>esc(rg[r]||r)).join(', '):''}${p.produto?' · '+esc(p.produto):''}</span>
+      <button data-del="${p.id}">Excluir</button></div>`).join(''):'<p class="muted">Nenhum procedimento registrado.</p>'}</div>
+    <fieldset><legend>Registrar procedimento</legend><div class="fgrid">
+      <label>Tipo<select id="prT">${PROC.map(([v,l])=>opt(v,l)).join('')}</select></label><label>Data<input type="date" id="prD"></label>
+      <label>Produto ou equipamento<input id="prP"></label><label>Observação<input id="prO"></label></div>
+      <div class="opts" style="margin-top:8px"><label><input type="checkbox" id="prA"> Data aproximada</label></div>
+      <div class="fq"><span>Regiões</span>${checks('prR',REG,[])}</div>
+      <button class="primary" id="prOk">Registrar</button></fieldset>`;
+  $('prOk').onclick=async()=>{const {error}=await SB.from('mdp_procedimentos').insert({participante_id:FICHA.p.id,tipo:$('prT').value,data:$('prD').value||null,data_aproximada:$('prA').checked,
+      regioes:[...el.querySelectorAll('input[name=prR]:checked')].map(i=>i.value),produto:txtOrNull($('prP').value),observacao:txtOrNull($('prO').value)});
+    if(error)return msg(erroNuvem(error));msg('');fichaProc()};
+  el.onclick=async e=>{const b=e.target.closest('button[data-del]');if(!b)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar exclusão';return}
+    const {error}=await SB.from('mdp_procedimentos').delete().eq('id',b.dataset.del);if(error)return msg(erroNuvem(error));fichaProc()};
+}
+
+/* ---------- sessões: envio ao banco (só métricas; fotos ficam no dispositivo) ---------- */
+function linhaSessao(s,pid){return{id:s.id,participante_id:pid,data:s.data,momento:s.rotulo||null,observacao:s.nota||null,versao_algoritmo:s.versao,deteccao:s.deteccao=='ai'?'ai':'classic',
+  correcao_cor:s.calibracao||'branco dos olhos',delta_e:s.dE??null,ita:s.ita??null,hayashi_grau:s.hayG??null,px_por_mm:s.pxmm??null,foco:s.sharp??null,
+  indices:s.G||{},contagens:s.counts||{},qualidade:s.qual||[]}}
+async function enviarSessoes(code,pid){
+  const ss=(await dbAll('sessions')).filter(s=>s.code==code);if(!ss.length)return 0;
+  const {error}=await SB.from('mdp_sessoes').upsert(ss.map(s=>linhaSessao(s,pid)));if(error)throw error;
+  const mz=ss.flatMap(s=>(s.zones||[]).map(z=>({sessao_id:s.id,zona:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})));
+  if(mz.length){const r=await SB.from('mdp_metricas_zona').upsert(mz);if(r.error)throw r.error}
+  return ss.length}
+async function fichaSes(){
+  const el=$('fBody'),loc=(await dbAll('sessions')).filter(s=>s.code==FICHA.p.codigo),{data,error}=await SB.from('mdp_sessoes').select('id,data,momento,deteccao,versao_algoritmo').eq('participante_id',FICHA.p.id).order('data');
+  if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}
+  const ids=new Set(data.map(d=>d.id)),falta=loc.filter(s=>!ids.has(s.id));
+  el.innerHTML=`<p class="muted" style="font-size:14px">Vão para o banco só os índices, contagens e métricas por zona. Fotos e marcações continuam neste dispositivo (use o backup).</p>
+    <p>${data.length} ${data.length==1?'sessão':'sessões'} no banco · ${loc.length} neste dispositivo · <b>${falta.length} para enviar</b></p>
+    <div class="rowlist">${data.map(d=>`<div><span>${esc(fmtD(d.data))} · ${esc(d.momento||'')} · ${d.deteccao=='ai'?'IA':'clássica'} · v${esc(d.versao_algoritmo)}</span></div>`).join('')}</div>
+    <button class="primary" id="sesUp" ${loc.length?'':'disabled'}>Enviar sessões deste dispositivo</button>`;
+  $('sesUp').onclick=async()=>{$('sesUp').disabled=true;try{const n=await enviarSessoes(FICHA.p.codigo,FICHA.p.id);msg('');status(`${n} ${n==1?'sessão enviada':'sessões enviadas'} ao banco.`);fichaSes()}catch(e){msg(erroNuvem(e));$('sesUp').disabled=false}};
+}
+// depois de salvar uma sessão: envia sozinho se houver conta aberta e o participante estiver no banco
+async function enviarSessaoSilenciosa(s){try{if(!SUPA.url||!SB||!EU)return;const {data}=await SB.from('mdp_participantes').select('id').eq('codigo',s.code).maybeSingle();
+  if(data){await enviarSessoes(s.code,data.id);status(`Sessão salva para ${s.code} e enviada ao banco.`)}}catch(e){console.warn('envio ao banco',e)}}
+
+$('bConta').onclick=()=>openConta();$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
+try{if(SUPA.url&&/^https?:/.test(location.protocol)&&(location.hash.includes('access_token')||localStorage.getItem('sb-'+SUPA.url.split('//')[1].split('.')[0]+'-auth-token')))nuvem().catch(()=>{})}catch(e){}
 }
 </script>
 </body>

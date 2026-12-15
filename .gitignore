@@ -4,6 +4,7 @@ app/vision_bundle.js
 app/wasm/
 app/ort/
 app/face_model.js
+app/supabase.js
 app/ai/
 __pycache__/
 .DS_Store
