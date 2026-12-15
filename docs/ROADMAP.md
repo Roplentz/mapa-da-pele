@@ -15,6 +15,7 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 6 | Validação: painel no app (pares de teste-reteste automáticos por participante e data; ICC(2,1), viés e MDC95; concordância app × avaliadores e entre avaliadores; kappa ponderado do Hayashi); a comparação antes/depois passa a usar a MDC95 medida; `tools/validacao.py` (IC95%, Bland-Altman, análise por zona, F1 de rugas) conferido com os valores publicados de Shrout & Fleiss; protocolo do estudo com cálculo amostral (`docs/PROTOCOLO_VALIDACAO.md`). **Ferramentas prontas; resultados dependem da coleta.** | 🟡 |
 | 7 | Banco do estudo e anamnese: login do profissional (Supabase Auth); ficha do participante com identificação isolada (só o responsável vê; CPF validado; leitura auditada), TCLE com revogação, anamnese estruturada (fototipo de Fitzpatrick pontuado, sol e fotoproteção, maços-ano, saúde e medicamentos, rotina, Glogau, Fitzpatrick–Goldman, IGA), procedimentos prévios com datas; envio das métricas das sessões (sem fotos); RLS testada com profissional, outro profissional, coordenador e anônimo; visões de pesquisa sem identificação (`docs/ANAMNESE.md`) | ✅ |
 | 8 | Nova interface (design em canvas): navegação por seções (menu lateral no computador, barra inferior no celular), visual clínico claro com fontes servidas pelo próprio app (Inter e IBM Plex Mono), índices em lista com barras, ficha em 5 etapas, anamnese em 6 blocos com resumo e fototipo ao vivo, acompanhamento com lista de participantes ao lado. Algoritmos e dados sem mudança (versão do algoritmo continua 0.7.0) | ✅ |
+| 9 | Conta e administração: cadastro com e-mail já existente avisa para entrar ou redefinir a senha (o Supabase não envia e-mail nesse caso); volta do link de nova senha abre o formulário de senha; link expirado explicado; painel de administração para coordenador (indicadores, sessões por mês, pendências de TCLE/anamnese/sessão, profissionais e papéis, convites, participantes pelo código, auditoria, exportação CSV); coordenador principal definido no banco (`mdp_priv.mdp_admins`) | ✅ |
 
 ## Correções depois dos sprints
 
@@ -30,6 +31,7 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 
 ## Pendências conhecidas
 
+- Convites de outros profissionais: o gatilho de cadastro do Auth é do outro app do projeto e só aceita a conta do coordenador. A liberação dos e-mails convidados está em `supabase/propostas/liberar_convidados_no_auth.sql` (aguarda autorização) e o envio de e-mails a terceiros exige SMTP próprio no Supabase (o serviço padrão só envia para membros da organização e poucas mensagens por hora).
 - Contagem clássica de acne instável: a mesma foto girada 6° e 5% mais clara passou de 7 para 20 lesões (teste sintético). Usar o modo IA para acne e medir a repetibilidade no Sprint 6.
 
 - Índices 0–100 calibrados em poucas fotos; o índice de rugas pela IA satura (93/100) em rostos com muitas rugas: recalibrar com os dados da coleta.

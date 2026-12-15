@@ -43,7 +43,7 @@ pre,.scroll{overflow-x:auto}
 .sidefoot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
 .sidefoot .nav small{display:block;font-size:12px;color:var(--mute);font-weight:400;line-height:1.3}
 #mainCol{flex:1;min-width:0;padding-bottom:28px}
-body[data-sec=analise] [data-grp]:not([data-grp~=analise]),body[data-sec=captura] [data-grp]:not([data-grp~=captura]),body[data-sec=acomp] [data-grp]:not([data-grp~=acomp]),body[data-sec=ficha] [data-grp]:not([data-grp~=ficha]),body[data-sec=conta] [data-grp]:not([data-grp~=conta]){display:none!important}
+body[data-sec=analise] [data-grp]:not([data-grp~=analise]),body[data-sec=captura] [data-grp]:not([data-grp~=captura]),body[data-sec=acomp] [data-grp]:not([data-grp~=acomp]),body[data-sec=ficha] [data-grp]:not([data-grp~=ficha]),body[data-sec=conta] [data-grp]:not([data-grp~=conta]),body[data-sec=admin] [data-grp]:not([data-grp~=admin]){display:none!important}
 #bTrkClose,#bContaClose,#bFichaClose{display:none!important}
 @media(max-width:820px){
   #shell{display:block}
@@ -74,6 +74,7 @@ header h1{font-size:26px}
   <button class="nav" id="bGuide" data-go="captura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Captura<span class="dsk"> com guia</span></span></button>
   <button class="nav" id="bTrk" data-go="acomp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span><span class="dsk">Acompanhamento</span><span class="mob">Evolução</span></span></button>
   <button class="nav" id="navFicha" data-go="ficha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Ficha</button>
+  <button class="nav" id="navAdm" data-go="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><span class="dsk">Administração</span><span class="mob">Admin</span></span></button>
   <div class="sidefoot"><button class="nav" id="bConta" data-go="conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Conta<small id="whoName">Entrar no banco do estudo</small></span></button></div>
 </nav>
 <div id="mainCol">
@@ -407,6 +408,42 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
     <div id="fBody"></div>
   </div>
 </section>
+<style>
+#admin{max-width:1320px;margin:0 auto;padding:0 24px 24px}
+#admin>.panel{background:transparent;border:0;padding:0}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:4px 0 16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font-size:12px;color:var(--mute)}
+.kpi b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1.25}
+.kpi span{display:block;font-size:12px;color:var(--ink2)}
+#admTabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#admTabs button{border-radius:999px;min-height:40px;font-size:14px}
+#admTabs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:820px){#admTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#admTabs button{flex:none}}
+#admBody{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+#admBody h3{font-size:16px;margin:4px 0 10px}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink2);white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.al{background:var(--warnbg);color:var(--warn)}.badge.acc{background:var(--accsoft);color:var(--acc)}
+.admgrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.admgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:140px;padding-top:8px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:12px;color:var(--mute)}
+.bars i{display:block;width:100%;max-width:46px;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:2px}
+.bars b{font-family:var(--mono);font-size:13px;color:var(--ink)}
+.pend{display:grid;gap:8px}
+.pend div{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.pend b{font-family:var(--mono)}
+.filt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.filt input,.filt select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:15px}
+</style>
+<section id="admin" data-grp="admin" hidden>
+  <div class="panel">
+    <p class="muted" style="font-size:14px;margin:0 0 12px">Visão de coordenador: todos os profissionais e participantes do estudo, sempre pelo código. Nome, CPF e contatos dos participantes continuam visíveis só para o profissional responsável.</p>
+    <div id="admKpis" class="kpis"></div>
+    <div id="admTabs" role="tablist" aria-label="Partes da administração"></div>
+    <div id="admBody"></div>
+  </div>
+</section>
 <section id="about" data-grp="analise">
   <details>
     <summary>Como cada filtro funciona</summary>
@@ -438,7 +475,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=t=>$('status').textContent=t;
 // navegação por seções (menu lateral no computador, barra inferior no celular)
-const SEC={analise:'Análise da foto',captura:'Captura com guia',acomp:'Acompanhamento',ficha:'Ficha e anamnese',conta:'Conta do profissional'};
+const SEC={analise:'Análise da foto',captura:'Captura com guia',acomp:'Acompanhamento',ficha:'Ficha e anamnese',conta:'Conta do profissional',admin:'Administração'};
 function go(sec){if(!SEC[sec])sec='analise';
   if(sec!='captura'&&typeof camOn!='undefined'&&camOn)closeCam();
   const mudou=document.body.dataset.sec!=sec;document.body.dataset.sec=sec;$('secTitle').textContent=SEC[sec];
@@ -1413,6 +1450,10 @@ loadModel().then(()=>status('Modelo pronto. Envie uma foto frontal do rosto.')).
 const SUPA={url:'https://ndjpkfeuwpvwrkdcnjyv.supabase.co',key:'sb_publishable_exlKn3qpsM9GVus8I0-7DA_POCh5Gmw'};
 const FORM_VERSAO='1.0',TCLE_VERSAO='1.0';
 let SB=null,EU=null,PERFIL=null,FICHA={code:null,p:null,tab:'id'};
+// retorno dos links enviados por e-mail (confirmação de cadastro, nova senha) ou erro do link
+let RETORNO=(()=>{try{const h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search),g=k=>h.get(k)||q.get(k);
+  const tipo=g('type'),erro=g('error_description')||g('error_code')||g('error');return tipo||erro||h.get('access_token')?{tipo,erro}:null}catch(e){return null}})();
+let RECUPERAR=RETORNO?.tipo=='recovery';
 const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const opt=(v,l,sel)=>`<option value="${esc(v)}" ${String(sel??'')===String(v)?'selected':''}>${esc(l)}</option>`;
 const numOrNull=v=>v===''||v==null?null:Number(String(v).replace(',','.'));
@@ -1427,9 +1468,11 @@ async function nuvem(){
     s.onerror=()=>er(new Error('o cliente do banco não carregou'));document.head.appendChild(s)});
   SB=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data}=await SB.auth.getSession();EU=data.session?.user||null;
-  SB.auth.onAuthStateChange((_e,s)=>{const u=s?.user||null;if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;if(!$('conta').hidden)openConta(true)}});
+  SB.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(ev=='PASSWORD_RECOVERY'){RECUPERAR=true;EU=u;setTimeout(()=>openConta(true));return}
+    if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;quem();if(!$('conta').hidden)openConta(true)}});
   return SB}
-function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':'Entrar no banco do estudo'}
+function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':'Entrar no banco do estudo';
+  const coord=!!(EU&&PERFIL&&PERFIL.papel=='coordenador');$('navAdm').hidden=!coord;if(!coord&&document.body.dataset.sec=='admin')go('conta')}
 async function carregarPerfil(){if(!EU)return null;const {data,error}=await SB.from('mdp_profissionais').select('*').eq('id',EU.id).maybeSingle();if(error)throw error;PERFIL=data;quem();return data}
 function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem conexão com o banco. Use o endereço da Vercel; o visualizador do Claude bloqueia conexões externas.';
@@ -1437,7 +1480,16 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/duplicate key.*cpf/i.test(m))return 'Este CPF já está cadastrado no banco.';
   if(/cpf/i.test(m)&&/check/i.test(m))return 'CPF inválido.';
   if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
-  if(/Database error saving new user|owner-only/i.test(m))return 'Por enquanto o banco só aceita a conta do coordenador do estudo. Para cadastrar outros profissionais, o acesso precisa ser liberado no Supabase.';
+  if(/Database error saving new user|owner-only/i.test(m))return 'Este e-mail ainda não foi liberado no banco do estudo. Peça ao coordenador para incluí-lo nos convites.';
+  if(/rate limit|over_email_send_rate_limit/i.test(m))return 'O banco atingiu o limite de e-mails por hora (o plano gratuito envia poucos). Tente de novo mais tarde.';
+  if(/only request this after|security purposes/i.test(m))return 'Aguarde um minuto antes de pedir outro e-mail.';
+  if(/should be different/i.test(m))return 'A nova senha precisa ser diferente da atual.';
+  if(/weak_password|Password should|password is known/i.test(m))return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.';
+  if(/email_address_invalid|Email address .* is invalid|Unable to validate email/i.test(m))return 'Este e-mail não foi aceito. Confira se está escrito corretamente.';
+  if(/Signups not allowed/i.test(m))return 'Novos cadastros estão desativados no banco do estudo.';
+  if(/principal do estudo/i.test(m))return 'O coordenador principal do estudo não pode perder o papel.';
+  if(/duplicate key.*mdp_convites/i.test(m))return 'Este e-mail já está na lista de convites.';
+  if(/mdp_convites_email_check/i.test(m))return 'E-mail inválido.';
   if(/Email not confirmed/i.test(m))return 'Confirme o e-mail pelo link que enviamos antes de entrar.';
   if(/row-level security/i.test(m))return 'Sem permissão para este registro (ele pertence a outro profissional).';
   return 'Erro no banco: '+m}
@@ -1448,8 +1500,22 @@ async function openConta(noScroll){
   $('conta').hidden=false;const el=$('contaBody');el.innerHTML='<p class="muted">Conectando ao banco…</p>';
   if(!noScroll)$('conta').scrollIntoView({behavior:'smooth'});
   try{await nuvem();if(EU&&!PERFIL)await carregarPerfil()}catch(e){el.innerHTML=`<p class="warn">${esc(erroNuvem(e))}</p>`;return}
+  quem();
+  if(RETORNO){const r=RETORNO;RETORNO=null;try{history.replaceState(null,'',location.pathname)}catch(e){}
+    if(r.erro)msg(/expired|invalid|otp/i.test(r.erro)?'O link do e-mail expirou ou já foi usado. Peça outro em “Esqueci a senha”.':'O link do e-mail não funcionou ('+r.erro+'). Peça outro.');
+    else if(r.tipo!='recovery'&&EU)msg('E-mail confirmado. '+(PERFIL?'Você já está conectado.':'Complete seu cadastro abaixo.'));}
+  if(RECUPERAR&&EU){
+    el.innerHTML=`<p style="font-size:15px;margin:6px 0 12px">Crie uma nova senha para <b>${esc(EU.email||'')}</b>.</p>
+      <div class="fgrid" style="max-width:640px"><label>Nova senha (mínimo 8 caracteres)<input type="password" id="nsA" autocomplete="new-password"></label>
+      <label>Repita a nova senha<input type="password" id="nsB" autocomplete="new-password"></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="nsOk">Salvar nova senha</button></div>`;
+    $('nsOk').onclick=async()=>{const a=$('nsA').value;if(a.length<8)return msg('Use uma senha com pelo menos 8 caracteres.');if(a!==$('nsB').value)return msg('As duas senhas não são iguais.');
+      $('nsOk').disabled=true;const {error}=await SB.auth.updateUser({password:a});if($('nsOk'))$('nsOk').disabled=false;if(error)return msg(erroNuvem(error));
+      RECUPERAR=false;msg('Senha alterada. Você já está conectado.');openConta(true)};
+    return}
+  RECUPERAR=false;
   if(!EU){
-    el.innerHTML=`<p class="muted" style="font-size:14px">Entre com o e-mail e a senha da sua conta de profissional. Quem ainda não tem conta pode criá-la aqui e confirmar pelo e-mail.</p>
+    el.innerHTML=`<p class="muted" style="font-size:14px">Entre com o e-mail e a senha da sua conta de profissional. Quem foi convidado pelo coordenador cria a conta aqui e confirma pelo link enviado por e-mail. Se o e-mail já tem conta e você não lembra a senha, use “Esqueci a senha”.</p>
       <div class="fgrid" style="max-width:640px"><label>E-mail<input type="email" id="lgE" autocomplete="username"></label>
       <label>Senha (mínimo 8 caracteres)<input type="password" id="lgS" autocomplete="current-password"></label></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="lgIn">Entrar</button><button id="lgUp">Criar conta</button><button id="lgRe">Esqueci a senha</button></div>`;
@@ -1457,13 +1523,14 @@ async function openConta(noScroll){
     $('lgIn').onclick=async()=>{const {error}=await SB.auth.signInWithPassword(cred());if(error)return msg(erroNuvem(error));msg('');EU=(await SB.auth.getUser()).data.user;openConta(true)};
     $('lgUp').onclick=async()=>{const c=cred();if(c.password.length<8)return msg('Use uma senha com pelo menos 8 caracteres.');
       const {data,error}=await SB.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}});if(error)return msg(erroNuvem(error));
+      if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)return msg('Este e-mail já tem conta. Use “Entrar”; se não lembra a senha, toque em “Esqueci a senha” e abra o link neste mesmo navegador.');
       if(data.session){EU=data.user;openConta(true)}else msg('Conta criada. Abra o link de confirmação enviado para '+c.email+' e depois entre.')};
     $('lgRe').onclick=async()=>{const e=$('lgE').value.trim();if(!e)return msg('Digite o e-mail.');const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
-      msg(error?erroNuvem(error):'Enviamos um link para redefinir a senha.')};
+      msg(error?erroNuvem(error):'Se este e-mail tem conta, enviamos um link para criar uma nova senha (confira também o spam). Abra o link neste mesmo navegador; ele vale por cerca de 1 hora.')};
     return}
   const P=PERFIL||{};
   el.innerHTML=`<p style="margin:6px 0 12px">${PERFIL?`<b>${esc(P.nome)}</b> · ${esc(P.conselho)} ${esc(P.registro)}/${esc(P.uf_registro)}${P.papel=='coordenador'?' · coordenador':''}`:'Complete seu cadastro de profissional para começar a registrar participantes.'}
-      <span class="muted" style="font-size:14px"> · ${esc(EU.email||'')}</span></p>
+      <span class="muted" style="font-size:14px"> · ${esc(EU.email||'')}</span>${P.papel=='coordenador'?' <button id="pfAdm" style="min-height:34px;margin-left:6px">Abrir administração</button>':''}</p>
     <div class="fgrid">
       <label>Nome completo<input id="pfN" value="${esc(P.nome||'')}" autocomplete="name"></label>
       <label>Conselho<select id="pfC">${['CREFITO','CRM','COREN','CRBM','CRF','CRN','CRO','outro'].map(c=>opt(c,c,P.conselho||'CREFITO')).join('')}</select></label>
@@ -1480,6 +1547,7 @@ async function openConta(noScroll){
     if(row.nome.length<3||!row.registro)return msg('Informe nome e número de registro no conselho.');
     const {error}=await SB.from('mdp_profissionais').upsert(row);if(error)return msg(erroNuvem(error));
     msg('');await carregarPerfil();openConta(true)};
+  if($('pfAdm'))$('pfAdm').onclick=()=>openAdmin();
   $('pfSair').onclick=async()=>{await SB.auth.signOut();EU=null;PERFIL=null;quem();$('ficha').hidden=true;openConta(true)};
 }
 
@@ -1746,9 +1814,139 @@ async function fichaSes(){
 async function enviarSessaoSilenciosa(s){try{if(!SUPA.url||!SB||!EU)return;const {data}=await SB.from('mdp_participantes').select('id').eq('codigo',s.code).maybeSingle();
   if(data){await enviarSessoes(s.code,data.id);status(`Sessão salva para ${s.code} e enviada ao banco.`)}}catch(e){console.warn('envio ao banco',e)}}
 
+/* ---------- administração (só coordenador) ---------- */
+// true quando a regra de cadastro do Supabase aceitar os e-mails convidados (ver supabase/propostas/)
+const AUTH_CONVITES=false;
+let ADM={tab:'geral',d:null,fProf:'',fCod:'',soIdent:false};
+const dBR=d=>d?new Date(String(d).length==10?d+'T12:00':d).toLocaleDateString('pt-BR'):'–';
+const dhBR=d=>d?new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
+async function admCarregar(){
+  const sel=(t,c,o)=>{let q=SB.from(t).select(c);if(o)q=q.order(o.col,{ascending:!!o.asc});if(o&&o.lim)q=q.limit(o.lim);return q};
+  const R=await Promise.all([
+    sel('mdp_profissionais','id,nome,conselho,registro,uf_registro,especialidade,instituicao,email,papel,criado_em',{col:'nome',asc:true}),
+    sel('mdp_participantes','id,codigo,profissional_id,ano_nascimento,sexo,situacao,criado_em',{col:'codigo',asc:true}),
+    sel('mdp_sessoes','id,participante_id,profissional_id,data,deteccao,versao_algoritmo,criado_em',{col:'data'}),
+    sel('mdp_consentimentos','participante_id,data,aceita_pesquisa,aceita_uso_imagem,revogado_em'),
+    sel('mdp_anamneses','participante_id,data'),
+    sel('mdp_procedimentos','participante_id,tipo,data'),
+    sel('mdp_convites','email,nome,convidado_por,criado_em,aceito_em',{col:'criado_em'}),
+    sel('mdp_auditoria','id,quando,quem,tabela,operacao,participante_id',{col:'quando',lim:300})]);
+  for(const r of R)if(r.error)throw r.error;
+  const [prof,part,ses,cons,anam,proc,conv,aud]=R.map(r=>r.data||[]);
+  const porP=(arr)=>{const m=new Map();for(const x of arr){const k=x.participante_id;if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m};
+  const D={prof,part,ses,cons,anam,proc,conv,aud,sesP:porP(ses),consP:porP(cons),anamP:porP(anam),procP:porP(proc),
+    profM:new Map(prof.map(p=>[p.id,p])),partM:new Map(part.map(p=>[p.id,p]))};
+  D.linhas=part.map(p=>{const s=D.sesP.get(p.id)||[],c=D.consP.get(p.id)||[],a=D.anamP.get(p.id)||[];
+    const valido=c.find(x=>!x.revogado_em&&x.aceita_pesquisa),revog=c.some(x=>x.revogado_em);
+    return {p,prof:D.profM.get(p.profissional_id),nSes:s.length,ultSes:s.reduce((m,x)=>x.data>m?x.data:m,''),
+      tcle:valido?'valido':revog?'revogado':'sem',imagem:!!(valido&&valido.aceita_uso_imagem),anam:a.reduce((m,x)=>x.data>m?x.data:m,''),nProc:(D.procP.get(p.id)||[]).length}});
+  ADM.d=D;return D}
+async function openAdmin(){
+  go('admin');$('admin').hidden=false;$('admBody').innerHTML='<p class="muted">Carregando dados do estudo…</p>';$('admKpis').innerHTML='';$('admTabs').innerHTML='';
+  try{await pronto();if(PERFIL?.papel!='coordenador'){$('admBody').innerHTML='<p class="warn">A administração é só para o coordenador do estudo.</p>';return}
+    await admCarregar()}catch(e){$('admBody').innerHTML=`<p class="warn">${esc(e.message?.startsWith('entre')||e.message?.startsWith('complete')?'Para abrir a administração, '+e.message+'.':erroNuvem(e))}</p>`;return}
+  admKpis();admTabs();admRender()}
+function admKpis(){const D=ADM.d,hoje=Date.now(),d30=new Date(hoje-30*864e5).toISOString().slice(0,10);
+  const coord=D.prof.filter(p=>p.papel=='coordenador').length,ativos=D.part.filter(p=>p.situacao=='ativo').length;
+  const s30=D.ses.filter(s=>s.data>=d30).length,tv=D.linhas.filter(l=>l.tcle=='valido').length,tr=D.linhas.filter(l=>l.tcle=='revogado').length;
+  const lid=D.aud.filter(a=>a.operacao=='SELECT'&&new Date(a.quando)>=new Date(d30)).length;
+  const k=(t,v,sub)=>`<div class="kpi"><small>${t}</small><b>${v}</b><span>${sub}</span></div>`;
+  $('admKpis').innerHTML=k('Profissionais',D.prof.length,`${coord} coordenador${coord==1?'':'es'} · ${D.conv.filter(c=>!c.aceito_em).length} convite(s) pendente(s)`)
+    +k('Participantes',D.part.length,`${ativos} ativo${ativos==1?'':'s'}`)+k('Sessões',D.ses.length,`${s30} nos últimos 30 dias`)
+    +k('TCLE válidos',tv,`${tr} revogado${tr==1?'':'s'} · ${D.part.length-tv-tr} sem termo`)+k('Anamneses',D.anam.length,`${D.proc.length} procedimento${D.proc.length==1?'':'s'} registrado${D.proc.length==1?'':'s'}`)
+    +k('Leituras de identificação',lid,'nos últimos 30 dias')}
+const ADM_TABS=[['geral','Visão geral'],['prof','Profissionais'],['conv','Convites'],['part','Participantes'],['aud','Auditoria'],['exp','Exportar']];
+function admTabs(){$('admTabs').innerHTML=ADM_TABS.map(([k,n])=>`<button data-at="${k}" aria-pressed="${ADM.tab==k}">${n}</button>`).join('')+'<button id="admRef" style="margin-left:auto">Atualizar</button>';
+  $('admTabs').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{ADM.tab=b.dataset.at;admTabs();admRender()});
+  $('admRef').onclick=()=>openAdmin()}
+function admRender(){const el=$('admBody'),D=ADM.d;msg('');
+  if(ADM.tab=='geral'){
+    const meses=[];const n=new Date();for(let i=5;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);meses.push(d.toISOString().slice(0,7))}
+    const cont=meses.map(m=>D.ses.filter(s=>String(s.data).slice(0,7)==m).length),mx=Math.max(1,...cont);
+    const nome=m=>new Date(m+'-15').toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+    const semT=D.linhas.filter(l=>l.tcle!='valido'),semA=D.linhas.filter(l=>!l.anam),semS=D.linhas.filter(l=>!l.nSes);
+    const lst=a=>a.length?a.slice(0,8).map(l=>l.p.codigo).join(', ')+(a.length>8?` e mais ${a.length-8}`:''):'nenhum';
+    const rank=D.prof.map(p=>({p,n:D.part.filter(x=>x.profissional_id==p.id).length,s:D.ses.filter(x=>x.profissional_id==p.id).length})).sort((a,b)=>b.s-a.s).slice(0,6);
+    el.innerHTML=`<div class="admgrid"><div><h3>Sessões por mês</h3><div class="bars">${meses.map((m,i)=>`<div><b>${cont[i]}</b><i style="height:${Math.round(cont[i]/mx*100)}%"></i>${nome(m)}</div>`).join('')}</div></div>
+      <div><h3>Pendências</h3><div class="pend">
+        <div><span>Sem TCLE válido<br><small class="muted">${esc(lst(semT))}</small></span><b>${semT.length}</b></div>
+        <div><span>Sem anamnese<br><small class="muted">${esc(lst(semA))}</small></span><b>${semA.length}</b></div>
+        <div><span>Sem sessão enviada<br><small class="muted">${esc(lst(semS))}</small></span><b>${semS.length}</b></div></div></div></div>
+      <h3 style="margin-top:18px">Profissionais mais ativos</h3>${rank.length?`<div class="scroll"><table><thead><tr><th>Profissional</th><th>Participantes</th><th>Sessões</th></tr></thead><tbody>${rank.map(r=>`<tr><td>${esc(r.p.nome)}</td><td class="n">${r.n}</td><td class="n">${r.s}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhum profissional cadastrado ainda.</p>'}`;
+    return}
+  if(ADM.tab=='prof'){
+    el.innerHTML=D.prof.length?`<div class="scroll"><table><thead><tr><th>Nome</th><th>Registro</th><th>E-mail</th><th>Instituição</th><th>Papel</th><th>Participantes</th><th>Sessões</th><th>Última sessão</th><th>Desde</th><th></th></tr></thead><tbody>${D.prof.map(p=>{
+      const ps=D.ses.filter(s=>s.profissional_id==p.id),ult=ps.reduce((m,x)=>x.data>m?x.data:m,''),eu=p.id==EU.id;
+      return `<tr><td>${esc(p.nome)}${eu?' <span class="badge">você</span>':''}</td><td>${esc(p.conselho)} ${esc(p.registro)}/${esc(p.uf_registro)}</td><td>${esc(p.email||'–')}</td><td>${esc(p.instituicao||'–')}</td>
+        <td><span class="badge ${p.papel=='coordenador'?'acc':''}">${p.papel}</span></td><td class="n">${D.part.filter(x=>x.profissional_id==p.id).length}</td><td class="n">${ps.length}</td><td>${dBR(ult)}</td><td>${dBR(p.criado_em)}</td>
+        <td>${eu?'':`<button data-papel="${p.id}" data-novo="${p.papel=='coordenador'?'profissional':'coordenador'}" style="min-height:34px">${p.papel=='coordenador'?'Tornar profissional':'Tornar coordenador'}</button>`}</td></tr>`}).join('')}</tbody></table></div>
+      <p class="muted" style="font-size:13px">Coordenadores veem os dados pseudonimizados de todos e esta administração. Ninguém além do responsável vê nome, CPF e contatos dos participantes.</p>`:'<p class="muted">Nenhum profissional cadastrado.</p>';
+    el.querySelectorAll('[data-papel]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await SB.from('mdp_profissionais').update({papel:b.dataset.novo}).eq('id',b.dataset.papel);
+      if(error){b.disabled=false;return msg(erroNuvem(error))}await admCarregar();admKpis();admRender()});
+    return}
+  if(ADM.tab=='conv'){
+    el.innerHTML=`${AUTH_CONVITES?'':`<p class="warn">Falta liberar os convidados na regra de cadastro do Supabase (o projeto é compartilhado com outro app, que hoje só aceita a sua conta). Os convites ficam guardados e passam a valer assim que a liberação for aplicada.</p>`}
+      <div class="fgrid" style="max-width:760px"><label>E-mail do profissional<input type="email" id="cvE" autocomplete="off"></label><label>Nome (opcional)<input id="cvN" autocomplete="off"></label></div>
+      <div style="margin:12px 0 18px"><button class="primary" id="cvOk">Convidar</button></div>
+      <p class="muted" style="font-size:14px">O convidado abre o app, vai em Conta › Criar conta com este mesmo e-mail e confirma pelo link. Ao salvar o cadastro, o convite aparece como aceito.</p>
+      ${D.conv.length?`<div class="scroll"><table><thead><tr><th>E-mail</th><th>Nome</th><th>Convidado em</th><th>Situação</th><th></th></tr></thead><tbody>${D.conv.map(c=>`<tr><td>${esc(c.email)}</td><td>${esc(c.nome||'–')}</td><td>${dBR(c.criado_em)}</td>
+        <td>${c.aceito_em?`<span class="badge ok">cadastrado em ${dBR(c.aceito_em)}</span>`:'<span class="badge al">aguardando</span>'}</td><td><button data-rmc="${esc(c.email)}" style="min-height:34px">Remover</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhum convite ainda.</p>'}`;
+    $('cvOk').onclick=async()=>{const e=$('cvE').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return msg('Digite um e-mail válido.');
+      $('cvOk').disabled=true;const {error}=await SB.from('mdp_convites').insert({email:e,nome:txtOrNull($('cvN').value)});if($('cvOk'))$('cvOk').disabled=false;if(error)return msg(erroNuvem(error));
+      await admCarregar();admKpis();admRender();status('Convite registrado para '+e+'.')};
+    el.querySelectorAll('[data-rmc]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await SB.from('mdp_convites').delete().eq('email',b.dataset.rmc);if(error){b.disabled=false;return msg(erroNuvem(error))}
+      await admCarregar();admKpis();admRender()});
+    return}
+  if(ADM.tab=='part'){
+    const f=D.linhas.filter(l=>(!ADM.fProf||l.p.profissional_id==ADM.fProf)&&(!ADM.fCod||l.p.codigo.includes(ADM.fCod.toUpperCase())));
+    const tc={valido:'<span class="badge ok">válido</span>',revogado:'<span class="badge al">revogado</span>',sem:'<span class="badge al">sem termo</span>'};
+    el.innerHTML=`<div class="filt"><select id="fpP"><option value="">Todos os profissionais</option>${D.prof.map(p=>opt(p.id,p.nome,ADM.fProf)).join('')}</select>
+      <input id="fpC" placeholder="Buscar código" value="${esc(ADM.fCod)}" autocomplete="off"><span class="muted" style="font-size:14px">${f.length} de ${D.linhas.length}</span></div>
+      ${f.length?`<div class="scroll"><table><thead><tr><th>Código</th><th>Profissional</th><th>Sexo</th><th>Nascimento</th><th>Situação</th><th>TCLE</th><th>Imagem</th><th>Anamnese</th><th>Sessões</th><th>Última sessão</th><th>Procedimentos</th></tr></thead><tbody>${f.map(l=>`<tr>
+        <td class="num"><b>${esc(l.p.codigo)}</b></td><td>${esc(l.prof?.nome||'–')}</td><td>${esc(l.p.sexo||'–')}</td><td class="n">${l.p.ano_nascimento||'–'}</td><td>${esc(l.p.situacao)}</td><td>${tc[l.tcle]}</td>
+        <td>${l.imagem?'autoriza':'não'}</td><td>${dBR(l.anam)}</td><td class="n">${l.nSes}</td><td>${dBR(l.ultSes)}</td><td class="n">${l.nProc}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhum participante.</p>'}`;
+    $('fpP').onchange=e=>{ADM.fProf=e.target.value;admRender()};
+    $('fpC').oninput=e=>{ADM.fCod=e.target.value;const pos=e.target.selectionStart;admRender();const i=$('fpC');i.focus();i.setSelectionRange(pos,pos)};
+    return}
+  if(ADM.tab=='aud'){
+    const OPN={INSERT:'criou',UPDATE:'alterou',DELETE:'apagou',SELECT:'leu'};
+    const TBN={mdp_participantes:'participante',mdp_participantes_identificacao:'identificação',mdp_consentimentos:'TCLE',mdp_anamneses:'anamnese',mdp_procedimentos:'procedimento',mdp_sessoes:'sessão'};
+    const f=D.aud.filter(a=>!ADM.soIdent||a.tabela=='mdp_participantes_identificacao');
+    el.innerHTML=`<div class="filt"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="auI" ${ADM.soIdent?'checked':''} style="width:18px;height:18px"> Só acessos à identificação</label>
+      <span class="muted" style="font-size:14px">últimos ${D.aud.length} registros</span></div>
+      ${f.length?`<div class="scroll"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Participante</th></tr></thead><tbody>${f.map(a=>{const ident=a.tabela=='mdp_participantes_identificacao';
+        return `<tr><td>${dhBR(a.quando)}</td><td>${esc(D.profM.get(a.quem)?.nome||(a.quem?'conta sem cadastro':'sistema'))}</td>
+        <td>${ident?'<span class="badge al">':''}${OPN[a.operacao]||a.operacao} ${TBN[a.tabela]||a.tabela}${ident?'</span>':''}</td><td class="num">${esc(D.partM.get(a.participante_id)?.codigo||(a.participante_id?'(apagado)':'–'))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Nenhum registro.</p>'}
+      <p class="muted" style="font-size:13px">Toda criação, alteração ou exclusão de dados clínicos fica registrada, assim como cada vez que alguém abre nome e CPF de um participante.</p>`;
+    $('auI').onchange=e=>{ADM.soIdent=e.target.checked;admRender()};
+    return}
+  if(ADM.tab=='exp'){
+    el.innerHTML=`<p style="font-size:15px;margin:0 0 12px">Planilhas em CSV (separador ponto e vírgula, abre direto no Excel). Só códigos de participante: nenhum nome, CPF ou contato.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-exp="part">Participantes</button><button data-exp="anam">Anamneses</button><button data-exp="ses">Sessões e índices</button><button data-exp="prof">Profissionais</button></div>
+      <p class="muted" style="font-size:13px;margin-top:14px">Sessões feitas no modo pesquisa usam modelos de IA de uso não comercial: os resultados servem só para pesquisa.</p>`;
+    el.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>admExportar(b.dataset.exp,b));
+  }}
+function csvBR(rows){if(!rows.length)return '';const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const v=x=>{if(x==null)return '';if(typeof x=='number')x=String(x).replace('.',',');else if(typeof x=='boolean')x=x?'sim':'não';else if(typeof x=='object')x=JSON.stringify(x);x=String(x);return /[;"\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  return '﻿'+[ks.join(';'),...rows.map(r=>ks.map(k=>v(r[k])).join(';'))].join('\r\n')}
+function baixar(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function admExportar(tipo,b){const D=ADM.d,dia=new Date().toISOString().slice(0,10);let rows;b.disabled=true;
+  try{
+    if(tipo=='part')rows=D.linhas.map(l=>({codigo:l.p.codigo,profissional:l.prof?.nome||'',sexo:l.p.sexo,ano_nascimento:l.p.ano_nascimento,situacao:l.p.situacao,tcle:l.tcle,
+      autoriza_imagem:l.imagem,ultima_anamnese:l.anam||null,sessoes:l.nSes,ultima_sessao:l.ultSes||null,procedimentos:l.nProc,criado_em:l.p.criado_em}));
+    else if(tipo=='prof')rows=D.prof.map(p=>({nome:p.nome,conselho:p.conselho,registro:p.registro,uf:p.uf_registro,especialidade:p.especialidade,instituicao:p.instituicao,email:p.email,papel:p.papel,criado_em:p.criado_em}));
+    else{const {data,error}=await SB.from(tipo=='anam'?'mdp_v_pesquisa_anamnese':'mdp_v_pesquisa_sessoes').select('*');if(error)throw error;
+      rows=tipo=='anam'?data:data.map(r=>{const o={...r};delete o.indices;delete o.contagens;for(const [k,x] of Object.entries(r.indices||{}))o['indice_'+k]=x;for(const [k,x] of Object.entries(r.contagens||{}))o['contagem_'+k]=x;return o})}
+    if(!rows.length){msg('Não há dados para exportar ainda.');return}
+    baixar(`mapa-da-pele_${{part:'participantes',prof:'profissionais',anam:'anamneses',ses:'sessoes'}[tipo]}_${dia}.csv`,csvBR(rows));status(`${rows.length} linha${rows.length==1?'':'s'} exportada${rows.length==1?'':'s'}.`)}
+  catch(e){msg(erroNuvem(e))}finally{b.disabled=false}}
+$('navAdm').onclick=()=>openAdmin();
+
 $('bConta').onclick=()=>openConta();$('navAna').onclick=()=>go('analise');$('navFicha').onclick=()=>openFicha(FICHA.code||TRK.code||null);
 $('brandVer').textContent='Pesquisa · v'+ALG_VERSION;go('analise');$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
-try{if(SUPA.url&&/^https?:/.test(location.protocol)&&(location.hash.includes('access_token')||localStorage.getItem('sb-'+SUPA.url.split('//')[1].split('.')[0]+'-auth-token')))nuvem().catch(()=>{})}catch(e){}
+// volta de um link do e-mail: abre a conta (confirmação ou nova senha); com sessão guardada, conecta para mostrar o nome e a administração
+try{if(SUPA.url&&/^https?:/.test(location.protocol)){if(RETORNO)openConta();
+  else if(localStorage.getItem('sb-'+SUPA.url.split('//')[1].split('.')[0]+'-auth-token'))nuvem().then(()=>EU&&carregarPerfil()).then(quem).catch(()=>{})}}catch(e){}
 }
 </script>
 </body>

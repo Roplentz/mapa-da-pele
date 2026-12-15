@@ -15,6 +15,8 @@ Preenchida pelo profissional no app pelo endereço da Vercel (botão **Acompanha
 
 Toda escrita e toda leitura da identificação ficam registradas em `mdp_auditoria` (quem, quando, tabela, participante).
 
+Administração: o coordenador principal (e-mail em `mdp_priv.mdp_admins`, fora da API) vira coordenador ao salvar o cadastro e não pode perder o papel. Coordenadores veem os profissionais, mudam papéis, mantêm a lista de convites (`mdp_convites`) e leem a auditoria; continuam sem acesso à identificação dos participantes. O e-mail do cadastro do profissional é sempre o da conta, não o digitado.
+
 ## Anamnese
 
 1. **Fototipo** — questionário de Fitzpatrick (1988), 10 itens de 0 a 4 pontos: disposição genética (olhos, cabelo, pele não exposta, sardas), reação ao sol (queimadura, intensidade do bronzeado, bronzeado em horas, reação do rosto) e hábitos de bronzeamento (última exposição, exposição do rosto). Soma 0–40: 0–7 I · 8–16 II · 17–24 III · 25–30 IV · > 30 V–VI. O profissional confirma o fototipo (necessário para separar V de VI). O ITA° medido pelo app na foto complementa o questionário.
