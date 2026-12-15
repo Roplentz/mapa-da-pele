@@ -9,8 +9,8 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 2 | Modo pesquisa com IA no navegador: SegFormer (pele), U-Net rugas (FFHQ-Wrinkle), U-Net acne (ACNE04/Acne04-v2) | ✅ |
 | 3 | Captura padronizada: câmera com guia (distância, centralização, px/mm, pose, olhos, luz, reflexo, equilíbrio, foco) e captura automática; calibração por cartela de 24 cores (matriz 3×3, ΔE) ou cartão branco; detecção de rosto em duas passadas; foco e olhos na qualidade; tamanho das lesões em mm; protocolo de captura | ✅ |
 | 4 | Acompanhamento: participantes por código, sessões salvas no navegador (IndexedDB) com foto corrigida, marcações, pontos e índices versionados; gráfico de evolução; comparação antes/depois alinhada pelos pontos estáveis (Umeyama) com variação por zona e avisos de comparabilidade; exportação CSV (formato longo), backup e restauração; esquema Supabase opcional (`supabase/schema.sql`); brilho relativo à pele e sem pixels estourados | ✅ |
-| 5 | Dados para pesquisa: publicação fora do Claude (Vercel) para a câmera com guia; exportação por lesão; TCLE/LGPD; ferramenta de anotação por especialista; sincronização opcional de métricas (Supabase) | ⏳ |
-| 6 | Validação: teste-reteste (ICC), concordância com avaliadores (kappa ponderado, Bland-Altman), Dice nas segmentações, recalibração dos índices, relatório para CEP | ⏳ |
+| 5 | Dados para pesquisa: marcação por especialista (acne, manchas, cicatrizes, rugas) com avaliação cega por padrão e concordância imediata com o app e entre avaliadores; lesões e máscara de rugas guardadas na sessão; exportação de lesões em mm no sistema de coordenadas do rosto; modelo de TCLE; publicação na Vercel com acesso protegido (`vercel.json`) | ✅ |
+| 6 | Validação (usar a marcação do Sprint 5 como referência): teste-reteste (ICC), concordância com avaliadores (kappa ponderado, Bland-Altman), Dice nas segmentações, recalibração dos índices, relatório para CEP | ⏳ |
 
 ## Pendências conhecidas
 

@@ -27,6 +27,10 @@ Foco: variância do Laplaciano de L* na pele (limiar provisório 1,5). Olhos: bl
 
 Sessão salva com: foto do rosto com cor corrigida (JPEG), imagem com marcações, 478 pontos, índices do rosto e das 15 zonas, contagens, ITA°, Hayashi, px/mm, foco, avisos de qualidade, tipo de detecção, correção de cor (ΔE) e versão do algoritmo. Comparação: transformação de similaridade (Umeyama 2D) entre 18 pontos estáveis (cantos dos olhos, dorso e ponta do nariz, testa, laterais do rosto); erro RMS em mm; avisos quando detecção, correção de cor ou versão diferem, ou quando o erro passa de 2 mm. Variação por zona = depois − antes (destaque a partir de ±5 pontos, provisório).
 
+## Marcação por especialista e concordância
+
+Avaliadores identificados por código marcam lesões (centro e diâmetro) e traçam rugas sobre a foto com cor corrigida da sessão, sem ver a detecção do app por padrão. Lesões: pareamento guloso por distância, aceitando pares a até max(2 mm, soma dos raios); F1 = 2·VP/(n₁ + n₂). Rugas: traços rasterizados (0,5 mm) comparados à máscara do app ou de outro avaliador; precisão e sensibilidade com tolerância de 1 mm (dilatação), F1 das duas. Coordenadas exportadas em mm com origem no ponto médio dos cantos externos dos olhos, eixo x ao longo da linha dos olhos.
+
 ## Referências
 
 - Tsumura N, Haneishi H, Miyake Y. Independent-component analysis of skin color image. *J Opt Soc Am A*. 1999;16(9):2169–76.

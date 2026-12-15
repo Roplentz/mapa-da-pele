@@ -10,6 +10,7 @@ O app encontra 478 pontos faciais (MediaPipe), divide o rosto em 15 zonas e mede
 - **textura, relevo (experimental) e brilho/oleosidade**
 - **tom de pele** (ITA°) e **qualidade da foto** (resolução, pose, exposição, luz, foco, olhos, escala pela íris)
 - **acompanhamento**: participantes por código, sessões no navegador, evolução, comparação antes/depois alinhada, exportação CSV e backup
+- **marcação por especialista**: avaliação cega, concordância com o app e entre avaliadores, exportação de lesões
 - **captura padronizada**: câmera com guia e captura automática; calibração de cor por cartela de 24 cores ou cartão branco (ver `docs/PROTOCOLO_CAPTURA.md`)
 
 Projeto de pesquisa de Prof. Dr. Rodrigo Della Méa Plentz (UFCSPA).
@@ -35,6 +36,8 @@ A página precisa ser servida por HTTP (não abre por `file://`). A versão publ
 | `docs/METODOS.md` | métodos, parâmetros e referências |
 | `supabase/schema.sql` | esquema opcional para sincronizar métricas (não aplicado) |
 | `docs/PROTOCOLO_CAPTURA.md` | como fotografar para pesquisa |
+| `docs/TCLE_modelo.md` | modelo de TCLE para fotos do rosto (adaptar e submeter ao CEP) |
+| `vercel.json` | publicação na Vercel (monta o app durante o deploy) |
 | `docs/LICENCAS.md` | licenças do código, dos modelos e das bases de dados |
 
 ## Aviso
