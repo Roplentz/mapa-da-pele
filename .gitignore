@@ -5,6 +5,7 @@ app/wasm/
 app/ort/
 app/face_model.js
 app/supabase.js
+app/fonts/
 app/ai/
 __pycache__/
 .DS_Store

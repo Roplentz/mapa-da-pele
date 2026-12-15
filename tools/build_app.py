@@ -49,6 +49,11 @@ def main():
         npm_file("onnxruntime-web", "1.22.0", "dist/" + f, os.path.join(APP, "ort", f))
     # 2b. Cliente Supabase (cadastro, anamnese e sincronização; só funciona fora do visualizador de artifacts)
     npm_file("@supabase/supabase-js", "2.120.1", "dist/umd/supabase.js", os.path.join(APP, "supabase.js"))
+    # 2c. Fontes da interface (Inter e IBM Plex Mono, OFL), servidas pelo próprio app
+    for w in (400, 500, 600, 700):
+        npm_file("@fontsource/inter", "5.3.2", f"files/inter-latin-{w}-normal.woff2", os.path.join(APP, "fonts", f"inter-{w}.woff2"))
+    for w in (500, 600):
+        npm_file("@fontsource/ibm-plex-mono", "5.3.2", f"files/ibm-plex-mono-latin-{w}-normal.woff2", os.path.join(APP, "fonts", f"plex-mono-{w}.woff2"))
     # 3. Face Landmarker
     fl = get("https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
              os.path.join(CACHE, "face_landmarker.task"))

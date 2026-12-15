@@ -5,44 +5,84 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa da Pele</title>
 <meta name="claude:search" content="Analisador de pele do rosto a partir de uma foto: encontra 478 pontos faciais, divide o rosto em zonas e aplica filtros de cor para mapear linhas e rugas, vermelhidão e acne, manchas, textura, relevo e brilho, com índices por zona. Lembra um aparelho de análise facial de clínica estética, como os de luz polarizada e UV, em versão de navegador.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3eee8,#141110);--panel:light-dark(#fffaf5,#1e1a18);--line:light-dark(#e2d8cd,#3a322d);--ink:light-dark(#1d1916,#f1ebe5);--mute:light-dark(#6d625a,#b3a79d);--acc:light-dark(#0d6e74,#5cc8cf);--accink:light-dark(#fff,#0d1516)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/plex-mono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(fonts/plex-mono-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--bg:#F3F6F7;--panel:#FFFFFF;--line:#DCE4E6;--line2:#C9D6D9;--soft:#EEF3F4;--ink:#15282C;--ink2:#2E4448;--mute:#5B6F74;--acc:#0E5A64;--accdk:#08414A;--accsoft:#E3F0F1;--accink:#FFFFFF;--warn:#B8650F;--warnbg:#FFF6EA;--ok:#1F7A55;--okbg:#E6F3EC;--mono:"IBM Plex Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.1;margin:0}
-button,input,select{font:inherit;color:inherit}
-button,.btn{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--ink)}
+button:hover,.btn:hover{border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--accsoft);color:var(--acc);border-color:var(--acc);font-weight:600}
 .primary{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
-button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary:hover{background:var(--accdk);border-color:var(--accdk)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .muted{color:var(--mute)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 pre,.scroll{overflow-x:auto}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* estrutura: menu lateral (computador) ou barra inferior (celular) */
+#shell{display:flex;min-height:100vh}
+#side{flex:none;width:236px;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.brand b{font-size:16px;display:block}.brand small{display:block;font-size:12px;color:var(--mute)}
+#side .nav{border:0;background:transparent;justify-content:flex-start;gap:10px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:500;color:var(--ink2);width:100%;text-align:left}
+#side .nav:hover{background:var(--soft)}
+#side .nav[aria-current=page]{background:var(--accsoft);color:var(--acc);font-weight:600}
+#side .nav svg{flex:none}
+.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.sidefoot .nav small{display:block;font-size:12px;color:var(--mute);font-weight:400;line-height:1.3}
+#mainCol{flex:1;min-width:0;padding-bottom:28px}
+body[data-sec=analise] [data-grp]:not([data-grp~=analise]),body[data-sec=captura] [data-grp]:not([data-grp~=captura]),body[data-sec=acomp] [data-grp]:not([data-grp~=acomp]),body[data-sec=ficha] [data-grp]:not([data-grp~=ficha]),body[data-sec=conta] [data-grp]:not([data-grp~=conta]){display:none!important}
+#bTrkClose,#bContaClose,#bFichaClose{display:none!important}
+@media(max-width:820px){
+  #shell{display:block}
+  #side{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:auto;flex-direction:row;padding:4px 2px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:30;gap:0}
+  .brand,.sidefoot .nav small{display:none}
+  #side .nav{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:4px 2px;min-height:54px;justify-content:center;text-align:center}
+  #side .nav[aria-current=page]{background:transparent}
+  .sidefoot{margin:0;border:0;padding:0;flex:1;display:flex}
+  #mainCol{padding-bottom:86px}
+}
 </style>
 </head>
-<body>
+<body data-sec="analise">
 
 <style>
-header{max-width:1280px;margin:0 auto;padding:22px 20px 10px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-header h1{font-size:42px;letter-spacing:-.02em}
-#status{margin:6px 0 0;color:var(--mute);font-size:15px}
+header{max-width:1320px;margin:0 auto;padding:22px 24px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:26px}
+#status{margin:4px 0 0;color:var(--mute);font-size:14px}
 #file{position:absolute;opacity:0;width:1px;height:1px}
-#msg{max-width:1280px;margin:0 auto;padding:0 20px}
-#msg p{margin:8px 0;padding:10px 14px;border-left:3px solid #d9534f;background:var(--panel);border-radius:6px}
+#msg{max-width:1320px;margin:0 auto;padding:0 24px}
+#msg p{margin:8px 0;padding:10px 14px;border:1px solid #F0D7B4;background:var(--warnbg);color:#6B4210;border-radius:10px}
+@media(max-width:820px){header{padding:14px 16px 6px}header h1{font-size:21px}#msg{padding:0 16px}}
 </style>
+<div id="shell">
+<nav id="side" aria-label="Seções do app">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#0E5A64" stroke-width="2"/><path d="M8 12c2 2 4 2 6 0s4-2 6 0M9 17c2 1.5 3.5 1.5 5 0s3-1.5 5 0" fill="none" stroke="#0E5A64" stroke-width="1.8" stroke-linecap="round"/></svg><div><b>Mapa da Pele</b><small id="brandVer">Pesquisa</small></div></div>
+  <button class="nav" id="navAna" data-go="analise"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="11" r="4"/></svg>Análise</button>
+  <button class="nav" id="bGuide" data-go="captura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Captura<span class="dsk"> com guia</span></span></button>
+  <button class="nav" id="bTrk" data-go="acomp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span><span class="dsk">Acompanhamento</span><span class="mob">Evolução</span></span></button>
+  <button class="nav" id="navFicha" data-go="ficha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Ficha</button>
+  <div class="sidefoot"><button class="nav" id="bConta" data-go="conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Conta<small id="whoName">Entrar no banco do estudo</small></span></button></div>
+</nav>
+<div id="mainCol">
 <header>
   <div>
-    <h1>Mapa da Pele</h1>
+    <h1 id="secTitle">Análise da foto</h1>
     <p id="status">Envie uma foto frontal do rosto para começar.</p>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button id="bGuide" class="primary">Fotografar com guia</button>
-    <button id="bTrk">Acompanhamento</button>
-    <button id="bConta">Conta</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" data-grp="analise">
     <label class="btn" for="file">Enviar foto</label>
     <input type="file" id="file" accept="image/*">
     <button id="bCopy" hidden>Copiar relatório</button>
@@ -51,16 +91,17 @@ header h1{font-size:42px;letter-spacing:-.02em}
 <div id="msg" aria-live="polite"></div>
 
 <style>
-#empty{max-width:1280px;margin:0 auto;padding:8px 20px 28px}
-#drop{border:2px dashed var(--line);border-radius:20px;padding:28px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.mob{display:none}@media(max-width:820px){.dsk{display:none}.mob{display:inline}}
+#empty{max-width:1320px;margin:0 auto;padding:8px 24px 28px}
+#drop{border:2px dashed var(--line2);background:var(--panel);border-radius:16px;padding:28px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){#drop{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}}
 #drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
-#drop h2{font-size:30px;margin-bottom:10px}
+#drop h2{font-size:24px;margin-bottom:10px}
 #drop ol{margin:0;padding-left:20px}
 #drop li{margin:6px 0}
 .facesvg{width:100%;max-width:360px;justify-self:center}
 </style>
-<section id="empty">
+<section id="empty" data-grp="analise">
   <div id="drop">
     <div>
       <h2>Solte a foto aqui ou toque em “Enviar foto”</h2>
@@ -87,49 +128,62 @@ header h1{font-size:42px;letter-spacing:-.02em}
 </section>
 
 <style>
-#work{max-width:1280px;margin:0 auto;padding:8px 20px 24px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:1000px){#work{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+#work{max-width:1320px;margin:0 auto;padding:8px 24px 18px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){#work{grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);align-items:start}}
 #viewer{position:relative}
 #cv{width:100%;height:auto;display:block;border-radius:12px;background:#000;touch-action:pan-y}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:22px}
-.seg button{border:0;padding:8px 12px;min-height:40px;font-size:15px}
-.chip{border-radius:999px;font-size:15px;padding:8px 12px}
-.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
-.chip[aria-pressed=false]{opacity:.6}
-.chip[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--soft);border-radius:12px}
+.seg button{border:0;background:transparent;padding:0 12px;min-height:38px;font-size:13px;border-radius:9px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--acc);box-shadow:0 1px 2px rgba(21,40,44,.14)}
+.chip{border-radius:999px;font-size:13px;padding:0 14px;min-height:40px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=false]{color:var(--mute);background:#fff;border-color:var(--line2)}
+.chip[aria-pressed=false] i{background:var(--line2)!important}
+@media(max-width:820px){#views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#views button{flex:none}}
 .sl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:14px;flex:1 1 220px}
 input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{border:1px solid var(--line);border-radius:12px;padding:12px}
-.card b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-.card span{font-size:14px;color:var(--mute);display:block;margin-top:6px;line-height:1.3}
-.card .meter{height:5px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
-.card .meter i{display:block;height:100%}
-h2.sec{font-size:20px;margin:18px 0 10px}
+.irow{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--soft)}
+.irow:first-child{border-top:0}
+.irow .dot{width:10px;height:10px;border-radius:3px}
+.irow .lab{font-size:14px}
+.irow b{font-family:var(--mono);font-size:19px;font-weight:600;text-align:right}
+.irow .meter{grid-column:2/-1;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.irow .meter i{display:block;height:100%;border-radius:3px}
+.irow small{grid-column:2/-1;font-size:12px;color:var(--mute)}
+.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mini small{display:block;font-size:12px;color:var(--mute)}
+.mini b{display:block;font-family:var(--mono);font-size:20px;font-weight:600;line-height:1.3}
+.mini span{display:block;font-size:12px;color:var(--ink2);line-height:1.3}
+.mini b.txt{font-family:Inter,sans-serif;font-size:15px;line-height:1.35;padding:3px 0}
+h2.sec{font-size:15px;margin:18px 0 8px}
 .top{margin:0;padding-left:20px}
 .top li{margin:4px 0}
 .qual{list-style:none;margin:0;padding:0}
-.qual li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;margin:6px 0;font-size:15px}
-.qual li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--c,#3aa66a)}
+.qual li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--soft)}
+.qual li:first-child{border-top:0}
+.qual li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c,#1F7A55)}
 </style>
 
 <style>
-#camsec,#calsec{max-width:1280px;margin:0 auto;padding:8px 20px 24px}
+#camsec,#calsec{max-width:1320px;margin:0 auto;padding:8px 24px 24px}
+#camsec .panel{background:transparent;border:0;padding:0}
+#camsec .camgrid>div:last-child{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 .camgrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.camgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
-#camview{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:78vh}
+#camview{position:relative;background:#0F1F22;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:78vh;border:8px solid #0F1F22}
 #camview video,#camview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #camview.mirror video,#camview.mirror canvas{transform:scaleX(-1)}
 #ccount{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;font-weight:700;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
 .qual li.bad::before{background:#d9534f}.qual li.wait::before{background:#9aa7b0}
 #calcv{width:100%;height:auto;display:block;border-radius:10px;background:#000;cursor:crosshair;touch-action:manipulation}
 </style>
-<section id="camsec" hidden>
+<section id="camsec" data-grp="captura" hidden>
   <div class="panel camgrid">
     <div id="camview" class="mirror"><video id="cvid" playsinline muted></video><canvas id="cov"></canvas><div id="ccount"></div></div>
     <div>
-      <h2 style="font-size:24px;margin-bottom:6px">Foto padronizada</h2>
+      <h2 style="font-size:16px;margin-bottom:6px">Condições da foto</h2>
       <p class="muted" style="margin:0 0 12px;font-size:15px">Encaixe o rosto no contorno. A foto é tirada sozinha quando todos os itens ficam verdes por 1 segundo.</p>
       <ul class="qual" id="checks"></ul>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="autoCap" checked style="width:20px;height:20px"> Captura automática</label>
@@ -143,7 +197,7 @@ h2.sec{font-size:20px;margin:18px 0 10px}
   </div>
 </section>
 
-<section id="calsec" hidden>
+<section id="calsec" data-grp="analise" hidden>
   <div class="panel">
     <h2 style="font-size:22px;margin-bottom:8px">Calibrar a cor com uma referência na foto</h2>
     <div class="tools" style="margin:0 0 10px">
@@ -161,7 +215,7 @@ h2.sec{font-size:20px;margin:18px 0 10px}
   </div>
 </section>
 
-<section id="work" hidden>
+<section id="work" data-grp="analise" hidden>
   <div id="viewer" class="panel">
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
@@ -179,8 +233,8 @@ h2.sec{font-size:20px;margin:18px 0 10px}
     </div>
   </div>
   <div class="panel" id="res">
-    <h2 style="font-size:24px">Resultado</h2>
-    <p class="muted" style="margin:6px 0 14px;font-size:14px">Índices de 0 a 100, relativos a esta foto. Servem para comparar fotos da mesma pessoa tiradas nas mesmas condições.</p>
+    <h2 style="font-size:15px">Índices do rosto <span class="muted" style="font-weight:400">· 0 a 100</span></h2>
+    <p class="muted" style="margin:4px 0 8px;font-size:13px">Relativos a esta foto: compare fotos da mesma pessoa tiradas nas mesmas condições.</p>
     <div class="cards" id="cards"></div>
     <h2 class="sec">Sinais mais evidentes</h2>
     <ol class="top" id="top"></ol>
@@ -194,33 +248,39 @@ h2.sec{font-size:20px;margin:18px 0 10px}
 </section>
 
 <style>
-#zonesec{max-width:1280px;margin:0 auto;padding:0 20px 24px}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-td.n{text-align:right;font-variant-numeric:tabular-nums;border-radius:6px}
-th{font-size:13px;color:var(--mute);font-weight:600}
+#zonesec{max-width:1320px;margin:0 auto;padding:0 24px 18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--soft);white-space:nowrap}
+td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;border-radius:6px}
+th{font-size:12px;color:var(--mute);font-weight:500}
 </style>
-<section id="zonesec" hidden>
+<section id="zonesec" data-grp="analise" hidden>
   <div class="panel">
-    <h2 style="font-size:22px;margin-bottom:12px">Mapa por zona</h2>
+    <h2 style="font-size:15px;margin-bottom:10px">Mapa por zona</h2>
     <div class="scroll"><table id="ztab"></table></div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">Lados como os do paciente (direito do paciente fica à esquerda da foto, em foto não espelhada).</p>
   </div>
 </section>
 
 <style>
-#about{max-width:1280px;margin:0 auto;padding:0 20px 40px}
+#about{max-width:1320px;margin:0 auto;padding:0 24px 40px}
 #about details{border-top:1px solid var(--line);padding:12px 0}
 #about summary{cursor:pointer;font-weight:600;min-height:32px}
 #about p,#about li{font-size:15px;max-width:75ch}
 </style>
 
 <style>
-#trk{max-width:1280px;margin:0 auto;padding:0 20px 24px}
-.plist{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.plist button{border-radius:12px;text-align:left;display:block;line-height:1.25}
-.plist button small{display:block;color:var(--mute);font-size:13px}
-.plist button[aria-pressed=true] small{color:inherit;opacity:.8}
+#trk{max-width:1320px;margin:0 auto;padding:0 24px 24px}
+#trk>.panel{background:transparent;border:0;padding:0}
+.trkgrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin-top:14px;align-items:start}
+@media(min-width:1000px){.trkgrid{grid-template-columns:260px minmax(0,1fr)}}
+.plist{display:flex;flex-direction:column;gap:4px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.plist button{border-radius:10px;text-align:left;display:block;line-height:1.3;border-color:transparent;width:100%;font-family:var(--mono);font-weight:600}
+.plist button small{display:block;color:var(--mute);font-size:12px;font-family:Inter,sans-serif;font-weight:400}
+.plist button[aria-pressed=true] small{color:var(--ink2)}
+@media(max-width:999px){.plist{flex-direction:row;overflow-x:auto;scrollbar-width:none}.plist button{width:auto;flex:none}}
+#pdetail{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+#pdetail:empty{display:none}
 .cmpgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1000px){.cmpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 #cmpcv{width:100%;height:auto;display:block;border-radius:12px;background:#000}
@@ -231,10 +291,10 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 #savebox input,#savebox select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 .warn{margin:8px 0;padding:8px 12px;border-left:3px solid #e8a23a;background:color-mix(in srgb,#e8a23a 10%,transparent);border-radius:6px;font-size:14px}
 </style>
-<section id="trk" hidden>
+<section id="trk" data-grp="acomp" hidden>
   <div class="panel">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
-      <h2 style="font-size:26px">Acompanhamento</h2>
+      <h2 style="font-size:18px">Participantes e sessões</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="bCsv">Exportar índices (CSV)</button>
         <button id="bLes">Exportar lesões (CSV)</button>
@@ -246,15 +306,14 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
       </div>
     </div>
     <p class="muted" id="trkNote" style="font-size:14px;margin:8px 0 0">Participantes identificados só por código. Fotos e resultados ficam guardados apenas neste navegador; faça backups regulares.</p>
-    <div class="plist" id="plist"></div>
-    <div id="pdetail"></div>
+    <div class="trkgrid"><div class="plist" id="plist"></div><div id="pdetail"></div></div>
     <div id="valbox" hidden style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"></div>
   </div>
 </section>
 
 
 <style>
-#annsec{max-width:1280px;margin:0 auto;padding:0 20px 24px}
+#annsec{max-width:1320px;margin:0 auto;padding:0 24px 24px}
 .anngrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1000px){.anngrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 #annwrap{overflow:auto;border-radius:12px;background:#000;max-height:80vh}
@@ -263,7 +322,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 #annsec label.f{display:grid;gap:4px;font-size:14px}
 #annsec input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 </style>
-<section id="annsec" hidden>
+<section id="annsec" data-grp="acomp" hidden>
   <div class="panel">
     <h2 style="font-size:24px;margin-bottom:6px">Marcação por especialista</h2>
     <p class="muted" style="margin:0 0 12px;font-size:15px" id="annTitle"></p>
@@ -291,35 +350,56 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 </section>
 
 <style>
-#conta,#ficha{max-width:1280px;margin:0 auto;padding:0 20px 24px}
+#conta,#ficha{max-width:1320px;margin:0 auto;padding:0 24px 24px}
+#ficha>.panel{background:transparent;border:0;padding:0}
+#fTabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#fTabs button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:58px;border-radius:12px;border-color:var(--line);text-align:left;line-height:1.25;font-size:14px}
+#fTabs button small{font-size:12px;color:var(--mute);font-weight:400}
+#fTabs button[aria-pressed=true]{background:#fff;border:2px solid var(--acc);color:var(--ink)}
+#fTabs button[aria-pressed=true] small{color:var(--acc);font-weight:600}
+@media(max-width:820px){#fTabs{display:flex!important;overflow-x:auto;scrollbar-width:none}#fTabs button{flex:none;min-width:128px}}
+#fBody{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.anlay{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1100px){.anlay{grid-template-columns:minmax(0,1fr) 300px}.anlay aside{position:sticky;top:16px}}
+.blocks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.blocks button{border-radius:999px;min-height:38px;font-size:13px}
+.blocks button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:820px){.blocks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.blocks button{flex:none}}
+.fzcard{background:var(--acc);color:#fff;border-radius:16px;padding:16px 18px;display:grid;gap:6px}
+.fzcard small{font-size:12px;opacity:.85}
+.fzcard b{font-family:var(--mono);font-size:38px;font-weight:600;line-height:1}
+.fzcard .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}.fzcard .bar i{display:block;height:100%;background:#fff}
+.sumcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
+.sumcard dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;font-size:14px}.sumcard dt{color:var(--mute)}.sumcard dd{margin:0;text-align:right}
 .fgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .fgrid label,.fq{display:grid;gap:4px;font-size:14px}
 .fgrid input,.fgrid select,.fgrid textarea,#ficha textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;color:inherit;font-family:inherit}
-#ficha fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-#ficha legend{font-weight:600;padding:0 6px}
+#ficha fieldset{border:0;border-top:1px solid var(--soft);border-radius:0;padding:12px 0 4px;margin:0 0 12px}
+#ficha legend{font-weight:600;font-size:17px;padding:0 0 4px}
 .fq{margin:10px 0}.fq>span{font-weight:500}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
-.opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-height:42px;cursor:pointer;font-size:14px;background:#fff}
 .opts input{width:18px;height:18px;margin:0}
-.opts label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.opts label:has(input:checked){border-color:var(--acc);background:var(--accsoft);color:var(--acc);font-weight:600}
+.opts input{accent-color:var(--acc)}
 #fTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .score{font-weight:600;color:var(--acc)}
 .rowlist{display:grid;gap:8px;margin:8px 0 14px}
 .rowlist>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 </style>
-<section id="conta" hidden>
+<section id="conta" data-grp="conta" hidden>
   <div class="panel">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
-      <h2 style="font-size:26px">Conta do profissional</h2>
+      <h2 style="font-size:18px">Seu cadastro</h2>
       <button id="bContaClose">Fechar</button>
     </div>
     <div id="contaBody"></div>
   </div>
 </section>
-<section id="ficha" hidden>
+<section id="ficha" data-grp="ficha" hidden>
   <div class="panel">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
-      <h2 style="font-size:26px" id="fTitle">Ficha do participante</h2>
+      <h2 style="font-size:18px" id="fTitle">Ficha do participante</h2>
       <button id="bFichaClose">Fechar</button>
     </div>
     <p class="muted" style="font-size:14px;margin:6px 0 0">Dados guardados no banco do estudo. Nome, CPF e contatos ficam numa tabela que só o profissional responsável vê; análises e exportações usam apenas o código.</p>
@@ -327,7 +407,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
     <div id="fBody"></div>
   </div>
 </section>
-<section id="about">
+<section id="about" data-grp="analise">
   <details>
     <summary>Como cada filtro funciona</summary>
     <ul>
@@ -350,12 +430,20 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
   </details>
 </section>
 
+</div></div>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=t=>$('status').textContent=t;
+// navegação por seções (menu lateral no computador, barra inferior no celular)
+const SEC={analise:'Análise da foto',captura:'Captura com guia',acomp:'Acompanhamento',ficha:'Ficha e anamnese',conta:'Conta do profissional'};
+function go(sec){if(!SEC[sec])sec='analise';
+  if(sec!='captura'&&typeof camOn!='undefined'&&camOn)closeCam();
+  const mudou=document.body.dataset.sec!=sec;document.body.dataset.sec=sec;$('secTitle').textContent=SEC[sec];
+  document.querySelectorAll('#side .nav').forEach(b=>b.setAttribute('aria-current',b.dataset.go==sec?'page':'false'));
+  if(mudou)window.scrollTo({top:0})}
 const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
@@ -837,11 +925,12 @@ const MET=[{k:'wr',n:'Linhas e rugas',c:'#2bd3ff'},{k:'red',n:'Vermelhidão (hem
 function showResults(){
   const {G,counts,zones,q,olh}=A;
   const extra={wr:'',red:`${counts.acne} pontos inflamatórios prováveis`,pg:`${counts.spots} manchas localizadas`,tex:'',sh:''};
-  $('cards').innerHTML=MET.map(m=>`<div class="card"><b>${G[m.k]}</b><span>${m.n}${extra[m.k]?' · '+extra[m.k]:''}</span><div class="meter"><i style="width:${G[m.k]}%;background:${m.c}"></i></div></div>`).join('')+
-    `<div class="card"><b style="font-size:22px">${esc(A.hayTxt)}</b><span>Acne pela escala de Hayashi${A.src=='ai'?' (IA)':''} (lesões por hemiface: ${A.half[0]} dir., ${A.half[1]} esq.)</span></div>`+
-    `<div class="card"><b>${Math.round(A.ita)}°</b><span>Tom de pele ITA°: ${esc(A.itaG)}</span></div>`+
-    `<div class="card"><b>${counts.scars}</b><span>Irregularidades de relevo (possíveis cicatrizes, experimental)</span></div>`+
-    `<div class="card"><b>${olh.filter(v=>v!=null).length?Math.round(olh.filter(v=>v!=null).reduce((a,b)=>a+b,0)/olh.filter(v=>v!=null).length):'–'}</b><span>Olheiras (escurecimento infraorbital vs. bochecha)</span></div>`;
+  const olhV=olh.filter(v=>v!=null);
+  $('cards').innerHTML=`<div class="ilist">`+MET.map(m=>`<div class="irow"><span class="dot" style="background:${m.c}"></span><span class="lab">${m.n}</span><b>${G[m.k]}</b><div class="meter"><i style="width:${G[m.k]}%;background:${m.c}"></i></div>${extra[m.k]?`<small>${esc(extra[m.k])}</small>`:''}</div>`).join('')+`</div>`+
+    `<div class="minis"><div class="mini"><small>Acne · Hayashi${A.src=='ai'?' (IA)':''}</small><b class="txt">${esc(A.hayTxt)}</b><span>${A.half[0]} dir. · ${A.half[1]} esq.</span></div>`+
+    `<div class="mini"><small>ITA° · tom de pele</small><b>${Math.round(A.ita)}°</b><span>${esc(A.itaG)}</span></div>`+
+    `<div class="mini"><small>Relevo (experimental)</small><b>${counts.scars}</b><span>possíveis cicatrizes</span></div>`+
+    `<div class="mini"><small>Olheiras</small><b>${olhV.length?Math.round(olhV.reduce((a,b)=>a+b,0)/olhV.length):'–'}</b><span>infraorbital vs. bochecha</span></div></div>`;
   const all=[];zones.forEach(z=>{if(!z)return;MET.forEach(m=>{if(m.k!='tex')all.push({z:z.i,m,v:z[m.k]})})});
   all.sort((a,b)=>b.v-a.v);
   $('top').innerHTML=all.slice(0,5).map(t=>`<li><b>${esc(t.m.n)}</b> em ${esc(ZN[t.z].toLowerCase())}: ${t.v}</li>`).join('');
@@ -869,6 +958,7 @@ async function handle(f){
   lastImg=img;await runAnalyze(img,{});
 }
 async function runAnalyze(img,opts){
+  go('analise');
   try{await analyze(img,opts)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e));return}
   if(aiAuto()&&A&&!A.ai)await useSource('ai');
 }
@@ -935,7 +1025,7 @@ let flV=null,camStream=null,facing='user',okSince=0,camOn=false,lastChk=0;
 async function videoLM(){if(flV)return flV;await loadModel();const o=d=>({baseOptions:{modelAssetBuffer:MP.buf,delegate:d},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,outputFaceBlendshapes:true});
   try{flV=await MP.mp.FaceLandmarker.createFromOptions(MP.fs,o('GPU'))}catch(e){flV=await MP.mp.FaceLandmarker.createFromOptions(MP.fs,o('CPU'))}return flV}
 const CAMBLOCK='A câmera não abriu. Dentro do visualizador do Claude ela é bloqueada: no celular, toque em “Enviar foto” e escolha “Câmera”; no computador, use o app publicado fora do Claude ou rode-o localmente (veja o README do repositório).';
-async function openCam(){
+async function openCam(){go('captura');
   msg('');
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('sem getUserMedia');
@@ -944,7 +1034,7 @@ async function openCam(){
     const v=$('cvid');v.srcObject=camStream;await v.play();
     $('camview').classList.toggle('mirror',facing=='user');$('camsec').hidden=false;$('empty').hidden=true;camOn=true;okSince=0;
     status('Câmera ativa · encaixe o rosto no contorno');$('camsec').scrollIntoView({behavior:'smooth'});requestAnimationFrame(camLoop);
-  }catch(e){console.warn(e);closeCam();msg(CAMBLOCK)}
+  }catch(e){console.warn(e);closeCam();go('analise');msg(CAMBLOCK)}
 }
 function closeCam(){camOn=false;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('camsec').hidden=true;$('ccount').textContent='';if(!A)$('empty').hidden=false}
 const small=cnv(192,192);
@@ -995,7 +1085,7 @@ async function capture(){
   closeCam();status('Foto capturada · analisando…');
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.95));handle(new File([blob],'captura.jpg',{type:'image/jpeg'}));
 }
-$('bGuide').onclick=openCam;$('bCamClose').onclick=()=>{closeCam();status(A?'Análise pronta':'Envie uma foto frontal do rosto para começar.')};
+$('bGuide').onclick=openCam;$('bCamClose').onclick=()=>{closeCam();go('analise');status(A?'Análise pronta':'Envie uma foto frontal do rosto para começar.')};
 $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'environment':'user';closeCam();await openCam()};
 
 
@@ -1061,6 +1151,7 @@ async function openSave(){
 /* ---------- painel de acompanhamento ---------- */
 let TRK={code:null,sel:[]};
 async function openTrk(code,noScroll){
+  go('acomp');
   $('trk').hidden=false;if(!DB.ok)$('trkNote').textContent='O armazenamento deste navegador não está disponível: os dados valem só enquanto a aba estiver aberta. Use o backup.';
   const ps=await dbAll('participants'),ss=await dbAll('sessions');
   const by=c=>ss.filter(s=>s.code==c).sort((a,b)=>(a.data+a.criadoEm).localeCompare(b.data+b.criadoEm));
@@ -1187,7 +1278,7 @@ async function openAnn(s){
   $('annTitle').textContent=`${s.code} · ${fmtD(s.data)} (${s.rotulo})`;
   $('annAv').value=lsGet('mdp-avaliador');loadAv();
   const c=$('anncv');c.width=s.W;c.height=s.H;$('annShow').checked=false;$('annRes').innerHTML='';
-  $('annsec').hidden=false;drawAnn();$('annsec').scrollIntoView({behavior:'smooth'});
+  go('acomp');$('annsec').hidden=false;drawAnn();$('annsec').scrollIntoView({behavior:'smooth'});
 }
 function loadAv(){const av=$('annAv').value.trim().toUpperCase(),a=ANN&&av&&ANN.s.anotacoes&&ANN.s.anotacoes[av];
   if(ANN.dirty&&(ANN.lesoes.length||ANN.rugas.length))return; // marcações ainda não salvas ficam com quem está marcando
@@ -1338,7 +1429,8 @@ async function nuvem(){
   const {data}=await SB.auth.getSession();EU=data.session?.user||null;
   SB.auth.onAuthStateChange((_e,s)=>{const u=s?.user||null;if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;if(!$('conta').hidden)openConta(true)}});
   return SB}
-async function carregarPerfil(){if(!EU)return null;const {data,error}=await SB.from('mdp_profissionais').select('*').eq('id',EU.id).maybeSingle();if(error)throw error;PERFIL=data;return data}
+function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':'Entrar no banco do estudo'}
+async function carregarPerfil(){if(!EU)return null;const {data,error}=await SB.from('mdp_profissionais').select('*').eq('id',EU.id).maybeSingle();if(error)throw error;PERFIL=data;quem();return data}
 function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem conexão com o banco. Use o endereço da Vercel; o visualizador do Claude bloqueia conexões externas.';
   if(/duplicate key.*codigo/i.test(m))return 'Este código de participante já existe no banco (de outro profissional). Use outro código.';
@@ -1352,6 +1444,7 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
 
 /* ---------- conta ---------- */
 async function openConta(noScroll){
+  go('conta');
   $('conta').hidden=false;const el=$('contaBody');el.innerHTML='<p class="muted">Conectando ao banco…</p>';
   if(!noScroll)$('conta').scrollIntoView({behavior:'smooth'});
   try{await nuvem();if(EU&&!PERFIL)await carregarPerfil()}catch(e){el.innerHTML=`<p class="warn">${esc(erroNuvem(e))}</p>`;return}
@@ -1387,12 +1480,13 @@ async function openConta(noScroll){
     if(row.nome.length<3||!row.registro)return msg('Informe nome e número de registro no conselho.');
     const {error}=await SB.from('mdp_profissionais').upsert(row);if(error)return msg(erroNuvem(error));
     msg('');await carregarPerfil();openConta(true)};
-  $('pfSair').onclick=async()=>{await SB.auth.signOut();EU=null;PERFIL=null;$('ficha').hidden=true;openConta(true)};
+  $('pfSair').onclick=async()=>{await SB.auth.signOut();EU=null;PERFIL=null;quem();$('ficha').hidden=true;openConta(true)};
 }
 
 /* ---------- ficha do participante ---------- */
 async function pronto(){await nuvem();if(!EU)throw new Error('entre na sua conta primeiro (botão Conta)');if(!PERFIL&&!(await carregarPerfil()))throw new Error('complete seu cadastro de profissional (botão Conta)');}
 async function openFicha(code){
+  go('ficha');
   $('ficha').hidden=false;$('fBody').innerHTML='<p class="muted">Carregando…</p>';$('fTabs').innerHTML='';$('ficha').scrollIntoView({behavior:'smooth'});
   try{await pronto()}catch(e){$('fBody').innerHTML=`<p class="warn">${esc(e.message?.startsWith('entre')||e.message?.startsWith('complete')?'Para abrir a ficha, '+e.message+'.':erroNuvem(e))}</p>`;return}
   FICHA.code=code||null;FICHA.p=null;FICHA.tab='id';
@@ -1402,7 +1496,7 @@ async function openFicha(code){
 function renderFicha(){
   $('fTitle').textContent=FICHA.p?'Ficha · '+FICHA.p.codigo:FICHA.code?'Ficha · '+FICHA.code+' (ainda não cadastrado)':'Novo participante';
   const tabs=[['id','Identificação'],['tcle','Consentimento'],['anam','Anamnese'],['proc','Procedimentos'],['ses','Sessões']];
-  $('fTabs').innerHTML=tabs.map(([k,n])=>`<button role="tab" data-t="${k}" aria-pressed="${FICHA.tab==k}" ${!FICHA.p&&k!='id'?'disabled':''}>${n}</button>`).join('');
+  $('fTabs').innerHTML=tabs.map(([k,n],i)=>`<button role="tab" data-t="${k}" aria-pressed="${FICHA.tab==k}" ${!FICHA.p&&k!='id'?'disabled':''}><small>Etapa ${i+1}</small>${n}</button>`).join('');
   $('fTabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b&&!b.disabled){FICHA.tab=b.dataset.t;renderFicha()}};
   ({id:fichaId,tcle:fichaTcle,anam:fichaAnam,proc:fichaProc,ses:fichaSes})[FICHA.tab]()}
 
@@ -1478,6 +1572,7 @@ const FITZ=[
  ['Reação ao sol','Como o rosto reage ao sol',['Muito sensível','Sensível','Normal','Muito resistente','Nunca teve problema']],
  ['Hábitos de bronzeamento','Última exposição ao sol, câmara de bronzeamento ou autobronzeador',['Mais de 3 meses','2 a 3 meses','1 a 2 meses','Menos de 1 mês','Menos de 2 semanas']],
  ['Hábitos de bronzeamento','Expõe o rosto ao sol?',['Nunca','Quase nunca','Às vezes','Frequentemente','Sempre']]];
+const ANB=['Fototipo','Sol e proteção','Hábitos','Saúde','Cuidados','Avaliação clínica'];
 const fitzTipo=s=>s<=7?'I':s<=16?'II':s<=24?'III':s<=30?'IV':'V–VI';
 const GLOGAU=[[1,'Tipo 1 · sem rugas','fotoenvelhecimento inicial, alterações pigmentares leves, sem ceratoses'],[2,'Tipo 2 · rugas em movimento','fotoenvelhecimento inicial a moderado, linhas aparecem só com a mímica'],
   [3,'Tipo 3 · rugas em repouso','fotoenvelhecimento avançado, discromias e telangiectasias visíveis'],[4,'Tipo 4 · só rugas','fotoenvelhecimento grave, rugas em toda a face, sem pele normal']];
@@ -1499,17 +1594,18 @@ async function fichaAnam(editId){
   const A0=editId?data.find(a=>a.id==editId)||{}:{},R=A0.rotina||{},fr=A0.fitz_respostas||[];
   el.innerHTML=`<div class="rowlist">${data.length?data.map(a=>`<div><span><b>${esc(fmtD(a.data))}</b> · fototipo ${esc(a.fitz_tipo_clinico||a.fitz_tipo_questionario||'—')}${a.fitz_pontos!=null?' ('+a.fitz_pontos+' pts)':''} · Glogau ${a.glogau??'—'} · FWS ${a.fws_escore??'—'} · IGA ${a.iga_acne??'—'} · maços-ano ${a.macos_ano??'—'}</span>
       <button data-ed="${a.id}">${a.id==editId?'Editando':'Editar'}</button></div>`).join(''):'<p class="muted">Nenhuma anamnese ainda.</p>'}</div>
-  <form id="anF" autocomplete="off">
+  <div class="anlay"><form id="anF" autocomplete="off">
   <h3 style="font-size:18px;margin:10px 0">${editId?'Editar anamnese de '+esc(fmtD(A0.data)):'Nova anamnese'}</h3>
   <div class="fgrid"><label>Data<input type="date" name="data" value="${esc(A0.data||today())}"></label><label style="grid-column:1/-1">Queixa principal<textarea name="queixa_principal" rows="2">${esc(A0.queixa_principal||'')}</textarea></label></div>
+  <div class="blocks" role="group" aria-label="Blocos da anamnese">${ANB.map((n,i)=>`<button type="button" data-bl="${i}" aria-pressed="${i==0}">${n}</button>`).join('')}</div>
 
-  <fieldset><legend>Fototipo (questionário de Fitzpatrick) · <span class="score" id="fzOut">—</span></legend>
+  <fieldset data-b="0"><legend>Fototipo (questionário de Fitzpatrick) · <span class="score" id="fzOut">—</span></legend>
     ${FITZ.map((q,i)=>`${i==0||FITZ[i-1][0]!=q[0]?`<p class="muted" style="margin:12px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em">${q[0]}</p>`:''}
       <div class="fq"><span>${i+1}. ${esc(q[1])}</span>${radios('fz'+i,q[2].map((l,k)=>[k,l]),fr[i])}</div>`).join('')}
     <div class="fgrid" style="margin-top:8px"><label>Fototipo confirmado pelo profissional<select name="fitz_tipo_clinico">${opt('','—',A0.fitz_tipo_clinico)}${['I','II','III','IV','V','VI'].map(t=>opt(t,t,A0.fitz_tipo_clinico)).join('')}</select></label></div>
   </fieldset>
 
-  <fieldset><legend>Exposição solar e fotoproteção</legend><div class="fgrid">
+  <fieldset data-b="1"><legend>Exposição solar e fotoproteção</legend><div class="fgrid">
     <label>Horas de sol por dia (média)<input name="sol_horas_dia" inputmode="decimal" value="${A0.sol_horas_dia??''}"></label>
     <label>Protetor solar no rosto<select name="protetor_frequencia">${opt('','—',A0.protetor_frequencia)}${[['nunca','Nunca'],['raramente','Raramente'],['as_vezes','Às vezes'],['diario','Todos os dias'],['diario_reaplica','Todos os dias, com reaplicação']].map(([v,l])=>opt(v,l,A0.protetor_frequencia)).join('')}</select></label>
     <label>FPS habitual<input name="protetor_fps" inputmode="numeric" value="${A0.protetor_fps??''}"></label>
@@ -1518,7 +1614,7 @@ async function fichaAnam(editId){
     <div class="fq"><span>Já usou câmara de bronzeamento?</span>${simnao('bronzeamento_artificial',A0.bronzeamento_artificial)}</div>
   </fieldset>
 
-  <fieldset><legend>Hábitos · <span class="score" id="tbOut"></span></legend>
+  <fieldset data-b="2"><legend>Hábitos · <span class="score" id="tbOut"></span></legend>
     <div class="fq"><span>Tabagismo</span>${radios('tabagismo',[['nunca','Nunca fumou'],['ex','Ex-fumante'],['atual','Fuma atualmente']],A0.tabagismo)}</div>
     <div class="fgrid"><label>Cigarros por dia<input name="cigarros_dia" inputmode="decimal" value="${A0.cigarros_dia??''}"></label>
     <label>Anos fumando<input name="anos_fumando" inputmode="decimal" value="${A0.anos_fumando??''}"></label>
@@ -1528,7 +1624,7 @@ async function fichaAnam(editId){
     <label>Água por dia (litros)<input name="agua_litros_dia" inputmode="decimal" value="${A0.agua_litros_dia??''}"></label></div>
   </fieldset>
 
-  <fieldset><legend>Saúde e medicamentos</legend>
+  <fieldset data-b="3"><legend>Saúde e medicamentos</legend>
     <div class="fq"><span>Condições de pele (atuais ou prévias)</span>${checks('condicoes_pele',COND,A0.condicoes_pele)}</div>
     <div class="fq"><span>Doenças sistêmicas</span>${checks('doencas_sistemicas',SIST,A0.doencas_sistemicas)}</div>
     ${[['isotretinoina_ultimos_12m','Usou isotretinoína oral nos últimos 12 meses?'],['retinoide_topico','Usa retinoide tópico?'],['anticoncepcional_hormonal','Usa anticoncepcional hormonal?'],
@@ -1540,26 +1636,43 @@ async function fichaAnam(editId){
     <label style="grid-column:1/-1">Alergias<input name="alergias" value="${esc(A0.alergias||'')}"></label></div>
   </fieldset>
 
-  <fieldset><legend>Cuidados com a pele</legend>
+  <fieldset data-b="4"><legend>Cuidados com a pele</legend>
     <div class="fq"><span>Usa na rotina atual</span>${checks('rotina',ROT,Object.keys(R).filter(k=>R[k]))}</div>
   </fieldset>
 
-  <fieldset><legend>Avaliação do profissional</legend>
+  <fieldset data-b="5"><legend>Avaliação do profissional</legend>
     <div class="fq"><span>Fotoenvelhecimento · Glogau</span>${radios('glogau',GLOGAU.map(([v,l])=>[v,l]),A0.glogau)}<small class="muted" id="glOut"></small></div>
     <div class="fq"><span>Rugas e elastose · Fitzpatrick–Goldman (escore 1–9)</span>${radios('fws_escore',FWS.map(([v,c])=>[v,v+' ('+c+')']),A0.fws_escore)}
       <small class="muted">Classe I (1–3): rugas finas, elastose leve · Classe II (4–6): rugas finas a moderadas, elastose moderada · Classe III (7–9): rugas finas a profundas, numerosas, elastose grave</small></div>
     <div class="fq"><span>Acne · avaliação global (IGA)</span>${radios('iga_acne',IGA.map(([v,l])=>[v,l]),A0.iga_acne)}<small class="muted" id="igOut"></small></div>
     <div class="fgrid"><label style="grid-column:1/-1">Observações<textarea name="observacoes" rows="3">${esc(A0.observacoes||'')}</textarea></label></div>
   </fieldset>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit" id="anOk">${editId?'Salvar alterações':'Salvar anamnese'}</button>${editId?'<button type="button" id="anNovo">Nova anamnese</button>':''}</div>
-  </form>`;
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--soft);padding-top:14px">
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="anPrev">Bloco anterior</button><button type="button" id="anNext"></button></span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">${editId?'<button type="button" id="anNovo">Nova anamnese</button>':''}<button class="primary" type="submit" id="anOk">${editId?'Salvar alterações':'Salvar anamnese'}</button></span></div>
+  </form>
+  <aside aria-label="Resumo da anamnese"><div class="fzcard"><small>Fototipo pelo questionário</small><div style="display:flex;align-items:baseline;gap:10px"><b id="smTipo">—</b><span id="smPts" style="font-size:14px;opacity:.9"></span></div><div class="bar"><i id="smBar" style="width:0"></i></div><small>I 0–7 · II 8–16 · III 17–24 · IV 25–30 · V–VI acima de 30</small></div>
+  <div class="sumcard"><h3 style="font-size:15px;margin-bottom:10px">Resumo até aqui</h3><dl><dt>Tabagismo</dt><dd id="smTab" class="num">—</dd><dt>Protetor solar</dt><dd id="smProt">—</dd><dt>Retinoide tópico</dt><dd id="smRet">—</dd><dt>Glogau</dt><dd id="smGl">—</dd><dt>Fitzpatrick–Goldman</dt><dd id="smFws">—</dd><dt>IGA de acne</dt><dd id="smIga">—</dd></dl></div></aside></div>`;
   const F=$('anF');
   const upd=()=>{const fd=new FormData(F),r=FITZ.map((_,i)=>fd.get('fz'+i)),n=r.filter(v=>v!=null).length,s=r.reduce((a,v)=>a+(+v||0),0);
     $('fzOut').textContent=n==10?`${s} pontos · tipo ${fitzTipo(s)}`:`${n}/10 respondidas`;
     const t=fd.get('tabagismo'),c=numOrNull(fd.get('cigarros_dia')),a=numOrNull(fd.get('anos_fumando'));
-    $('tbOut').textContent=t=='nunca'?'0 maços-ano':(t&&c!=null&&a!=null?`${(c/20*a).toFixed(1)} maços-ano`:'');
-    const g=GLOGAU.find(x=>x[0]==fd.get('glogau'));$('glOut').textContent=g?g[2]:'';const ig=IGA.find(x=>x[0]==fd.get('iga_acne'));$('igOut').textContent=ig?ig[2]:''};
+    $('tbOut').textContent=t=='nunca'?'0 maços-ano':(t&&c!=null&&a!=null?`${(c/20*a).toFixed(1).replace('.',',')} maços-ano`:'');
+    const g=GLOGAU.find(x=>x[0]==fd.get('glogau'));$('glOut').textContent=g?g[2]:'';const ig=IGA.find(x=>x[0]==fd.get('iga_acne'));$('igOut').textContent=ig?ig[2]:'';
+    $('smTipo').textContent=n==10?fitzTipo(s):'—';$('smPts').textContent=n==10?`${s} pontos de 40`:`${n} de 10 respondidas`;$('smBar').style.width=(n==10?s/40*100:0)+'%';
+    $('smTab').textContent=$('tbOut').textContent||'—';
+    const pf={nunca:'nunca',raramente:'raramente',as_vezes:'às vezes',diario:'diário',diario_reaplica:'diário, reaplica'}[fd.get('protetor_frequencia')];$('smProt').textContent=pf||'—';
+    $('smRet').textContent=fd.get('retinoide_topico')==null?'—':fd.get('retinoide_topico')=='true'?'sim':'não';
+    $('smGl').textContent=fd.get('glogau')?'tipo '+fd.get('glogau'):'—';
+    $('smFws').textContent=fd.get('fws_escore')?fd.get('fws_escore')+' · classe '+['I','II','III'][Math.ceil(fd.get('fws_escore')/3)-1]:'—';
+    $('smIga').textContent=ig?ig[1].replace(/^\d · /,fd.get('iga_acne')+' · ').toLowerCase():'—'};
   F.oninput=upd;upd();
+  // um bloco por vez; todos os campos continuam no formulário e são salvos juntos
+  let blk=0;const mostra=i=>{blk=Math.max(0,Math.min(ANB.length-1,i));F.querySelectorAll('fieldset[data-b]').forEach(f=>f.hidden=+f.dataset.b!==blk);
+    F.querySelectorAll('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===blk));
+    $('anPrev').disabled=blk==0;$('anNext').hidden=blk==ANB.length-1;$('anNext').textContent='Próximo: '+(ANB[blk+1]||'').toLowerCase()};
+  F.querySelector('.blocks').onclick=e=>{const b=e.target.closest('[data-bl]');if(b)mostra(+b.dataset.bl)};
+  $('anPrev').onclick=()=>{mostra(blk-1);F.scrollIntoView({behavior:'smooth'})};$('anNext').onclick=()=>{mostra(blk+1);F.scrollIntoView({behavior:'smooth'})};mostra(0);
   el.onclick=e=>{const b=e.target.closest('button[data-ed]');if(b)fichaAnam(b.dataset.ed);if(e.target.id=='anNovo')fichaAnam()};
   F.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(F),bool=k=>fd.get(k)==null?null:fd.get(k)=='true',num=k=>numOrNull(fd.get(k));
     const fz=FITZ.map((_,i)=>fd.get('fz'+i));const nfz=fz.filter(v=>v!=null).length;
@@ -1633,7 +1746,8 @@ async function fichaSes(){
 async function enviarSessaoSilenciosa(s){try{if(!SUPA.url||!SB||!EU)return;const {data}=await SB.from('mdp_participantes').select('id').eq('codigo',s.code).maybeSingle();
   if(data){await enviarSessoes(s.code,data.id);status(`Sessão salva para ${s.code} e enviada ao banco.`)}}catch(e){console.warn('envio ao banco',e)}}
 
-$('bConta').onclick=()=>openConta();$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
+$('bConta').onclick=()=>openConta();$('navAna').onclick=()=>go('analise');$('navFicha').onclick=()=>openFicha(FICHA.code||TRK.code||null);
+$('brandVer').textContent='Pesquisa · v'+ALG_VERSION;go('analise');$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
 try{if(SUPA.url&&/^https?:/.test(location.protocol)&&(location.hash.includes('access_token')||localStorage.getItem('sb-'+SUPA.url.split('//')[1].split('.')[0]+'-auth-token')))nuvem().catch(()=>{})}catch(e){}
 }
 </script>
