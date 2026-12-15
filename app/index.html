@@ -1714,6 +1714,15 @@ const FITZ=[
  ['Hábitos de bronzeamento','Expõe o rosto ao sol?',['Nunca','Quase nunca','Às vezes','Frequentemente','Sempre']]];
 const ANB=['Fototipo','Sol e proteção','Hábitos','Saúde','Cuidados','Avaliação clínica'];
 const fitzTipo=s=>s<=7?'I':s<=16?'II':s<=24?'III':s<=30?'IV':'V–VI';
+// fototipo provável pela cor da foto: conversão aproximada do ITA° (faixas de Del Bino, com a faixa morena dividida em 19°).
+// É só apoio: o fototipo de Fitzpatrick mede a reação ao sol, que a foto não mostra; o questionário continua sendo a referência.
+const FT_ROM=['I','II','III','IV','V','VI'];
+const fotoTipoITA=ita=>ita>55?1:ita>41?2:ita>28?3:ita>19?4:ita>10?5:6;
+async function ultimaFotoITA(p){let best=null;
+  try{for(const s of await dbAll('sessions'))if(s.code==p.codigo&&s.ita!=null){const k=(s.data||'')+(s.criadoEm||'');if(!best||k>best.k)best={k,ita:+s.ita,data:s.data,cal:s.calibracao||'branco dos olhos'}}}catch(e){}
+  if(!best){const {data}=await SB.from('mdp_sessoes').select('data,ita,correcao_cor').eq('participante_id',p.id).not('ita','is',null).order('data',{ascending:false}).limit(1);
+    if(data&&data[0])best={ita:+data[0].ita,data:data[0].data,cal:data[0].correcao_cor}}
+  return best}
 const GLOGAU=[[1,'Tipo 1 · sem rugas','fotoenvelhecimento inicial, alterações pigmentares leves, sem ceratoses'],[2,'Tipo 2 · rugas em movimento','fotoenvelhecimento inicial a moderado, linhas aparecem só com a mímica'],
   [3,'Tipo 3 · rugas em repouso','fotoenvelhecimento avançado, discromias e telangiectasias visíveis'],[4,'Tipo 4 · só rugas','fotoenvelhecimento grave, rugas em toda a face, sem pele normal']];
 const FWS=[[1,'Classe I'],[2,'Classe I'],[3,'Classe I'],[4,'Classe II'],[5,'Classe II'],[6,'Classe II'],[7,'Classe III'],[8,'Classe III'],[9,'Classe III']];
@@ -1792,9 +1801,19 @@ async function fichaAnam(editId){
     <span style="display:flex;gap:8px;flex-wrap:wrap">${editId?'<button type="button" id="anNovo">Nova anamnese</button>':''}<button class="primary" type="submit" id="anOk">${editId?'Salvar alterações':'Salvar anamnese'}</button></span></div>
   </form>
   <aside aria-label="Resumo da anamnese"><div class="fzcard"><small>Fototipo pelo questionário</small><div style="display:flex;align-items:baseline;gap:10px"><b id="smTipo">—</b><span id="smPts" style="font-size:14px;opacity:.9"></span></div><div class="bar"><i id="smBar" style="width:0"></i></div><small>I 0–7 · II 8–16 · III 17–24 · IV 25–30 · V–VI acima de 30</small></div>
-  <div class="sumcard"><h3 style="font-size:15px;margin-bottom:10px">Resumo até aqui</h3><dl><dt>Tabagismo</dt><dd id="smTab" class="num">—</dd><dt>Protetor solar</dt><dd id="smProt">—</dd><dt>Retinoide tópico</dt><dd id="smRet">—</dd><dt>Glogau</dt><dd id="smGl">—</dd><dt>Fitzpatrick–Goldman</dt><dd id="smFws">—</dd><dt>IGA de acne</dt><dd id="smIga">—</dd></dl></div></aside></div>`;
-  const F=$('anF');
+  <div class="sumcard"><h3 style="font-size:15px;margin-bottom:10px">Resumo até aqui</h3><dl><dt>Tabagismo</dt><dd id="smTab" class="num">—</dd><dt>Protetor solar</dt><dd id="smProt">—</dd><dt>Retinoide tópico</dt><dd id="smRet">—</dd><dt>Glogau</dt><dd id="smGl">—</dd><dt>Fitzpatrick–Goldman</dt><dd id="smFws">—</dd><dt>IGA de acne</dt><dd id="smIga">—</dd></dl></div>
+  <div class="sumcard"><h3 style="font-size:15px;margin-bottom:8px">Fototipo provável pela foto</h3><div id="fzFoto" style="font-size:14px">Procurando a última foto…</div></div></aside></div>`;
+  const F=$('anF');let FOTO;
+  const fotoRender=(qT,clin)=>{const fz=$('fzFoto');if(!fz)return;
+    if(FOTO===undefined){fz.textContent='Procurando a última foto…';return}
+    if(!FOTO){fz.innerHTML='<span class="muted">Nenhuma foto analisada deste participante ainda. Salve uma análise no acompanhamento para ver a sugestão.</span>';return}
+    const f=fotoTipoITA(FOTO.ita),car=FOTO.cal=='cartela de 24 cores';let disc='';
+    if(qT){const qs=/^V.VI$/.test(qT)?[5,6]:[FT_ROM.indexOf(qT)+1];const d=Math.min(...qs.map(q=>Math.abs(q-f)));
+      if(d>=2)disc=`<p class="warn" style="margin:10px 0 0">A foto sugere fototipo ${FT_ROM[f-1]}, mas ${clin?'o fototipo confirmado':'o questionário'} deu ${esc(qT)}: diferença de ${d} classes. Revise as respostas${car?'':' ou repita a foto com a cartela de cores e boa luz'}.</p>`}
+    fz.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px"><b class="num" style="font-size:28px;line-height:1.1">${FT_ROM[f-1]}</b><span>ITA ${Math.round(FOTO.ita)}° · foto de ${esc(fmtD(FOTO.data))}</span></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0;line-height:1.45">Apoio, não substitui o questionário: a foto mede a cor da pele, não a reação ao sol.${car?'':' Foto corrigida sem cartela: menos confiável.'}</p>${disc}`};
   const upd=()=>{const fd=new FormData(F),r=FITZ.map((_,i)=>fd.get('fz'+i)),n=r.filter(v=>v!=null).length,s=r.reduce((a,v)=>a+(+v||0),0);
+    const clin=fd.get('fitz_tipo_clinico');fotoRender(clin||(n==10?fitzTipo(s):null),!!clin);
     $('fzOut').textContent=n==10?`${s} pontos · tipo ${fitzTipo(s)}`:`${n}/10 respondidas`;
     const t=fd.get('tabagismo'),c=numOrNull(fd.get('cigarros_dia')),a=numOrNull(fd.get('anos_fumando'));
     $('tbOut').textContent=t=='nunca'?'0 maços-ano':(t&&c!=null&&a!=null?`${(c/20*a).toFixed(1).replace('.',',')} maços-ano`:'');
@@ -1806,7 +1825,8 @@ async function fichaAnam(editId){
     $('smGl').textContent=fd.get('glogau')?'tipo '+fd.get('glogau'):'—';
     $('smFws').textContent=fd.get('fws_escore')?fd.get('fws_escore')+' · classe '+['I','II','III'][Math.ceil(fd.get('fws_escore')/3)-1]:'—';
     $('smIga').textContent=ig?ig[1].replace(/^\d · /,fd.get('iga_acne')+' · ').toLowerCase():'—'};
-  F.oninput=upd;upd();
+  F.oninput=upd;F.onchange=upd;upd();
+  ultimaFotoITA(FICHA.p).then(x=>{FOTO=x||null;upd()}).catch(()=>{FOTO=null;upd()});
   // um bloco por vez; todos os campos continuam no formulário e são salvos juntos
   let blk=0;const mostra=i=>{blk=Math.max(0,Math.min(ANB.length-1,i));F.querySelectorAll('fieldset[data-b]').forEach(f=>f.hidden=+f.dataset.b!==blk);
     F.querySelectorAll('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===blk));

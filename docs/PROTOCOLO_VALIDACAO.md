@@ -8,6 +8,8 @@ Rascunho para o projeto a submeter ao CEP. Ajustar população, local e cronogra
 3. **Confiabilidade entre avaliadores**: concordância entre dois especialistas, que define o teto esperado para o app.
 4. **Validade de critério dos índices de pigmento**: concordância dos índices de vermelhidão (hemoglobina), manchas (melanina) e do ITA° do app com instrumentos de referência (reflectância de banda estreita e colorímetro), e sua capacidade de detectar mudança conhecida (responsividade), separadamente por tom de pele.
 
+5. **Estimativa do fototipo pela foto**: concordância entre o fototipo sugerido pela foto (ITA° com cartela) e o fototipo de Fitzpatrick (questionário de 10 itens e confirmação do profissional), e desenvolvimento de um classificador próprio a partir dos dados do estudo.
+
 > Por que este objetivo: a separação de melanina e hemoglobina pela cor da foto (Tsumura et al., 1999) tem base física e foi validada em equipamentos com luz controlada e polarizada (RBX/VISIA, Antera 3D; Matias et al., 2015), mas não em fotos de celular. Em celulares, os índices variam entre aparelhos e com os ajustes automáticos da câmera (Kuzmina et al., 2015), e o ITA° calculado por câmera pode concordar mal entre aparelhos mesmo com a cor corrigida, sobretudo em peles mais escuras. Até este objetivo ser cumprido, o app apresenta esses índices como **relativos**: servem para acompanhar a mesma pessoa com a mesma forma de captura e não medem concentração nem comparam pessoas.
 
 ## Desenho
@@ -42,8 +44,9 @@ Objetivo 4: com 35 participantes e 4 pontos por pessoa (140 pares), uma correla�
    - **Reflectância de banda estreita** (Mexameter MX-18 ou equivalente): índice de eritema (E) e de melanina (M).
    - **Colorímetro** (Chroma Meter CR-400 ou espectrofotômetro equivalente, iluminante D65, observador 2°): L*, a*, b* e ITA°.
    - Pressão mínima da sonda (sem empalidecer a pele) e o mesmo examinador em todo o estudo.
-8. **Cartela × branco dos olhos**: em cada foto “Teste”, analisar duas vezes, com a correção pela cartela e sem ela (branco dos olhos), para medir o erro da correção sem cartela.
-9. **Responsividade (subamostra de 12 participantes, a definir com o CEP)**: eritema induzido por nicotinato de metila tópico (ou outro estímulo padronizado aprovado) numa área da região malar; foto e Mexameter antes e 20 min depois. Para melanina, acompanhar participantes que farão clareamento ou que se expõem ao sol sazonalmente (sessões a cada 4 semanas).
+8. **Fototipo (objetivo 5)**: questionário de Fitzpatrick e confirmação do profissional na anamnese, preenchidos **sem ver** a sugestão da foto (o profissional preenche antes de abrir a análise ou com o painel lateral recolhido). A sugestão e o alerta de discordância do app ficam registrados para análise posterior.
+9. **Cartela × branco dos olhos**: em cada foto “Teste”, analisar duas vezes, com a correção pela cartela e sem ela (branco dos olhos), para medir o erro da correção sem cartela.
+10. **Responsividade (subamostra de 12 participantes, a definir com o CEP)**: eritema induzido por nicotinato de metila tópico (ou outro estímulo padronizado aprovado) numa área da região malar; foto e Mexameter antes e 20 min depois. Para melanina, acompanhar participantes que farão clareamento ou que se expõem ao sol sazonalmente (sessões a cada 4 semanas).
 
 ## Desfechos e análise
 - ICC(2,1) de concordância absoluta com IC95% (McGraw & Wong, 1996), interpretado por Koo & Li (2016); Bland-Altman (viés e limites de concordância); EPM e MDC95.
@@ -58,6 +61,12 @@ Objetivo 4: com 35 participantes e 4 pontos por pessoa (140 pares), uma correla�
   - Responsividade: média padronizada da resposta (SRM) do app e do Mexameter ao estímulo; a mudança do app deve superar a sua MDC95.
   - Critérios sugeridos: ρ ≥ 0,70 para melanina e ≥ 0,60 para eritema em cada faixa de tom; ITA° com ICC ≥ 0,75 e viés ≤ 5°; SRM do app ≥ 0,8. Se uma faixa de tom não atingir o critério, o app passa a avisar que o índice não é confiável naquela faixa.
   - Limitação: o app mede a média da zona e as sondas medem um círculo de ~5 mm; antes da coleta, o app ganhará uma ferramenta para ler o índice num círculo de 5 mm no ponto marcado.
+
+- **Fototipo (objetivo 5)**:
+  - Conversão fixa do app (ITA° → fototipo: > 55° I; 41–55° II; 28–41° III; 19–28° IV; 10–19° V; ≤ 10° VI) × questionário: kappa ponderado quadrático, acerto exato e acerto com tolerância de ± 1 classe; matriz de confusão por faixa de tom.
+  - Classificador próprio: regressão logística ordinal com ITA°, L*, b* e índice de melanina da foto (com cartela) como preditores e o fototipo do questionário como desfecho; validação cruzada com 10 partes dentro da parte de calibração e resultado final só na parte de teste (ver Recalibração).
+  - Critério sugerido para o app passar a mostrar a estimativa como classificação (e não só como apoio): kappa ponderado ≥ 0,60 e acerto ± 1 classe ≥ 90%, em todas as faixas de tom. Abaixo disso, a foto continua só como apoio e alerta de discordância.
+  - Limitação esperada: a cor mede a pigmentação constitutiva, não a reação ao sol; a literatura mostra correlação de fraca a forte entre ITA° e Fitzpatrick (Osto et al., 2022; Mayrovitz et al., 2024; Groh et al., 2022).
 
 ## Recalibração (depois da coleta)
 1. Dividir os participantes em calibração (≈ 60%) e teste (≈ 40%).
@@ -76,4 +85,7 @@ Objetivo 4: com 35 participantes e 4 pontos por pessoa (140 pares), uma correla�
 - Kuzmina I, et al. Study of smartphone suitability for mapping of skin chromophores. J Biomed Opt. 2015;20(9):090503. doi:10.1117/1.JBO.20.9.090503
 - Del Bino S, Bernerd F. Variations in skin colour and the biological consequences of ultraviolet radiation exposure. Br J Dermatol. 2013;169 Suppl 3:33–40. doi:10.1111/bjd.12529
 - Chardon A, Cretois I, Hourseau C. Skin colour typology and suntanning pathways. Int J Cosmet Sci. 1991;13(4):191–208.
+- Osto M, et al. Individual typology angle and Fitzpatrick skin phototypes are not equivalent in photodermatology. Photochem Photobiol. 2022;98(1):127–9. doi:10.1111/php.13562
+- Mayrovitz HN, et al. Epidermal and dermal hydration in relation to skin color parameters. Skin Res Technol. 2024;30(8):e70028. doi:10.1111/srt.70028
+- Groh M, et al. Towards transparency in dermatology image datasets with skin tone annotations by experts, crowds, and an algorithm. Proc ACM Hum-Comput Interact (CSCW). 2022;6. doi:10.1145/3555634
 - Preprint (2025, sem revisão por pares) sobre concordância de ITA°, índice de melanina e de eritema entre câmeras de celular, tablet e DSLR após correção de cor: arXiv:2512.21988.
