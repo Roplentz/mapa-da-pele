@@ -1,0 +1,38 @@
+# Mapa da Pele
+
+Análise da pele do rosto a partir de uma foto, feita inteiramente no navegador. A imagem não sai do aparelho.
+
+O app encontra 478 pontos faciais (MediaPipe), divide o rosto em 15 zonas e mede:
+
+- **linhas e rugas**: filtro de cristas (Hessiana) no componente de sombreamento ou U-Net (modo pesquisa)
+- **vermelhidão e acne**: mapa de hemoglobina; acne contada por hemiface e graduada pela escala de Hayashi
+- **manchas**: excessos locais de melanina
+- **textura, relevo (experimental) e brilho/oleosidade**
+- **tom de pele** (ITA°) e **qualidade da foto** (resolução, pose, exposição, luz, escala pela íris)
+
+Projeto de pesquisa de Prof. Dr. Rodrigo Della Méa Plentz (UFCSPA).
+
+## Como rodar
+
+```bash
+python3 tools/build_app.py          # baixa MediaPipe, ONNX Runtime Web e o modelo facial
+python3 tools/build_app.py --ai     # também baixa e comprime os modelos do modo pesquisa (requer: pip install onnx onnxruntime)
+python3 -m http.server -d app 8000  # abra http://localhost:8000
+```
+
+A página precisa ser servida por HTTP (não abre por `file://`). A versão publicada como artifact do Claude usa exatamente os arquivos gerados em `app/`.
+
+## Estrutura
+
+| Caminho | Conteúdo |
+|---|---|
+| `app/index.html` | o app inteiro (HTML, CSS e JavaScript) |
+| `tools/build_app.py` | baixa dependências e modelos e gera os arquivos que a página carrega |
+| `tools/quantize_weights.py` | comprime pesos ONNX para int8 por canal |
+| `docs/ROADMAP.md` | sprints até o app ficar pronto para pesquisa |
+| `docs/METODOS.md` | métodos, parâmetros e referências |
+| `docs/LICENCAS.md` | licenças do código, dos modelos e das bases de dados |
+
+## Aviso
+
+Ferramenta educacional e de pesquisa, não faz diagnóstico. Os modelos do modo pesquisa foram treinados em bases de **uso não comercial** (ver `docs/LICENCAS.md`). Foto de rosto é dado biométrico pela LGPD: use somente com consentimento.

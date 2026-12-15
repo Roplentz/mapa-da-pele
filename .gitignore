@@ -1,0 +1,9 @@
+# gerados por tools/build_app.py
+.cache/
+app/vision_bundle.js
+app/wasm/
+app/ort/
+app/face_model.js
+app/ai/
+__pycache__/
+.DS_Store
