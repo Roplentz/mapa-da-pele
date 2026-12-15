@@ -5,7 +5,7 @@
 1. **Pontos faciais**: MediaPipe Face Landmarker (478 pontos 3D, incluindo íris), em duas passadas: imagem inteira (ou janelas de 60% e 40% quando o rosto é pequeno na foto) e depois um recorte quadrado de 1,8× o rosto, para pontos mais precisos. Recorte do rosto com margem de 7%, reamostrado para 640 px de largura.
 2. **Zonas**: sistema de coordenadas do rosto com origem entre os cantos externos dos olhos (pontos 33 e 263). 15 zonas definidas por limites relativos a sobrancelhas, pálpebras, nariz, boca e queixo. Olhos, sobrancelhas, lábios e narinas excluídos; cabelo e sombras removidos por luminância.
 3. **Correção de cor**: com referência na foto, matriz 3×3 por mínimos quadrados em RGB linear entre as 24 amostras medidas (mediana de um quadrado de 44% da célula; amostras saturadas e o preto excluídos) e os valores sRGB publicados da ColorChecker Classic; qualidade pelo ΔE76 médio. Com cartão branco/cinza, von Kries no ponto tocado. Sem referência: iluminante estimado nos pixels claros e pouco saturados da esclera (olho sem a íris), com confiança pelo número de pixels e concordância entre os olhos; reserva Shades-of-Gray (p = 6). Adaptação de von Kries preservando a luminância.
-4. **Reflexo especular**: V ≥ max(225/255, p98) e saturação < 0,16, ou canal saturado (≥ 250).
+4. **Reflexo especular**: V ≥ 1,3 × mediana de V da pele e saturação < 0,16, ou canal saturado (≥ 250). O índice de brilho usa só o reflexo não saturado; pixels saturados entram no aviso de exposição.
 5. **Cromóforos**: densidade óptica OD = −ln(RGB linear + 1/255). FastICA (tanh) no plano ortogonal a (1,1,1) estima as direções de melanina e hemoglobina em cada foto; se divergir mais de ~37° dos vetores de referência, usa a referência. Decomposição OD = m·M + h·Hb + s·(1,1,1).
 6. **Detecção clássica**
    - Vermelhidão/acne: Hb − média local (σ = W/26) > max(mediana + 3·σ_MAD, 0,07).
@@ -23,6 +23,10 @@ Face Landmarker em modo vídeo (~10 checagens/s): largura do rosto 42–78% do q
 
 Foco: variância do Laplaciano de L* na pele (limiar provisório 1,5). Olhos: blendshapes de piscar > 0,5 geram aviso. Lesões de acne relatadas também em mm (diâmetro equivalente pela escala da íris).
 
+## Acompanhamento
+
+Sessão salva com: foto do rosto com cor corrigida (JPEG), imagem com marcações, 478 pontos, índices do rosto e das 15 zonas, contagens, ITA°, Hayashi, px/mm, foco, avisos de qualidade, tipo de detecção, correção de cor (ΔE) e versão do algoritmo. Comparação: transformação de similaridade (Umeyama 2D) entre 18 pontos estáveis (cantos dos olhos, dorso e ponta do nariz, testa, laterais do rosto); erro RMS em mm; avisos quando detecção, correção de cor ou versão diferem, ou quando o erro passa de 2 mm. Variação por zona = depois − antes (destaque a partir de ±5 pontos, provisório).
+
 ## Referências
 
 - Tsumura N, Haneishi H, Miyake Y. Independent-component analysis of skin color image. *J Opt Soc Am A*. 1999;16(9):2169–76.
@@ -32,3 +36,4 @@ Foco: variância do Laplaciano de L* na pele (limiar provisório 1,5). Olhos: bl
 - Wu X, et al. Joint acne image grading and counting via label distribution learning (ACNE04). *ICCV*. 2019.
 - Moon S, et al. Facial wrinkle segmentation for cosmetic dermatology (FFHQ-Wrinkle). *ICPR*. 2024.
 - Skinlens (github.com/SyueFa/Skinlens), código MIT.
+- Umeyama S. Least-squares estimation of transformation parameters between two point patterns. *IEEE TPAMI*. 1991;13(4):376–80.

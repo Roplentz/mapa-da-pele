@@ -8,11 +8,13 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 1 | Cor e pigmentos: correção de cor pela esclera, reflexo, melanina/hemoglobina (Tsumura), Hayashi, ITA°, escala pela íris | ✅ |
 | 2 | Modo pesquisa com IA no navegador: SegFormer (pele), U-Net rugas (FFHQ-Wrinkle), U-Net acne (ACNE04/Acne04-v2) | ✅ |
 | 3 | Captura padronizada: câmera com guia (distância, centralização, px/mm, pose, olhos, luz, reflexo, equilíbrio, foco) e captura automática; calibração por cartela de 24 cores (matriz 3×3, ΔE) ou cartão branco; detecção de rosto em duas passadas; foco e olhos na qualidade; tamanho das lesões em mm; protocolo de captura | ✅ |
-| 4 | Acompanhamento: participantes por código, sessões, alinhamento antes/depois pelos pontos faciais, variação por zona, banco (Supabase) | ⏳ |
-| 5 | Dados para pesquisa: exportação por zona e por lesão, versão do algoritmo, TCLE/LGPD, ferramenta de anotação por especialista | ⏳ |
+| 4 | Acompanhamento: participantes por código, sessões salvas no navegador (IndexedDB) com foto corrigida, marcações, pontos e índices versionados; gráfico de evolução; comparação antes/depois alinhada pelos pontos estáveis (Umeyama) com variação por zona e avisos de comparabilidade; exportação CSV (formato longo), backup e restauração; esquema Supabase opcional (`supabase/schema.sql`); brilho relativo à pele e sem pixels estourados | ✅ |
+| 5 | Dados para pesquisa: publicação fora do Claude (Vercel) para a câmera com guia; exportação por lesão; TCLE/LGPD; ferramenta de anotação por especialista; sincronização opcional de métricas (Supabase) | ⏳ |
 | 6 | Validação: teste-reteste (ICC), concordância com avaliadores (kappa ponderado, Bland-Altman), Dice nas segmentações, recalibração dos índices, relatório para CEP | ⏳ |
 
 ## Pendências conhecidas
+
+- Contagem clássica de acne instável: a mesma foto girada 6° e 5% mais clara passou de 7 para 20 lesões (teste sintético). Usar o modo IA para acne e medir a repetibilidade no Sprint 6.
 
 - Índices 0–100 calibrados em poucas fotos; o modo IA marca rugas mais largas e infla o índice de rugas (recalibrar no Sprint 6).
 - Correção de cor pela esclera clareia a pele em relação à cartela (teste sintético: ITA 70–74° pela esclera vs. 53–54° pela cartela). Em pesquisa, usar sempre a cartela.

@@ -41,6 +41,7 @@ header h1{font-size:42px;letter-spacing:-.02em}
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button id="bGuide" class="primary">Fotografar com guia</button>
+    <button id="bTrk">Acompanhamento</button>
     <label class="btn" for="file">Enviar foto</label>
     <input type="file" id="file" accept="image/*">
     <button id="bCopy" hidden>Copiar relatório</button>
@@ -183,7 +184,8 @@ h2.sec{font-size:20px;margin:18px 0 10px}
     <ol class="top" id="top"></ol>
     <h2 class="sec">Qualidade da foto</h2>
     <ul class="qual" id="qual"></ul>
-    <button id="bCalOpen" style="margin-top:12px">Calibrar a cor com cartela ou cartão</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="bSave" class="primary">Salvar no acompanhamento</button><button id="bCalOpen">Calibrar a cor com cartela ou cartão</button></div>
+    <div id="savebox" hidden></div>
     <h2 class="sec">Pontos faciais</h2>
     <p id="mesh" style="margin:0;font-size:15px"></p>
   </div>
@@ -210,6 +212,40 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 #about summary{cursor:pointer;font-weight:600;min-height:32px}
 #about p,#about li{font-size:15px;max-width:75ch}
 </style>
+
+<style>
+#trk{max-width:1280px;margin:0 auto;padding:0 20px 24px}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.plist button{border-radius:12px;text-align:left;display:block;line-height:1.25}
+.plist button small{display:block;color:var(--mute);font-size:13px}
+.plist button[aria-pressed=true] small{color:inherit;opacity:.8}
+.cmpgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.cmpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#cmpcv{width:100%;height:auto;display:block;border-radius:12px;background:#000}
+#trend{width:100%;height:220px;display:block}
+td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:color-mix(in srgb,#3aa66a 22%,transparent)}
+#savebox{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}
+#savebox label{display:grid;gap:4px;font-size:14px}
+#savebox input,#savebox select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.warn{margin:8px 0;padding:8px 12px;border-left:3px solid #e8a23a;background:color-mix(in srgb,#e8a23a 10%,transparent);border-radius:6px;font-size:14px}
+</style>
+<section id="trk" hidden>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
+      <h2 style="font-size:26px">Acompanhamento</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="bCsv">Exportar CSV</button>
+        <button id="bBackup">Backup completo</button>
+        <label class="btn" for="restore">Restaurar backup</label><input type="file" id="restore" accept=".json,application/json" hidden>
+        <button id="bTrkClose">Fechar</button>
+      </div>
+    </div>
+    <p class="muted" id="trkNote" style="font-size:14px;margin:8px 0 0">Participantes identificados só por código. Fotos e resultados ficam guardados apenas neste navegador; faça backups regulares.</p>
+    <div class="plist" id="plist"></div>
+    <div id="pdetail"></div>
+  </div>
+</section>
+
 <section id="about">
   <details>
     <summary>Como cada filtro funciona</summary>
@@ -480,8 +516,8 @@ async function analyze(img,opts={}){
   // reflexo especular: muito claro e quase sem cor (Skinlens / Li et al.)
   const V=new Float32Array(N),SAT=new Float32Array(N);
   for(let i=0;i<N;i++){const r=gam(lr[i]),g=gam(lg[i]),b=gam(lb[i]),mx=Math.max(r,g,b),mn=Math.min(r,g,b);V[i]=mx;SAT[i]=(mx-mn)/(mx+1e-6)}
-  const [V98]=pct(V,sk,[.98]);
-  const spec=new Uint8Array(N);for(let i=0;i<N;i++)spec[i]=sk[i]&&((V[i]>=Math.max(225/255,V98)&&SAT[i]<.16)||d0[i*4]>=250||d0[i*4+1]>=250||d0[i*4+2]>=250)?1:0;
+  const [Vmed]=pct(V,sk,[.5]);const vThr=Math.min(.97,Vmed*1.3); // relativo à pele: estável a variações de exposição
+  const spec=new Uint8Array(N);for(let i=0;i<N;i++)spec[i]=sk[i]&&((V[i]>=vThr&&SAT[i]<.16)||d0[i*4]>=250||d0[i*4+1]>=250||d0[i*4+2]>=250)?1:0;
   const valid=new Uint8Array(N);for(let i=0;i<N;i++)valid[i]=sk[i]&&!spec[i]?1:0;
   // densidade óptica e decomposição em cromóforos (Tsumura et al., 1999)
   const odR=new Float32Array(N),odG=new Float32Array(N),odB=new Float32Array(N);
@@ -530,7 +566,7 @@ async function analyze(img,opts={}){
   const scBin=new Uint8Array(N);
   for(let i=0;i<N;i++)scBin[i]=skE[i]&&!spec[i]&&dog[i]>5&&!redSpot[i]&&!pg[i]&&!wr[i]?1:0;
   const scars=comps(scBin,W,H).out.filter(c=>{const el=(c.bw*c.bw+c.bh*c.bh)/c.n;return c.n>=14*sF*sF&&c.n<=amax*1.5&&el<3.5});
-  const shn=spec;
+  const shn=new Uint8Array(N);for(let i=0;i<N;i++)shn[i]=spec[i]&&d0[i*4]<250&&d0[i*4+1]<250&&d0[i*4+2]<250?1:0; // brilho sem os pixels estourados (esses viram aviso de exposição)
 
   // tom de pele (ITA°, Chardon et al., 1991) e acne por hemiface (Hayashi et al., 2008)
   const [Lita]=pct(L,valid,[.5]),[bita]=pct(Bb,valid,[.5]);
@@ -719,7 +755,7 @@ function showResults(){
 }
 $('bCopy').onclick=async()=>{
   if(!A)return;const {G,counts,zones,q}=A;
-  const t=['Mapa da Pele — relatório',`Data: ${new Date().toLocaleDateString('pt-BR')}`,`Detecção: ${A.src=='ai'?'IA (modelos de pesquisa, uso não comercial)':'clássica (filtros de imagem)'}`,'',
+  const t=['Mapa da Pele — relatório',`Data: ${new Date().toLocaleDateString('pt-BR')}`,`Versão do algoritmo: ${ALG_VERSION}`,`Detecção: ${A.src=='ai'?'IA (modelos de pesquisa, uso não comercial)':'clássica (filtros de imagem)'}`,'',
     ...MET.map(m=>`${m.n}: ${G[m.k]}/100`),`Pontos inflamatórios prováveis: ${counts.acne}`,`Manchas localizadas: ${counts.spots}`,`Irregularidades de relevo (experimental): ${counts.scars}`,`Acne (Hayashi, por hemiface): ${A.hayTxt} (${A.half[0]} dir., ${A.half[1]} esq.)`,`Tom de pele: ITA ${Math.round(A.ita)}° (${A.itaG})`,`Escala: ${A.pxmm.toFixed(1)} px/mm (íris)`,`Diâmetro médio das lesões de acne: ${A.acne.length?(A.acne.reduce((t,c)=>t+2*Math.sqrt(c.n/Math.PI),0)/A.acne.length/A.pxmm).toFixed(1)+' mm':'–'}`,`Correção de cor: ${A.wb.cal?A.wb.cal.kind:'branco dos olhos / estimativa da cena'}`,'',
     'Por zona (rugas / vermelhidão / manchas / textura / brilho):',...zones.filter(Boolean).map(z=>`- ${ZN[z.i]}: ${z.wr} / ${z.red} / ${z.pg} / ${z.tex} / ${z.sh}`),'',
     'Qualidade da foto:',...q.map(i=>'- '+i.t),'','Índices relativos (0–100) para acompanhamento; não é diagnóstico.'].join('\n');
@@ -862,6 +898,179 @@ async function capture(){
 }
 $('bGuide').onclick=openCam;$('bCamClose').onclick=()=>{closeCam();status(A?'Análise pronta':'Envie uma foto frontal do rosto para começar.')};
 $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'environment':'user';closeCam();await openCam()};
+
+
+/* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
+const ALG_VERSION='0.4.0';
+const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
+function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});
+function txp(store,mode,fn){return new Promise((res,rej)=>{const t=DB.db.transaction(store,mode),req=fn(t.objectStore(store));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+async function dbPut(store,v){await dbReady;if(!DB.ok){DB.mem[store].set(v.code&&store=='participants'?v.code:v.id,v);return}await txp(store,'readwrite',s=>s.put(v))}
+async function dbAll(store){await dbReady;if(!DB.ok)return[...DB.mem[store].values()];return txp(store,'readonly',s=>s.getAll())}
+async function dbDel(store,k){await dbReady;if(!DB.ok){DB.mem[store].delete(k);return}await txp(store,'readwrite',s=>s.delete(k))}
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+const fmtD=d=>{const [y,m,dd]=String(d).split('-');return dd&&m?`${dd}/${m}/${y}`:String(d)};
+
+/* imagem com as marcações principais (rugas, manchas, acne) para comparação */
+function markedCanvas(){
+  const {W,H}=A,c=cnv(W,H),x=c.getContext('2d');x.drawImage(A.baseC,0,0);
+  const o=cnv(W,H),ox=o.getContext('2d'),im=ox.createImageData(W,H),d=im.data;
+  for(let i=0;i<W*H;i++){if(A.pg[i]){d[i*4]=232;d[i*4+1]=162;d[i*4+2]=58;d[i*4+3]=170}if(A.wr[i]){d[i*4]=43;d[i*4+1]=211;d[i*4+2]=255;d[i*4+3]=235}}
+  ox.putImageData(im,0,0);x.globalAlpha=.85;x.drawImage(o,0,0);x.globalAlpha=1;x.lineWidth=2;
+  x.strokeStyle='#ff3b4e';for(const k of A.acne){x.beginPath();x.arc(k.cx,k.cy,Math.sqrt(k.n/Math.PI)+4,0,7);x.stroke()}
+  x.strokeStyle='#e8a23a';for(const k of A.spots){x.beginPath();x.arc(k.cx,k.cy,Math.sqrt(k.n/Math.PI)+4,0,7);x.stroke()}
+  return c}
+
+/* ---------- salvar sessão ---------- */
+async function openSave(){
+  if(!A)return;const ps=(await dbAll('participants')).sort((a,b)=>a.code.localeCompare(b.code));
+  const box=$('savebox');box.hidden=false;
+  box.innerHTML=`<label>Participante<select id="svP">${ps.map(p=>`<option value="${esc(p.code)}">${esc(p.code)}</option>`).join('')}<option value="__novo">Novo participante…</option></select></label>
+    <label id="svNewL" ${ps.length?'hidden':''}>Código do novo participante (ex.: P001, sem nomes)<input id="svNew" maxlength="20" autocomplete="off" placeholder="P001"></label>
+    <label>Data da sessão<input type="date" id="svD" value="${today()}"></label>
+    <label>Momento<input id="svR" list="svRL" placeholder="Linha de base"><datalist id="svRL"><option value="Linha de base"><option value="Reavaliação"><option value="Pós-intervenção"><option value="Seguimento"></datalist></label>
+    <label>Observação (opcional)<input id="svN" maxlength="200"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="svOk" class="primary">Salvar sessão</button><button id="svX">Cancelar</button></div>
+    <p class="muted" style="font-size:13px;margin:0">Salva a foto do rosto com cor corrigida, as marcações, os 478 pontos e todos os índices, com a versão do algoritmo (${ALG_VERSION}).</p>`;
+  if(!ps.length)$('svP').value='__novo';
+  $('svP').onchange=()=>{$('svNewL').hidden=$('svP').value!='__novo'};
+  $('svX').onclick=()=>{box.hidden=true};
+  $('svOk').onclick=async()=>{
+    let code=$('svP').value;if(code=='__novo')code=$('svNew').value.trim().toUpperCase();
+    if(!/^[A-Z0-9_-]{1,20}$/.test(code)){msg('Use um código de 1 a 20 letras, números, hífen ou sublinhado (ex.: P001). Não use nomes.');return}
+    $('svOk').disabled=true;
+    try{
+      if(!ps.find(p=>p.code==code))await dbPut('participants',{code,criadoEm:new Date().toISOString()});
+      const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
+        versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',dE:A.wb.cal&&A.wb.cal.dE!=null?+A.wb.cal.dE.toFixed(2):null,
+        W:A.W,H:A.H,pxmm:+A.pxmm.toFixed(2),ita:+A.ita.toFixed(1),hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,sharp:+(A.sharp||0).toFixed(2),
+        zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
+        qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[Math.round(p.x*10)/10,Math.round(p.y*10)/10]),
+        img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
+      await dbPut('sessions',s);box.hidden=true;
+      msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);
+      await openTrk(code);
+    }catch(e){console.error(e);msg('Não foi possível salvar a sessão: '+(e&&e.message||e))}finally{$('svOk')&&($('svOk').disabled=false)}
+  };
+}
+
+/* ---------- painel de acompanhamento ---------- */
+let TRK={code:null,sel:[]};
+async function openTrk(code){
+  $('trk').hidden=false;if(!DB.ok)$('trkNote').textContent='O armazenamento deste navegador não está disponível: os dados valem só enquanto a aba estiver aberta. Use o backup.';
+  const ps=await dbAll('participants'),ss=await dbAll('sessions');
+  const by=c=>ss.filter(s=>s.code==c).sort((a,b)=>(a.data+a.criadoEm).localeCompare(b.data+b.criadoEm));
+  if(code)TRK.code=code;if(!ps.find(p=>p.code==TRK.code))TRK.code=ps[0]?.code||null;
+  $('plist').innerHTML=ps.length?ps.sort((a,b)=>a.code.localeCompare(b.code)).map(p=>{const l=by(p.code);return`<button data-c="${esc(p.code)}" aria-pressed="${p.code==TRK.code}"><b>${esc(p.code)}</b><small>${l.length} ${l.length==1?'sessão':'sessões'}${l.length?' · última '+esc(fmtD(l[l.length-1].data)):''}</small></button>`}).join('')
+    :'<p class="muted">Nenhum participante ainda. Analise uma foto e use “Salvar no acompanhamento”.</p>';
+  $('plist').onclick=e=>{const b=e.target.closest('button');if(b){TRK.sel=[];openTrk(b.dataset.c)}};
+  const list=TRK.code?by(TRK.code):[];
+  if(TRK.sel.length!=2||!TRK.sel.every(id=>list.find(s=>s.id==id)))TRK.sel=list.length>=2?[list[0].id,list[list.length-1].id]:[];
+  renderDetail(list);
+  $('trk').scrollIntoView({behavior:'smooth'});
+}
+function renderDetail(list){
+  const el=$('pdetail');if(!TRK.code){el.innerHTML='';return}
+  el.innerHTML=`<h3 style="font-size:20px;margin:6px 0 10px">${esc(TRK.code)}</h3>
+    ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
+    <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th></th></tr></thead><tbody>
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td><button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div id="cmpbox"></div>`;
+  el.onclick=async e=>{const d=e.target.closest('button[data-del]');if(!d)return;
+    if(d.dataset.confirm){await dbDel('sessions',d.dataset.del);TRK.sel=TRK.sel.filter(x=>x!=d.dataset.del);
+      const rest=(await dbAll('sessions')).filter(s=>s.code==TRK.code);if(!rest.length)await dbDel('participants',TRK.code);openTrk(TRK.code);return}
+    d.dataset.confirm='1';d.textContent='Confirmar exclusão'};
+  el.onchange=e=>{const c=e.target.closest('input[data-sel]');if(!c)return;const id=c.dataset.sel;
+    TRK.sel=c.checked?[...TRK.sel.filter(x=>x!=id),id].slice(-2):TRK.sel.filter(x=>x!=id);renderDetail(list)};
+  if(list.length>=2)drawTrend(list);
+  const pair=TRK.sel.map(id=>list.find(s=>s.id==id)).filter(Boolean).sort((a,b)=>(a.data+a.criadoEm).localeCompare(b.data+b.criadoEm));
+  if(pair.length==2)compare(pair[0],pair[1]);
+  else $('cmpbox').innerHTML=`<p class="muted" style="margin-top:12px">${list.length<2?'Salve ao menos duas sessões deste participante para comparar.':'Marque duas sessões para comparar.'}</p>`;
+}
+function drawTrend(list){
+  const svg=$('trend'),W=svg.clientWidth||600,H=220,pl=36,pr=150,pt=12,pb=28,n=list.length;
+  const X=i=>pl+(n==1?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(100-v)*(H-pt-pb)/100;
+  let g=`<g stroke="currentColor" stroke-opacity=".15">${[0,25,50,75,100].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}</g>`;
+  g+=`<g fill="currentColor" font-size="12" opacity=".7">${[0,50,100].map(v=>`<text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}${list.map((s,i)=>`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${esc(fmtD(s.data).slice(0,5))}</text>`).join('')}</g>`;
+  const ends=MET.map(m=>({m,y:Y(list[n-1].G[m.k])})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+  for(const m of MET){g+=`<polyline fill="none" stroke="${m.c}" stroke-width="2.5" points="${list.map((s,i)=>`${X(i)},${Y(s.G[m.k])}`).join(' ')}"/>`+list.map((s,i)=>`<circle cx="${X(i)}" cy="${Y(s.G[m.k])}" r="3.5" fill="${m.c}"/>`).join('')}
+  g+=ends.map(e=>`<text x="${W-pr+8}" y="${e.y+4}" font-size="12" fill="${e.m.c}">${esc(e.m.n.split(' (')[0])} ${list[n-1].G[e.m.k]}</text>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+/* alinhamento por similaridade (Umeyama 2D) nos pontos estáveis do rosto */
+const STABLE=[33,133,362,263,168,6,197,195,5,4,1,10,151,234,454,127,356,9];
+function similarity(P,Q){
+  const n=STABLE.length;let mpx=0,mpy=0,mqx=0,mqy=0;for(const i of STABLE){mpx+=P[i][0];mpy+=P[i][1];mqx+=Q[i][0];mqy+=Q[i][1]}mpx/=n;mpy/=n;mqx/=n;mqy/=n;
+  let a=0,b=0,vp=0;for(const i of STABLE){const px=P[i][0]-mpx,py=P[i][1]-mpy,qx=Q[i][0]-mqx,qy=Q[i][1]-mqy;a+=px*qx+py*qy;b+=px*qy-py*qx;vp+=px*px+py*py}
+  const s=Math.hypot(a,b)/vp,th=Math.atan2(b,a),c=s*Math.cos(th),sn=s*Math.sin(th),tx=mqx-(c*mpx-sn*mpy),ty=mqy-(sn*mpx+c*mpy);
+  let e=0;for(const i of STABLE){const x=c*P[i][0]-sn*P[i][1]+tx-Q[i][0],y=sn*P[i][0]+c*P[i][1]+ty-Q[i][1];e+=x*x+y*y}
+  return{m:[c,sn,-sn,c,tx,ty],rms:Math.sqrt(e/n),s}}
+async function compare(a,b){
+  const box=$('cmpbox');
+  const warn=[];if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
+  if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
+  if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
+  if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
+  const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm;
+  if(rmsMm>2)warn.push(`Alinhamento impreciso (${rmsMm.toFixed(1).replace('.',',')} mm): posição ou expressão diferentes.`);
+  const za=new Map(a.zones.map(z=>[z.i,z])),zb=new Map(b.zones.map(z=>[z.i,z]));
+  const cell=(d)=>d==null?'<td class="n">–</td>':`<td class="n ${d>=5?'up':d<=-5?'dn':''}">${d>0?'+':''}${d}</td>`;
+  const rows=[{n:'Rosto inteiro',A:{...a.G,...a.counts},B:{...b.G,...b.counts}},...[...new Set([...za.keys(),...zb.keys()])].sort((x,y)=>x-y).map(i=>({n:ZN[i],A:za.get(i),B:zb.get(i)}))];
+  box.innerHTML=`<h3 style="font-size:18px;margin:18px 0 8px">${esc(fmtD(a.data))} (${esc(a.rotulo)}) → ${esc(fmtD(b.data))} (${esc(b.rotulo)})</h3>
+    ${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+    <div class="cmpgrid"><div><canvas id="cmpcv" aria-label="Fotos alinhadas: antes à esquerda da linha, depois à direita"></canvas>
+      <div class="tools"><label class="sl"><span>Antes | depois</span><input type="range" id="cmpSplit" min="0" max="100" value="50"></label>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="cmpMk" checked style="width:20px;height:20px"> Marcações</label></div>
+      <p class="muted" style="font-size:13px;margin:0">Alinhadas pelos pontos estáveis do rosto (erro ${rmsMm.toFixed(1).replace('.',',')} mm).</p></div>
+    <div class="scroll"><table><thead><tr><th>Zona</th>${MET.map(m=>`<th>${m.n.split(' (')[0]}</th>`).join('')}<th>Acne</th><th>Manchas</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td>${esc(r.n)}</td>${MET.map(m=>cell(r.A&&r.B?r.B[m.k]-r.A[m.k]:null)).join('')}${cell(r.A&&r.B?(r.B.acne-r.A.acne):null)}${cell(r.A&&r.B?(r.B.spots-r.A.spots):null)}</tr>`).join('')}
+    </tbody></table><p class="muted" style="font-size:13px">Variação (depois − antes). Verde: diminuiu 5 pontos ou mais; vermelho: aumentou 5 ou mais. A mínima diferença real ainda será definida no Sprint 6.</p></div></div>`;
+  const [iA,iB,mA,mB]=await Promise.all([a.img,b.img,a.mk,b.mk].map(x=>createImageBitmap(x)));
+  const c=$('cmpcv');c.width=a.W;c.height=a.H;
+  const draw=()=>{const x=c.getContext('2d'),mk=$('cmpMk').checked,sp=$('cmpSplit').value/100*a.W;
+    x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,a.W,a.H);x.drawImage(mk?mA:iA,0,0);
+    x.save();x.beginPath();x.rect(sp,0,a.W-sp,a.H);x.clip();x.fillRect(sp,0,a.W-sp,a.H);x.setTransform(...al.m);x.drawImage(mk?mB:iB,0,0);x.restore();
+    x.setTransform(1,0,0,1,0,0);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(sp,0);x.lineTo(sp,a.H);x.stroke();
+    x.font='600 16px "Plus Jakarta Sans",sans-serif';x.fillStyle='#fff';x.fillText('antes',10,24);x.textAlign='right';x.fillText('depois',a.W-10,24);x.textAlign='left'};
+  $('cmpSplit').oninput=draw;$('cmpMk').onchange=draw;draw();
+}
+
+/* ---------- exportação ---------- */
+let DL=null;try{if(window.claude&&typeof window.claude.use=='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function saveFile(name,data,mime){
+  if(DL){try{await DL.save({filename:name,data});return true}catch(e){if(e&&e.code=='declined')return false;if(e&&e.code=='rate_limited'){msg('Já há um download aguardando confirmação.');return false}}}
+  try{const blob=data instanceof Blob?data:new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
+  catch(e){msg('Não foi possível baixar o arquivo neste ambiente.');return false}}
+const csvq=v=>{const s=v==null?'':String(v);return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+$('bCsv').onclick=async()=>{
+  const ss=(await dbAll('sessions')).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
+  if(!ss.length){msg('Nenhuma sessão salva para exportar.');return}
+  const H=['participante','sessao','data','momento','versao_algoritmo','deteccao','correcao_cor','deltaE','ita','hayashi_grau','px_por_mm','foco','zona','metrica','valor'];const L=[H.join(',')];
+  for(const s of ss){const base=[s.code,s.id,s.data,s.rotulo,s.versao,s.deteccao,s.calibracao,s.dE,s.ita,s.hayG,s.pxmm,s.sharp];
+    const add=(z,k,v)=>L.push([...base,z,k,v].map(csvq).join(','));
+    MET.forEach(m=>add('Rosto inteiro',m.k,s.G[m.k]));['acne','spots','scars'].forEach(k=>add('Rosto inteiro',k,s.counts[k]));
+    for(const z of s.zones){MET.forEach(m=>add(ZN[z.i],m.k,z[m.k]));['acne','spots','scars'].forEach(k=>add(ZN[z.i],k,z[k]))}}
+  await saveFile(`mapa-da-pele-${today()}.csv`,'﻿'+L.join('\n'),'text/csv')};
+const b64=async blob=>{const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+$('bBackup').onclick=async()=>{
+  const ps=await dbAll('participants'),ss=await dbAll('sessions');if(!ss.length&&!ps.length){msg('Nada para salvar ainda.');return}
+  status('Preparando o backup…');
+  const out={app:'mapa-da-pele',formato:1,versao:ALG_VERSION,exportadoEm:new Date().toISOString(),participants:ps,sessions:[]};
+  for(const s of ss)out.sessions.push({...s,img:await b64(s.img),mk:await b64(s.mk)});
+  await saveFile(`mapa-da-pele-backup-${today()}.json`,JSON.stringify(out),'application/json');status('Backup pronto.')};
+$('restore').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!='mapa-da-pele')throw new Error('arquivo não é um backup do Mapa da Pele');
+    const unb=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
+    for(const p of j.participants||[])if(/^[A-Z0-9_-]{1,20}$/.test(p.code))await dbPut('participants',{code:p.code,criadoEm:p.criadoEm});
+    let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk)});n++}
+    status(`Backup restaurado: ${n} sessões.`);openTrk()}
+  catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
+$('bSave').onclick=openSave;$('bTrk').onclick=()=>openTrk();$('bTrkClose').onclick=()=>{$('trk').hidden=true};
+window.addEventListener('resize',()=>{if(!$('trk').hidden&&$('trend'))openTrk(TRK.code)});
 
 loadModel().then(()=>status('Modelo pronto. Envie uma foto frontal do rosto.')).catch(e=>{console.warn(e);status('Envie uma foto frontal do rosto para começar.')});
 }
