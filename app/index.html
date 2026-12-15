@@ -399,6 +399,7 @@ body[data-auth=no] .fgrid{grid-template-columns:minmax(0,1fr)}
 @media(max-width:820px){body[data-auth=no] #mainCol{justify-content:flex-start;padding:28px 16px}body[data-auth=no] #conta>.panel{padding:22px 18px}}
 .gbrand{display:flex;align-items:center;gap:10px;margin:0 0 22px}.gbrand b{display:block;font-size:17px}.gbrand small{display:block;font-size:12px;color:var(--mute)}
 .gtit{font-size:24px;margin:0 0 6px}.gsub{font-size:14px;margin:0 0 18px}
+.vagas{margin:-8px 0 16px;font-size:13px;background:var(--okbg);color:var(--ok);border-radius:10px;padding:8px 12px}.vagas:empty{display:none}.vagas.fechado{background:var(--warnbg);color:var(--warn)}
 .gform{display:grid;gap:12px}.gform label{display:grid;gap:4px;font-size:14px;font-weight:500}
 .gform input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
 .gform .primary,.gwide{width:100%;justify-content:center;min-height:48px;font-size:15px;margin-top:6px}
@@ -1504,7 +1505,8 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/duplicate key.*cpf/i.test(m))return 'Este CPF já está cadastrado no banco.';
   if(/cpf/i.test(m)&&/check/i.test(m))return 'CPF inválido.';
   if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
-  if(/Database error saving new user|owner-only/i.test(m))return 'Este e-mail ainda não foi liberado no banco do estudo. Peça ao coordenador para incluí-lo nos convites.';
+  if(/Database error saving new user|owner-only/i.test(m))return 'Não foi possível criar a conta: o cadastro aberto está fechado ou as vagas acabaram. Peça um convite ao coordenador do estudo.';
+  if(/not authorized|email_address_not_authorized|Error sending confirmation|sending .*email/i.test(m))return 'Não conseguimos enviar o e-mail de confirmação agora. Tente de novo mais tarde ou fale com o coordenador do estudo.';
   if(/rate limit|over_email_send_rate_limit/i.test(m))return 'O banco atingiu o limite de e-mails por hora (o plano gratuito envia poucos). Tente de novo mais tarde.';
   if(/only request this after|security purposes/i.test(m))return 'Aguarde um minuto antes de pedir outro e-mail.';
   if(/should be different/i.test(m))return 'A nova senha precisa ser diferente da atual.';
@@ -1568,7 +1570,7 @@ async function openConta(noScroll){
   if(!EU){
     const criar=MODO_ENTRADA=='criar';
     el.innerHTML=`${marca()}<h2 class="gtit">${criar?'Criar conta':'Entrar'}</h2>
-      <p class="muted gsub">${criar?'Use o e-mail em que você recebeu o convite do coordenador do estudo.':'O Mapa da Pele é de uso restrito aos profissionais do estudo. Entre com a sua conta para começar.'}</p>
+      <p class="muted gsub">${criar?'Crie sua conta de profissional com e-mail e senha. Depois você confirma o e-mail e completa o cadastro.':'O Mapa da Pele é de uso restrito aos profissionais cadastrados no estudo. Entre com a sua conta para começar.'}</p>${criar?'<p class="vagas" id="lgVagas"></p>':''}
       <form id="lgF" class="gform" novalidate>
         <label>E-mail<input type="email" id="lgE" value="${esc(EMAIL_DIG)}" autocomplete="${criar?'email':'username'}" inputmode="email"></label>
         <label>Senha${criar?' (mínimo 8 caracteres)':''}<input type="password" id="lgS" autocomplete="${criar?'new-password':'current-password'}"></label>
@@ -1578,6 +1580,9 @@ async function openConta(noScroll){
       ${criar?'':'<button class="lnk" id="lgRe" type="button">Esqueci a senha</button>'}
       <p class="gfoot">${criar?'Já tem conta?':'Ainda não tem conta?'} <button class="lnk" id="lgModo" type="button">${criar?'Entrar':'Criar conta'}</button></p>`;
     $('lgE').oninput=e=>{EMAIL_DIG=e.target.value.trim()};
+    if(criar)SB.rpc('mdp_vagas').then(({data:v})=>{const el=$('lgVagas');if(!el||!v)return;
+      el.innerHTML=v.aberto&&v.restantes>0?`<b>Cadastro aberto</b> · restam ${v.restantes} de ${v.limite} vagas`:v.aberto?'<b>As vagas do cadastro aberto acabaram.</b> Novas contas só por convite do coordenador.':'<b>Cadastro por convite.</b> Use o e-mail em que você recebeu o convite do coordenador.';
+      el.classList.toggle('fechado',!(v.aberto&&v.restantes>0))}).catch(()=>{});
     $('lgModo').onclick=()=>{MODO_ENTRADA=criar?'entrar':'criar';msg('');openConta(true)};
     $('lgF').onsubmit=async ev=>{ev.preventDefault();const email=$('lgE').value.trim(),password=$('lgS').value;EMAIL_DIG=email;
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return msg('Digite um e-mail válido.');if(!password)return msg('Digite a senha.');
@@ -1898,8 +1903,9 @@ async function admCarregar(){
     sel('mdp_auditoria','id,quando,quem,tabela,operacao,participante_id',{col:'quando',lim:300})]);
   for(const r of R)if(r.error)throw r.error;
   const [prof,part,ses,cons,anam,proc,conv,aud]=R.map(r=>r.data||[]);
+  const vg=await SB.rpc('mdp_vagas');if(vg.error)throw vg.error;
   const porP=(arr)=>{const m=new Map();for(const x of arr){const k=x.participante_id;if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m};
-  const D={prof,part,ses,cons,anam,proc,conv,aud,sesP:porP(ses),consP:porP(cons),anamP:porP(anam),procP:porP(proc),
+  const D={vagas:vg.data,prof,part,ses,cons,anam,proc,conv,aud,sesP:porP(ses),consP:porP(cons),anamP:porP(anam),procP:porP(proc),
     profM:new Map(prof.map(p=>[p.id,p])),partM:new Map(part.map(p=>[p.id,p]))};
   D.linhas=part.map(p=>{const s=D.sesP.get(p.id)||[],c=D.consP.get(p.id)||[],a=D.anamP.get(p.id)||[];
     const valido=c.find(x=>!x.revogado_em&&x.aceita_pesquisa),revog=c.some(x=>x.revogado_em);
@@ -1916,11 +1922,13 @@ function admKpis(){const D=ADM.d,hoje=Date.now(),d30=new Date(hoje-30*864e5).toI
   const s30=D.ses.filter(s=>s.data>=d30).length,tv=D.linhas.filter(l=>l.tcle=='valido').length,tr=D.linhas.filter(l=>l.tcle=='revogado').length;
   const lid=D.aud.filter(a=>a.operacao=='SELECT'&&new Date(a.quando)>=new Date(d30)).length;
   const k=(t,v,sub)=>`<div class="kpi"><small>${t}</small><b>${v}</b><span>${sub}</span></div>`;
+  const V=D.vagas||{};
   $('admKpis').innerHTML=k('Profissionais',D.prof.length,`${coord} coordenador${coord==1?'':'es'} · ${D.conv.filter(c=>!c.aceito_em).length} convite(s) pendente(s)`)
+    +k('Contas criadas',V.usadas??'–',V.aberto?`cadastro aberto · ${V.restantes} vaga${V.restantes==1?'':'s'} de ${V.limite}`:'cadastro só por convite')
     +k('Participantes',D.part.length,`${ativos} ativo${ativos==1?'':'s'}`)+k('Sessões',D.ses.length,`${s30} nos últimos 30 dias`)
     +k('TCLE válidos',tv,`${tr} revogado${tr==1?'':'s'} · ${D.part.length-tv-tr} sem termo`)+k('Anamneses',D.anam.length,`${D.proc.length} procedimento${D.proc.length==1?'':'s'} registrado${D.proc.length==1?'':'s'}`)
     +k('Leituras de identificação',lid,'nos últimos 30 dias')}
-const ADM_TABS=[['geral','Visão geral'],['prof','Profissionais'],['conv','Convites'],['part','Participantes'],['aud','Auditoria'],['exp','Exportar']];
+const ADM_TABS=[['geral','Visão geral'],['prof','Profissionais'],['conv','Cadastro e convites'],['part','Participantes'],['aud','Auditoria'],['exp','Exportar']];
 function admTabs(){$('admTabs').innerHTML=ADM_TABS.map(([k,n])=>`<button data-at="${k}" aria-pressed="${ADM.tab==k}">${n}</button>`).join('')+'<button id="admRef" style="margin-left:auto">Atualizar</button>';
   $('admTabs').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{ADM.tab=b.dataset.at;admTabs();admRender()});
   $('admRef').onclick=()=>openAdmin()}
@@ -1950,13 +1958,23 @@ function admRender(){const el=$('admBody'),D=ADM.d;msg('');
       if(error){b.disabled=false;return msg(erroNuvem(error))}await admCarregar();admKpis();admRender()});
     return}
   if(ADM.tab=='conv'){
-    el.innerHTML=`${AUTH_CONVITES?'':`<p class="warn">Falta liberar os convidados na regra de cadastro do Supabase (o projeto é compartilhado com outro app, que hoje só aceita a sua conta). Os convites ficam guardados e passam a valer assim que a liberação for aplicada.</p>`}
+    const V=D.vagas||{};
+    el.innerHTML=`<h3>Cadastro aberto</h3>
+      <p style="font-size:14px;margin:0 0 10px">${V.aberto?`<span class="badge ok">aberto</span> Qualquer profissional com o link cria conta até o limite. ${V.usadas} de ${V.limite} vagas usadas.`:`<span class="badge al">fechado</span> Só e-mails convidados criam conta. ${V.usadas} conta${V.usadas==1?'':'s'} criada${V.usadas==1?'':'s'}.`}</p>
+      <div class="filt"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="caA" ${V.aberto?'checked':''} style="width:18px;height:18px"> Cadastro aberto</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px">Limite de contas <input type="number" id="caL" min="0" max="100000" value="${V.limite??500}" style="width:110px"></label>
+        <button class="primary" id="caOk">Salvar</button></div>
+      <h3 style="margin-top:20px">Convites</h3>
+      ${AUTH_CONVITES?'':`<p class="warn">Falta liberar os convidados na regra de cadastro do Supabase (o projeto é compartilhado com outro app, que hoje só aceita a sua conta). Os convites ficam guardados e passam a valer assim que a liberação for aplicada.</p>`}
       <div class="fgrid" style="max-width:760px"><label>E-mail do profissional<input type="email" id="cvE" autocomplete="off"></label><label>Nome (opcional)<input id="cvN" autocomplete="off"></label></div>
       <div style="margin:12px 0 18px"><button class="primary" id="cvOk">Convidar</button></div>
-      <p class="muted" style="font-size:14px">O convidado abre o app, toca em “Criar conta” com este mesmo e-mail e confirma pelo link. Ao salvar o cadastro, o convite aparece como aceito. E-mails fora desta lista não conseguem criar conta.</p>
+      <p class="muted" style="font-size:14px">Convites valem mesmo com o cadastro fechado ou as vagas esgotadas. O convidado toca em “Criar conta” com este mesmo e-mail e confirma pelo link; ao salvar o cadastro, o convite aparece como aceito.</p>
       <p class="muted" style="font-size:13px">Se o convidado não receber o e-mail de confirmação: o serviço de e-mail padrão do Supabase só entrega para membros da organização e poucas mensagens por hora; para convidados de fora é preciso configurar um provedor de e-mail próprio no Supabase.</p>
       ${D.conv.length?`<div class="scroll"><table><thead><tr><th>E-mail</th><th>Nome</th><th>Convidado em</th><th>Situação</th><th></th></tr></thead><tbody>${D.conv.map(c=>`<tr><td>${esc(c.email)}</td><td>${esc(c.nome||'–')}</td><td>${dBR(c.criado_em)}</td>
         <td>${c.aceito_em?`<span class="badge ok">cadastrado em ${dBR(c.aceito_em)}</span>`:'<span class="badge al">aguardando</span>'}</td><td><button data-rmc="${esc(c.email)}" style="min-height:34px">Remover</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhum convite ainda.</p>'}`;
+    $('caOk').onclick=async()=>{const lim=parseInt($('caL').value,10);if(!(lim>=0&&lim<=100000))return msg('Limite inválido.');
+      $('caOk').disabled=true;const {error}=await SB.rpc('mdp_definir_cadastro',{p_aberto:$('caA').checked,p_limite:lim});if($('caOk'))$('caOk').disabled=false;if(error)return msg(erroNuvem(error));
+      await admCarregar();admKpis();admRender();status($('caA').checked?`Cadastro aberto até ${lim} contas.`:'Cadastro fechado: só convites.')};
     $('cvOk').onclick=async()=>{const e=$('cvE').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return msg('Digite um e-mail válido.');
       $('cvOk').disabled=true;const {error}=await SB.from('mdp_convites').insert({email:e,nome:txtOrNull($('cvN').value)});if($('cvOk'))$('cvOk').disabled=false;if(error)return msg(erroNuvem(error));
       await admCarregar();admKpis();admRender();status('Convite registrado para '+e+'.')};
@@ -1976,7 +1994,7 @@ function admRender(){const el=$('admBody'),D=ADM.d;msg('');
     return}
   if(ADM.tab=='aud'){
     const OPN={INSERT:'criou',UPDATE:'alterou',DELETE:'apagou',SELECT:'leu'};
-    const TBN={mdp_participantes:'participante',mdp_participantes_identificacao:'identificação',mdp_consentimentos:'TCLE',mdp_anamneses:'anamnese',mdp_procedimentos:'procedimento',mdp_sessoes:'sessão'};
+    const TBN={mdp_participantes:'participante',mdp_participantes_identificacao:'identificação',mdp_consentimentos:'TCLE',mdp_anamneses:'anamnese',mdp_procedimentos:'procedimento',mdp_sessoes:'sessão',mdp_config:'regras do cadastro'};
     const f=D.aud.filter(a=>!ADM.soIdent||a.tabela=='mdp_participantes_identificacao');
     el.innerHTML=`<div class="filt"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="auI" ${ADM.soIdent?'checked':''} style="width:18px;height:18px"> Só acessos à identificação</label>
       <span class="muted" style="font-size:14px">últimos ${D.aud.length} registros</span></div>

@@ -16,6 +16,7 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 | 7 | Banco do estudo e anamnese: login do profissional (Supabase Auth); ficha do participante com identificação isolada (só o responsável vê; CPF validado; leitura auditada), TCLE com revogação, anamnese estruturada (fototipo de Fitzpatrick pontuado, sol e fotoproteção, maços-ano, saúde e medicamentos, rotina, Glogau, Fitzpatrick–Goldman, IGA), procedimentos prévios com datas; envio das métricas das sessões (sem fotos); RLS testada com profissional, outro profissional, coordenador e anônimo; visões de pesquisa sem identificação (`docs/ANAMNESE.md`) | ✅ |
 | 8 | Nova interface (design em canvas): navegação por seções (menu lateral no computador, barra inferior no celular), visual clínico claro com fontes servidas pelo próprio app (Inter e IBM Plex Mono), índices em lista com barras, ficha em 5 etapas, anamnese em 6 blocos com resumo e fototipo ao vivo, acompanhamento com lista de participantes ao lado. Algoritmos e dados sem mudança (versão do algoritmo continua 0.7.0) | ✅ |
 | 9 | Conta e administração: cadastro com e-mail já existente avisa para entrar ou redefinir a senha (o Supabase não envia e-mail nesse caso); volta do link de nova senha abre o formulário de senha; link expirado explicado; painel de administração para coordenador (indicadores, sessões por mês, pendências de TCLE/anamnese/sessão, profissionais e papéis, convites, participantes pelo código, auditoria, exportação CSV); coordenador principal definido no banco (`mdp_priv.mdp_admins`); cadastro no Auth liberado para e-mails convidados; **o app abre pela tela de entrada** e só libera as outras seções com conta e cadastro de profissional salvo (perfil guardado no aparelho para abrir sem internet depois do primeiro acesso) | ✅ |
+| 10 | Cadastro aberto para divulgação: qualquer profissional com o link cria conta até o limite (500 contas, ajustável no painel); depois do limite ou com o cadastro fechado, só convites; vagas restantes na tela de criar conta; endereço principal da Vercel público (proteção mantida nas versões de teste) | ✅ |
 
 ## Correções depois dos sprints
 
@@ -31,7 +32,9 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 
 ## Pendências conhecidas
 
-- E-mails para convidados: o serviço de e-mail padrão do Supabase só entrega para membros da organização e poucas mensagens por hora. Para convidados de fora, configurar um provedor de e-mail próprio (SMTP) no Supabase.
+- **E-mail de confirmação (bloqueia o cadastro aberto)**: o serviço de e-mail padrão do Supabase só entrega para membros da organização e poucas mensagens por hora. Antes de divulgar, configurar um provedor de e-mail próprio (SMTP) no Supabase.
+- O banco é dividido com o app rodrigo-ai-os: contas do cadastro aberto também existem lá (as tabelas dele são por usuário, então ninguém vê dados de outro). Com o estudo crescendo, migrar o Mapa da Pele para um projeto Supabase próprio.
+- `vercel.json` manda `noindex`: tirar quando a página do projeto for publicada para aparecer no Google.
 - O app exige conta: dentro do visualizador de artifacts do Claude o banco não conecta, então lá aparece só a tela de entrada com o endereço da Vercel.
 - Contagem clássica de acne instável: a mesma foto girada 6° e 5% mais clara passou de 7 para 20 lesões (teste sintético). Usar o modo IA para acne e medir a repetibilidade no Sprint 6.
 
