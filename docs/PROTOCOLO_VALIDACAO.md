@@ -66,6 +66,7 @@ Objetivo 4: com 35 participantes e 4 pontos por pessoa (140 pares), uma correla�
   - Conversão fixa do app (ITA° → fototipo: > 55° I; 41–55° II; 28–41° III; 19–28° IV; 10–19° V; ≤ 10° VI) × questionário: kappa ponderado quadrático, acerto exato e acerto com tolerância de ± 1 classe; matriz de confusão por faixa de tom.
   - Classificador próprio: regressão logística ordinal com ITA°, L*, b* e índice de melanina da foto (com cartela) como preditores e o fototipo do questionário como desfecho; validação cruzada com 10 partes dentro da parte de calibração e resultado final só na parte de teste (ver Recalibração).
   - Critério sugerido para o app passar a mostrar a estimativa como classificação (e não só como apoio): kappa ponderado ≥ 0,60 e acerto ± 1 classe ≥ 90%, em todas as faixas de tom. Abaixo disso, a foto continua só como apoio e alerta de discordância.
+  - **Etapa prévia (antes da coleta)**: `notebooks/01_avaliacao_fototipo.ipynb` roda a mesma conversão em bases públicas com fototipo rotulado (PAD-UFES-20, brasileira; SCIN, com fototipo de dermatologista, autorrelato e escala Monk) e estima limiares recalibrados. Os limiares do app só mudam depois de confirmados na coleta com cartela.
   - Limitação esperada: a cor mede a pigmentação constitutiva, não a reação ao sol; a literatura mostra correlação de fraca a forte entre ITA° e Fitzpatrick (Osto et al., 2022; Mayrovitz et al., 2024; Groh et al., 2022).
 
 ## Recalibração (depois da coleta)
