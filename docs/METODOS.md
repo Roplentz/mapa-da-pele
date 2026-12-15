@@ -6,7 +6,7 @@
 2. **Zonas**: sistema de coordenadas do rosto com origem entre os cantos externos dos olhos (pontos 33 e 263). 15 zonas definidas por limites relativos a sobrancelhas, pálpebras, nariz, boca e queixo. Olhos, sobrancelhas, lábios e narinas excluídos; cabelo e sombras removidos por luminância.
 3. **Correção de cor**: com referência na foto, matriz 3×3 por mínimos quadrados em RGB linear entre as 24 amostras medidas (mediana de um quadrado de 44% da célula; amostras saturadas e o preto excluídos) e os valores sRGB publicados da ColorChecker Classic; qualidade pelo ΔE76 médio. Com cartão branco/cinza, von Kries no ponto tocado. Sem referência: iluminante estimado nos pixels claros e pouco saturados da esclera (olho sem a íris), com confiança pelo número de pixels e concordância entre os olhos; reserva Shades-of-Gray (p = 6). Adaptação de von Kries preservando a luminância.
 4. **Reflexo especular**: V ≥ 1,3 × mediana de V da pele e saturação < 0,16, ou canal saturado (≥ 250). O índice de brilho usa só o reflexo não saturado; pixels saturados entram no aviso de exposição.
-5. **Cromóforos**: densidade óptica OD = −ln(RGB linear + 1/255). FastICA (tanh) no plano ortogonal a (1,1,1) estima as direções de melanina e hemoglobina em cada foto; se divergir mais de ~37° dos vetores de referência, usa a referência. Decomposição OD = m·M + h·Hb + s·(1,1,1).
+5. **Cromóforos**: densidade óptica OD = −ln(RGB linear + 1/255). FastICA (tanh) no plano ortogonal a (1,1,1) estima as direções de melanina e hemoglobina em cada foto; se divergir mais de ~37° dos vetores de referência, usa a referência. Decomposição OD = m·M + h·Hb + s·(1,1,1). **Validade**: método com base física (Tsumura et al., 1999) e validado em aparelhos de luz controlada e polarizada; em fotos de celular os índices dependem do aparelho, da luz e da correção de cor (Kuzmina et al., 2015). Por isso vermelhidão, manchas e ITA° são apresentados como índices relativos, para acompanhar a mesma pessoa com a mesma captura; validação contra Mexameter e colorímetro no objetivo 4 de `docs/PROTOCOLO_VALIDACAO.md`.
 6. **Detecção clássica**
    - Vermelhidão/acne: Hb − média local (σ = W/26) > max(mediana + 3·σ_MAD, 0,07).
    - Manchas: melanina − média local > max(mediana + 3·σ_MAD, 0,10), sem excesso de Hb.
@@ -41,6 +41,8 @@ Pares de teste-reteste: duas primeiras sessões do mesmo participante na mesma d
 
 - Tsumura N, Haneishi H, Miyake Y. Independent-component analysis of skin color image. *J Opt Soc Am A*. 1999;16(9):2169–76.
 - Hayashi N, et al. Establishment of grading criteria for acne severity. *J Dermatol*. 2008;35(5):255–60.
+- Kuzmina I, et al. Study of smartphone suitability for mapping of skin chromophores. *J Biomed Opt*. 2015;20(9):090503.
+- Matias AR, et al. Comparison study between Antera 3D, Mexameter and Colorimeter. *Skin Res Technol*. 2015;21(3):346–62.
 - Chardon A, Cretois I, Hourseau C. Skin colour typology and suntanning pathways. *Int J Cosmet Sci*. 1991;13(4):191–208.
 - Frangi AF, et al. Multiscale vessel enhancement filtering. *MICCAI*. 1998.
 - Wu X, et al. Joint acne image grading and counting via label distribution learning (ACNE04). *ICCV*. 2019.

@@ -32,6 +32,7 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 
 ## Pendências conhecidas
 
+- Índices de pigmento (vermelhidão, manchas, ITA°) ainda sem validação em foto de celular: o app os apresenta como relativos. Validação contra Mexameter e colorímetro no objetivo 4 do protocolo; antes da coleta, criar a leitura do índice num círculo de 5 mm no ponto marcado (para comparar com as sondas).
 - **E-mail de confirmação (bloqueia o cadastro aberto)**: o serviço de e-mail padrão do Supabase só entrega para membros da organização e poucas mensagens por hora. Antes de divulgar, configurar um provedor de e-mail próprio (SMTP) no Supabase.
 - O banco é dividido com o app rodrigo-ai-os: contas do cadastro aberto também existem lá (as tabelas dele são por usuário, então ninguém vê dados de outro). Com o estudo crescendo, migrar o Mapa da Pele para um projeto Supabase próprio.
 - `vercel.json` manda `noindex`: tirar quando a página do projeto for publicada para aparecer no Google.
