@@ -300,8 +300,8 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
       <h2 style="font-size:18px">Participantes e sessões</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="bCsv">Exportar índices (CSV)</button>
-        <button id="bLes">Exportar lesões (CSV)</button>
-        <button id="bVal">Validação</button>
+        <button id="bLes" class="so-pesquisa">Exportar lesões (CSV)</button>
+        <button id="bVal" class="so-pesquisa">Validação</button>
         <button id="bBackup">Backup completo</button>
         <label class="btn" for="restore">Restaurar backup</label><input type="file" id="restore" accept=".json,application/json" hidden>
         <button id="bNovoP">Novo participante</button>
@@ -325,7 +325,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 #annsec label.f{display:grid;gap:4px;font-size:14px}
 #annsec input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 </style>
-<section id="annsec" data-grp="acomp" hidden>
+<section id="annsec" class="so-pesquisa" data-grp="acomp" hidden>
   <div class="panel">
     <h2 style="font-size:24px;margin-bottom:6px">Marcação por especialista</h2>
     <p class="muted" style="margin:0 0 12px;font-size:15px" id="annTitle"></p>
@@ -1253,7 +1253,7 @@ function renderDetail(list){
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
