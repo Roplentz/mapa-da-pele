@@ -1,5 +1,11 @@
 # Mapa da Pele
 
+**Versão 0.9.0 · Planejamento comercial PRO**
+
+[Roadmap e proposta comercial](docs/ROADMAP.md) · [Fila de desenvolvimento](docs/TAREFAS_CODEX.md) · [Primeiro sprint PRO](https://github.com/Roplentz/mapa-da-pele/issues/4) · [Protocolo de validação](docs/PROTOCOLO_VALIDACAO.md)
+
+O modo comercial reúne captura, revisão manual de rugas, comparação de sessões e relatórios. O modo Pesquisa mantém as ferramentas de validação. Os planos e versões futuras estão em avaliação.
+
 Análise da pele do rosto a partir de uma foto, feita inteiramente no navegador. A imagem não sai do aparelho.
 
 O app encontra 478 pontos faciais (MediaPipe), divide o rosto em 15 zonas e mede:
