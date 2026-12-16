@@ -81,7 +81,7 @@ header h1{font-size:26px}
 <div id="mainCol"><section id="pro" data-grp="inicio" class="so-comercial">
 <div class="pTop"><div><div class="pK" id="pClinic"></div><h2 id="pHello"></h2></div><div class="jFlex"><time id="pDate"></time><button id="jTheme" aria-label="Alternar tema">☾ Escuro</button></div></div>
 <div class="pHero">
-<svg id="pMesh" viewBox="0 0 400 300" aria-hidden="true"></svg>
+<img id="pMesh" src="img/rosto-malha.webp" alt="" aria-hidden="true" decoding="async" width="760" height="759">
 <div class="pK">Mapa da Pele &nbsp; / &nbsp; PRO</div>
 <h2>Nova avaliação</h2>
 <p>Use uma foto frontal ou siga o guia de captura para repetir o enquadramento.</p>
@@ -663,7 +663,7 @@ body.jDark[data-modo=comercial] .legado{background:#33291a;border-color:#6b5230}
 .pActions #pCamera{background:#08383daa;color:white;border-color:#ffffff77}
 .pActions button:hover{background:#f7e3c3;color:#10383b}
 .pActions button:focus-visible{outline-color:#f7e3c3}
-#pMesh{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1}
+#pMesh{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1;object-fit:contain;object-position:right center}
 .pStats,.pBottom{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin-bottom:18px}
 .pStats>div,#pro .panel{border:1px solid var(--line);border-radius:17px;padding:20px 24px;background:white}
 .pStats b{display:block;font-size:32px;font-weight:600;color:var(--acc);letter-spacing:-.04em;margin-top:4px}
@@ -3142,7 +3142,7 @@ async function jRosto(svg){
 }
 function pIlustrar(){
   // Malha decorativa calculada localmente, sem usar fotografias.
-  const malha=$('pMesh');if(malha.childElementCount)return;
+  const malha=$('pMesh');if(malha.tagName==='IMG'||malha.childElementCount)return; // a ilustração é a imagem img/rosto-malha.webp
   jRosto(malha);
   let html='';
   function ponto(i,j){
