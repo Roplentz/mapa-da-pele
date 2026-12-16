@@ -1,5 +1,7 @@
 # Mapa da Pele — guia para o Claude
 
+- As mesmas regras estão em `AGENTS.md` (para o Codex e outros agentes): mude os dois juntos. Tarefas preparadas para o Codex em `docs/TAREFAS_CODEX.md`; teste de interface em `tests/ui/teste_basico.py`.
+
 - Idioma: português do Brasil em código de interface, comentários e documentação.
 - O app é um único `app/index.html`; dependências e modelos são gerados por `tools/build_app.py` (não versionar arquivos gerados).
 - Publicado como artifact do Claude (slug c62e0d8f-62b7-4222-aee0-479381d61c70): publique os arquivos de `app/` com caminhos relativos iguais. O host só serve extensões conhecidas, por isso modelos binários viram módulos .js com base64 (máx. 32 MiB por arquivo, 64 MiB por publicação).
@@ -11,4 +13,5 @@
 - Interface: seções por `data-grp` (analise, captura, acomp, ficha, conta, admin) trocadas por `go(sec)`; paleta e fontes em `:root` (fontes em `app/fonts/`, geradas pelo build). Design de referência: canvas "Mapa da Pele — novo design" (artifact dc8f55c7-a2c8-474a-b23b-9e571961582c). `ALG_VERSION` só muda quando a análise muda.
 - Atualize `docs/ROADMAP.md` ao fechar um sprint e `docs/METODOS.md` ao mudar parâmetros.
 - Modelos do modo pesquisa são de uso não comercial: manter os avisos na interface e no relatório.
+- Modo de uso: `MODO` ('pesquisa' ou 'comercial'), vindo de `?modo=` e guardado em `localStorage` (`mdp-modo`). No comercial só roda a detecção clássica; elementos só de pesquisa levam a classe `so-pesquisa`. Marca do relatório em `mdp-marca`; PDF montado no navegador (`montarPDF`, páginas em JPEG).
 - Publicado também na Vercel (equipe FisioAchei, projeto `mapa-da-pele`, https://mapa-da-pele-fisio-achei.vercel.app) com Vercel Authentication só nas versões de teste e nos endereços de cada deploy; o endereço principal é público (o app exige conta). Cada push na `main` gera um novo deploy (o build roda `tools/build_app.py --ai`). Lá a câmera com guia funciona; os dados ficam no navegador de cada origem (use o backup para levar sessões entre o artifact e a Vercel).

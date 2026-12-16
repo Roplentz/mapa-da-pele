@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Teste de interface do Mapa da Pele com banco simulado (sem internet e sem Supabase).
+
+Monta uma pasta temporária com app/ e troca app/supabase.js por tests/ui/mock_supabase.js,
+sobe um servidor local e confere, no computador e no celular:
+  - entrar e completar o cadastro de profissional (conta simulada do coordenador);
+  - modo comercial (?modo=comercial): selo visível, controles de IA escondidos;
+  - modo pesquisa: controles de IA visíveis;
+  - marca do relatório salva na tela Conta;
+  - com --foto CAMINHO (foto frontal de rosto com autorização de uso): análise, PDF da
+    avaliação, duas sessões salvas, comparação lado a lado e PDF de evolução.
+
+Uso:
+  python3 tools/build_app.py          # gera os arquivos do app (sem --ai basta para o modo comercial)
+  pip install playwright && python3 -m playwright install chromium
+  python3 tests/ui/teste_basico.py [--foto rosto.jpg] [--saida /tmp/mdp-teste]
+
+Senha da conta simulada: a que está em mock_supabase.js (só existe no banco simulado).
+Sai com código 1 se algo falhar. Capturas de tela e PDFs ficam na pasta de saída.
+"""
+import argparse, asyncio, base64, functools, http.server, os, shutil, sys, tempfile, threading
+from playwright.async_api import async_playwright
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+APP = os.path.join(RAIZ, "app")
+EMAIL, SENHA = "plentz.rodrigo@gmail.com", "senha12345"
+falhas = []
+
+def confere(cond, texto):
+    print(("ok   " if cond else "FALHA") + " " + texto)
+    if not cond:
+        falhas.append(texto)
+
+def montar_pasta():
+    if not os.path.exists(os.path.join(APP, "vision_bundle.js")):
+        sys.exit("Rode antes: python3 tools/build_app.py")
+    d = tempfile.mkdtemp(prefix="mdp-ui-")
+    for nome in os.listdir(APP):
+        if nome != "supabase.js":
+            os.symlink(os.path.join(APP, nome), os.path.join(d, nome))
+    shutil.copy(os.path.join(RAIZ, "tests", "ui", "mock_supabase.js"), os.path.join(d, "supabase.js"))
+    return d
+
+def servir(pasta):
+    class Silencioso(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    h = functools.partial(Silencioso, directory=pasta)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+
+async def entrar(pg, url):
+    await pg.goto(url); await pg.wait_for_timeout(800)
+    await pg.fill("#lgE", EMAIL); await pg.fill("#lgS", SENHA); await pg.click("#lgOk"); await pg.wait_for_timeout(500)
+    if await pg.is_visible("#pfN"):
+        await pg.fill("#pfN", "Profissional Teste"); await pg.fill("#pfR", "12345-F"); await pg.click("#pfOk"); await pg.wait_for_timeout(500)
+
+async def analisar(pg, foto):
+    await pg.set_input_files("#file", foto)
+    st = ""
+    for _ in range(120):
+        await pg.wait_for_timeout(1000); st = await pg.inner_text("#status")
+        if "pronta" in st or "Erro" in st or "Nenhum" in st:
+            break
+    return st
+
+async def baixar_pdf(pg, saida, nome):
+    await pg.wait_for_selector("#pdfdlg:not([hidden])")
+    await pg.fill("#pdfNome", "Cliente Teste"); await pg.click("#pdfOk")
+    for _ in range(80):
+        await pg.wait_for_timeout(500)
+        if await pg.evaluate("document.getElementById('pdfdlg').hidden"):
+            break
+    b64 = await pg.evaluate("""(async()=>{const b=window.__ultimoPDF;if(!b)return null;const u=new Uint8Array(await b.arrayBuffer());
+      let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)})()""")
+    confere(b64 is not None, f"PDF {nome} gerado")
+    if b64:
+        dados = base64.b64decode(b64)
+        confere(dados.startswith(b"%PDF-") and dados.rstrip().endswith(b"%%EOF"), f"PDF {nome} com cabeçalho e fim válidos")
+        open(os.path.join(saida, nome + ".pdf"), "wb").write(dados)
+
+async def main(a):
+    os.makedirs(a.saida, exist_ok=True)
+    pasta = montar_pasta(); srv, url = servir(pasta)
+    erros = []
+    async with async_playwright() as p:
+        nav = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        for nome, tela in [("pc", (1366, 1000)), ("cel", (390, 844))]:
+            for modo in ["comercial", "pesquisa"]:
+                ctx = await nav.new_context(viewport={"width": tela[0], "height": tela[1]})
+                pg = await ctx.new_page(); pg.on("pageerror", lambda e: erros.append(str(e)))
+                await entrar(pg, f"{url}?modo={modo}")
+                confere(await pg.evaluate("document.body.dataset.modo") == modo, f"[{nome}] modo {modo} aplicado")
+                confere("modo=" not in pg.url, f"[{nome}] parâmetro ?modo= retirado do endereço")
+                confere(await pg.is_visible(".pillmodo") == (modo == "comercial"), f"[{nome}] selo comercial só no modo comercial")
+                ia = await pg.evaluate("getComputedStyle(document.getElementById('srcs')).display!='none'")
+                confere(ia == (modo == "pesquisa"), f"[{nome}] controles de IA só no modo pesquisa")
+                if nome == "pc" and modo == "comercial":
+                    await pg.click("#bConta"); await pg.wait_for_timeout(600)
+                    confere(await pg.is_visible("#modoSeg"), "coordenador vê a troca de modo")
+                    await pg.fill("#mkC", "Clínica Teste"); await pg.fill("#mkT", "(51) 0000-0000"); await pg.click("#mkOk")
+                    marca = await pg.evaluate("JSON.parse(localStorage.getItem('mdp-marca')||'{}')")
+                    confere(marca.get("clinica") == "Clínica Teste", "marca salva no navegador")
+                    await pg.screenshot(path=os.path.join(a.saida, "conta.png"), full_page=True)
+                    if a.foto:
+                        await pg.click("#side [data-go=analise]")
+                        st = await analisar(pg, a.foto)
+                        confere("pronta" in st, f"análise concluída ({st})")
+                        await pg.click("#bPdf"); await baixar_pdf(pg, a.saida, "avaliacao")
+                        for data, rot in [("2026-01-01", "Linha de base"), ("2026-02-01", "Reavaliação")]:
+                            await pg.click("#side [data-go=analise]"); await pg.click("#bSave"); await pg.wait_for_timeout(300)
+                            if await pg.is_visible("#svNew"):
+                                await pg.fill("#svNew", "T001")
+                            await pg.fill("#svD", data); await pg.fill("#svR", rot); await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+                        await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
+                        confere(await pg.is_visible("#cmpcv"), "comparação aparece com duas sessões")
+                        await pg.locator("#cmpbox").screenshot(path=os.path.join(a.saida, "comparacao.png"))
+                        await pg.click("#cmpPdf"); await baixar_pdf(pg, a.saida, "evolucao")
+                await pg.screenshot(path=os.path.join(a.saida, f"{nome}_{modo}.png"))
+                await ctx.close()
+        await nav.close()
+    srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
+    confere(not erros, "sem erros de JavaScript" + ("" if not erros else ": " + " | ".join(erros[:5])))
+    print(f"\n{len(falhas)} falha(s). Arquivos em {a.saida}")
+    sys.exit(1 if falhas else 0)
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--foto", help="foto frontal de rosto (com autorização de uso)")
+    ap.add_argument("--saida", default=os.path.join(tempfile.gettempdir(), "mdp-teste"))
+    asyncio.run(main(ap.parse_args()))

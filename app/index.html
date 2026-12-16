@@ -80,12 +80,13 @@ header h1{font-size:26px}
 <div id="mainCol">
 <header>
   <div>
-    <h1 id="secTitle">Análise da foto</h1>
+    <h1><span id="secTitle">Análise da foto</span><span class="pillmodo so-comercial">Versão comercial · validação</span></h1>
     <p id="status">Envie uma foto frontal do rosto para começar.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap" data-grp="analise">
     <label class="btn" for="file">Enviar foto</label>
     <input type="file" id="file" accept="image/*">
+    <button id="bPdf" hidden>Relatório em PDF</button>
     <button id="bCopy" hidden>Copiar relatório</button>
   </div>
 </header>
@@ -221,9 +222,9 @@ h2.sec{font-size:15px;margin:18px 0 8px}
   <div id="viewer" class="panel">
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
-      <span class="muted" style="font-size:13px" id="aiNote">IA: cerca de 70 MB na primeira vez</span>
-      <label class="muted" style="font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:36px"><input type="checkbox" id="aiAuto" checked style="width:18px;height:18px"> Usar IA automaticamente</label>
+      <div class="seg so-pesquisa" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
+      <span class="muted so-pesquisa" style="font-size:13px" id="aiNote">IA: cerca de 70 MB na primeira vez</span>
+      <label class="muted so-pesquisa" style="font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:36px"><input type="checkbox" id="aiAuto" checked style="width:18px;height:18px"> Usar IA automaticamente</label>
     </div>
     <div class="tools">
       <div class="seg" role="group" aria-label="Filtro de visualização" id="views"></div>
@@ -405,6 +406,17 @@ body[data-auth=no] .fgrid{grid-template-columns:minmax(0,1fr)}
 .gform input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
 .gform .primary,.gwide{width:100%;justify-content:center;min-height:48px;font-size:15px;margin-top:6px}
 .gwide{margin-top:16px}
+body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comercial{display:none!important}
+.pillmodo{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accsoft);color:var(--acc);font-size:12px;font-weight:600;vertical-align:middle}
+.pdfdlg{position:fixed;inset:0;background:rgba(21,40,44,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.pdfdlg[hidden]{display:none}
+.pdfdlg .panel{max-width:460px;width:100%;display:grid;gap:12px}
+.pdfdlg h2{font-size:18px;margin:0}.pdfdlg p{margin:0}
+.pdfdlg label{display:grid;gap:4px;font-size:14px}
+.pdfdlg input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.mmbox{margin-top:22px;padding-top:6px;border-top:1px solid var(--line)}
+.mmbox h3{font-size:16px;margin:16px 0 8px}
+.mklogo{margin:10px 0;min-height:40px;display:flex;align-items:center}.mklogo img{max-height:64px;max-width:240px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
 .lnk{border:0;background:none;padding:0;min-height:0;color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:2px;display:inline;font-size:inherit}
 .lnk:hover{border:0}
 #lgRe{margin-top:14px;font-size:14px}
@@ -490,6 +502,12 @@ body[data-auth=no] .fgrid{grid-template-columns:minmax(0,1fr)}
 </section>
 
 </div></div>
+<div id="pdfdlg" class="pdfdlg" hidden role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="panel">
+  <h2 id="pdfT">Relatório em PDF</h2><p class="muted" id="pdfSub"></p>
+  <label>Nome do cliente no relatório (opcional, não fica salvo)<input id="pdfNome" maxlength="80" autocomplete="off"></label>
+  <p class="muted" style="font-size:14px" id="pdfMarca"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="pdfOk">Gerar PDF</button><button id="pdfX">Cancelar</button></div>
+</div></div>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
@@ -505,6 +523,12 @@ function go(sec){if(!SEC[sec])sec='analise';if(document.body.dataset.auth!='ok')
   if(mudou)window.scrollTo({top:0})}
 const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
+// modo de uso: 'pesquisa' (clássica + IA de uso não comercial) ou 'comercial' (só a detecção clássica). Vem de ?modo= e fica neste aparelho.
+const MODO=(()=>{let m=null;try{const u=new URL(location.href),q=u.searchParams.get('modo');
+  if(q=='comercial'||q=='pesquisa'){localStorage.setItem('mdp-modo',q);u.searchParams.delete('modo');try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}}
+  m=localStorage.getItem('mdp-modo')}catch(e){}return m=='comercial'?'comercial':'pesquisa'})();
+document.body.dataset.modo=MODO;
+function definirModo(m){try{localStorage.setItem('mdp-modo',m)}catch(e){}location.reload()}
 
 /* ---------- modelo ---------- */
 let fl=null,MP=null;
@@ -646,14 +670,14 @@ $('views').innerHTML=VIEWS.map(v=>`<button data-v="${v.id}" aria-pressed="${v.id
 $('chips').innerHTML=LAYERS.map(l=>`<button class="chip" data-l="${l.id}" aria-pressed="${l.on}"><i style="background:${l.c}"></i>${l.n}</button>`).join('');
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;[...$('views').children].forEach(x=>x.setAttribute('aria-pressed',x==b));render()};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=LAYERS.find(x=>x.id==b.dataset.l);l.on=!l.on;b.setAttribute('aria-pressed',l.on);buildOverlay();render()};
-async function useSource(want){if(!A)return;const a0=A;
+async function useSource(want){if(!A||(want=='ai'&&MODO=='comercial'))return;const a0=A;
   if(want=='ai'&&!A.ai){const bs=[...$('srcs').children];bs.forEach(x=>x.disabled=true);
     try{await runAI();$('aiNote').textContent='Modelos de uso não comercial (pesquisa)'}catch(err){console.error(err);msg('Os modelos de IA não puderam rodar neste navegador: '+(err&&err.message||err));bs.forEach(x=>x.disabled=false);status('Análise pronta (detecção clássica)');return}
     bs.forEach(x=>x.disabled=false);if(A!==a0)return}
   setSource(want);status(want=='ai'?'Análise pronta · detecção por IA (pesquisa)':'Análise pronta · detecção clássica')}
 $('srcs').onclick=e=>{const b=e.target.closest('button');if(b)useSource(b.dataset.s)};
 // IA automática: as rugas da detecção clássica são fracas (Dice 0,21 contra 0,62 da IA no FFHQ-Wrinkle)
-const aiAuto=()=>{try{return localStorage.getItem('mdp-ia-auto')!=='0'}catch(e){return true}};
+const aiAuto=()=>{if(MODO=='comercial')return false;try{return localStorage.getItem('mdp-ia-auto')!=='0'}catch(e){return true}};
 $('aiAuto').checked=aiAuto();
 $('aiAuto').onchange=e=>{try{localStorage.setItem('mdp-ia-auto',e.target.checked?'1':'0')}catch(err){}};
 $('op').oninput=render;$('split').oninput=render;
@@ -675,7 +699,7 @@ function detectFace(c){
   return hit;
 }
 async function analyze(img,opts={}){
-  msg('');$('bCopy').hidden=true;
+  msg('');$('bCopy').hidden=true;$('bPdf').hidden=true;
   await loadModel();
   status('Procurando o rosto…');await tick();
   const maxS=1800,sc=Math.min(1,maxS/Math.max(img.naturalWidth,img.naturalHeight));
@@ -834,7 +858,7 @@ async function analyze(img,opts={}){
   {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;if(bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5)q.push({c:'#e8a23a',t:'Olhos fechados ou semicerrados: a correção de cor pelos olhos fica menos confiável.'})}
   A.q=q;A.pose=pose;
   buildViews();buildOverlay();
-  $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;
+  $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;$('bPdf').hidden=false;
   const cv=$('cv');cv.width=W;cv.height=H;render();showResults();
   status('Análise pronta · 478 pontos faciais · 15 zonas');
 }
@@ -1209,7 +1233,7 @@ async function openSave(){
 }
 
 /* ---------- painel de acompanhamento ---------- */
-let TRK={code:null,sel:[]};
+let TRK={code:null,sel:[],vista:'lado'};
 async function openTrk(code,noScroll){
   go('acomp');
   $('trk').hidden=false;if(!DB.ok)$('trkNote').textContent='O armazenamento deste navegador não está disponível: os dados valem só enquanto a aba estiver aberta. Use o backup.';
@@ -1229,10 +1253,11 @@ function renderDetail(list){
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
+    const pb=e.target.closest('button[data-pdf]');if(pb){const s=list.find(x=>x.id==pb.dataset.pdf);if(s)pedirPDF({tipo:'avaliacao',s,desc:`${s.code} · ${s.rotulo} · ${fmtD(s.data)}`,titulo:'Relatório de avaliação da pele',arquivo:`relatorio-${s.code}-${s.data}.pdf`});return}
     const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
     const d=e.target.closest('button[data-del]');if(!d)return;
     if(d.dataset.confirm){await dbDel('sessions',d.dataset.del);TRK.sel=TRK.sel.filter(x=>x!=d.dataset.del);
@@ -1277,27 +1302,242 @@ async function compare(a,b){
   const rows=[{n:'Rosto inteiro',A:{...a.G,...a.counts},B:{...b.G,...b.counts}},...[...new Set([...za.keys(),...zb.keys()])].sort((x,y)=>x-y).map(i=>({n:ZN[i],A:za.get(i),B:zb.get(i)}))];
   box.innerHTML=`<h3 style="font-size:18px;margin:18px 0 8px">${esc(fmtD(a.data))} (${esc(a.rotulo)}) → ${esc(fmtD(b.data))} (${esc(b.rotulo)})</h3>
     ${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
-    <div class="cmpgrid"><div><canvas id="cmpcv" aria-label="Fotos alinhadas: antes à esquerda da linha, depois à direita"></canvas>
-      <div class="tools"><label class="sl"><span>Antes | depois</span><input type="range" id="cmpSplit" min="0" max="100" value="50"></label>
-      <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="cmpMk" checked style="width:20px;height:20px"> Marcações</label></div>
-      <p class="muted" style="font-size:13px;margin:0">Alinhadas pelos pontos estáveis do rosto (erro ${rmsMm.toFixed(1).replace('.',',')} mm).</p></div>
+    <div class="cmpgrid"><div><canvas id="cmpcv" aria-label="Fotos alinhadas de antes e depois"></canvas>
+      <div class="tools"><div class="seg" id="cmpVista" role="group" aria-label="Forma de comparar"><button data-v="lado" aria-pressed="${TRK.vista=='lado'}">Lado a lado</button><button data-v="split" aria-pressed="${TRK.vista!='lado'}">Deslizar</button></div>
+      <label class="sl" id="cmpSplitL"><span>Antes | depois</span><input type="range" id="cmpSplit" min="0" max="100" value="50"></label>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px"><input type="checkbox" id="cmpMk" checked style="width:20px;height:20px"> Marcações</label>
+      <button id="cmpPdf" class="primary">Relatório de evolução (PDF)</button></div>
+      <p class="muted" style="font-size:13px;margin:0">A foto de depois foi alinhada à de antes pelos pontos estáveis do rosto (erro ${rmsMm.toFixed(1).replace('.',',')} mm).</p></div>
     <div class="scroll"><table><thead><tr><th>Zona</th>${MET.map(m=>`<th>${m.n.split(' (')[0]}</th>`).join('')}<th>Acne</th><th>Manchas</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${esc(r.n)}</td>${MET.map(m=>cell(r.A&&r.B?r.B[m.k]-r.A[m.k]:null,m.k)).join('')}${cell(r.A&&r.B?(r.B.acne-r.A.acne):null,'acne')}${cell(r.A&&r.B?(r.B.spots-r.A.spots):null,'spots')}</tr>`).join('')}
     </tbody></table><p class="muted" style="font-size:13px">Variação (depois − antes). ${MDC?`Verde/vermelho: mudança acima da mínima diferença detectável (MDC95) medida em ${MDC.pares} pares de teste-reteste.`:'Verde/vermelho: mudança de 5 pontos ou mais (provisório: rode a Validação com pares de teste-reteste para usar a MDC95).'}</p></div></div>`;
+  $('cmpPdf').onclick=()=>pedirPDF({tipo:'evolucao',a,b,desc:`${a.code} · ${fmtD(a.data)} (${a.rotulo}) → ${fmtD(b.data)} (${b.rotulo})`,titulo:'Relatório de evolução',arquivo:`evolucao-${a.code}-${a.data}-a-${b.data}.pdf`});
   const [iA,iB,mA,mB]=await Promise.all([a.img,b.img,a.mk,b.mk].map(x=>createImageBitmap(x)));
-  const c=$('cmpcv');c.width=a.W;c.height=a.H;
-  const draw=()=>{const x=c.getContext('2d'),mk=$('cmpMk').checked,sp=$('cmpSplit').value/100*a.W;
-    x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,a.W,a.H);x.drawImage(mk?mA:iA,0,0);
-    x.save();x.beginPath();x.rect(sp,0,a.W-sp,a.H);x.clip();x.fillRect(sp,0,a.W-sp,a.H);x.setTransform(...al.m);x.drawImage(mk?mB:iB,0,0);x.restore();
-    x.setTransform(1,0,0,1,0,0);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(sp,0);x.lineTo(sp,a.H);x.stroke();
-    x.font='600 16px "Plus Jakarta Sans",sans-serif';x.fillStyle='#fff';x.fillText('antes',10,24);x.textAlign='right';x.fillText('depois',a.W-10,24);x.textAlign='left'};
+  const bI=alinhada(iB,al.m,a.W,a.H),bM=alinhada(mB,al.m,a.W,a.H),rc=recorteRosto(a.lm,a.W,a.H);
+  const c=$('cmpcv');if(!c)return;
+  const draw=()=>{const x=c.getContext('2d'),mk=$('cmpMk').checked,lado=TRK.vista=='lado';
+    $('cmpSplitL').hidden=lado;
+    if(lado){const g=Math.round(rc.w*.03),fs=Math.max(14,Math.round(rc.w/16));c.width=rc.w*2+g;c.height=rc.h;
+      x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      x.drawImage(mk?mA:iA,rc.x,rc.y,rc.w,rc.h,0,0,rc.w,rc.h);x.drawImage(mk?bM:bI,rc.x,rc.y,rc.w,rc.h,rc.w+g,0,rc.w,rc.h);
+      x.font=`600 ${fs}px Inter,sans-serif`;x.fillStyle='rgba(0,0,0,.55)';
+      for(const [t,X] of [['antes · '+fmtD(a.data),0],['depois · '+fmtD(b.data),rc.w+g]]){const w=x.measureText(t).width+fs;x.fillRect(X+fs*.5,fs*.5,w,fs*1.6)}
+      x.fillStyle='#fff';x.fillText('antes · '+fmtD(a.data),fs,fs*1.75);x.fillText('depois · '+fmtD(b.data),rc.w+g+fs,fs*1.75);return}
+    c.width=a.W;c.height=a.H;const sp=$('cmpSplit').value/100*a.W;
+    x.drawImage(mk?mA:iA,0,0);x.drawImage(mk?bM:bI,sp,0,a.W-sp,a.H,sp,0,a.W-sp,a.H);
+    x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(sp,0);x.lineTo(sp,a.H);x.stroke();
+    x.font='600 16px Inter,sans-serif';x.fillStyle='#fff';x.fillText('antes',10,24);x.textAlign='right';x.fillText('depois',a.W-10,24);x.textAlign='left'};
+  $('cmpVista').onclick=e=>{const v=e.target.closest('button[data-v]');if(!v)return;TRK.vista=v.dataset.v;[...$('cmpVista').children].forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.v==TRK.vista));draw()};
   $('cmpSplit').oninput=draw;$('cmpMk').onchange=draw;draw();
 }
+
+/* ---------- relatório em PDF com a marca do profissional (Sprint 12) ---------- */
+const MARCA_KEY='mdp-marca';
+function lerMarca(){try{const m=JSON.parse(localStorage.getItem(MARCA_KEY)||'null');return m&&typeof m=='object'?m:{}}catch(e){return{}}}
+function gravarMarca(m){try{localStorage.setItem(MARCA_KEY,JSON.stringify(m));return true}catch(e){return false}}
+const itaGrupo=v=>[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']].find(g=>v>g[0])[1];
+function sessaoAtual(){if(!A)return null;
+  return{code:null,data:today(),rotulo:'Avaliação',versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',
+    W:A.W,H:A.H,pxmm:A.pxmm,ita:A.ita,hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,
+    zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
+    qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[p.x,p.y]),img:A.baseC,mk:markedCanvas()}}
+const comoImagem=async x=>x instanceof Blob?createImageBitmap(x):x;
+function recorteRosto(lm,W,H){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of lm){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const w=x1-x0,h=y1-y0;x0=Math.max(0,x0-w*.1);x1=Math.min(W,x1+w*.1);y0=Math.max(0,y0-h*.12);y1=Math.min(H,y1+h*.06);
+  return{x:Math.floor(x0),y:Math.floor(y0),w:Math.max(1,Math.ceil(x1-x0)),h:Math.max(1,Math.ceil(y1-y0))}}
+function alinhada(src,m,W,H){const c=cnv(W,H),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.setTransform(...m);x.drawImage(src,0,0);return c}
+const limiteMudanca=k=>{const M=getMDC();return M&&M[k]!=null?Math.max(1,M[k]):5};
+const tinta=(hex,a)=>{const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+
+const REL={w:595.28,h:841.89,s:2.6,m:40,ink:'#15282C',ink2:'#2E4448',mute:'#5B6F74',line:'#DCE4E6',soft:'#F3F6F7',
+  F:'Inter, system-ui, sans-serif',M:'"IBM Plex Mono", ui-monospace, monospace',sobe:'rgba(217,83,79,.22)',desce:'rgba(58,166,106,.24)'};
+function relPagina(){const c=cnv(Math.round(REL.w*REL.s),Math.round(REL.h*REL.s)),x=c.getContext('2d');
+  x.scale(REL.s,REL.s);x.fillStyle='#fff';x.fillRect(0,0,REL.w,REL.h);x.imageSmoothingQuality='high';return{c,x}}
+const relFonte=(x,peso,tam,mono)=>{x.font=`${peso} ${tam}px ${mono?REL.M:REL.F}`};
+function relTexto(x,t,X,Y,{peso=400,tam=10,cor=REL.ink,alinha='left',mono=false,max=0}={}){relFonte(x,peso,tam,mono);x.fillStyle=cor;x.textAlign=alinha;
+  let s=String(t);if(max&&x.measureText(s).width>max){while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}
+  x.fillText(s,X,Y);x.textAlign='left'}
+function relParagrafo(x,t,X,Y,larg,{peso=400,tam=9,cor=REL.ink2,lh=1.38}={}){relFonte(x,peso,tam);x.fillStyle=cor;let l='',y=Y;
+  for(const p of String(t).split(/\s+/)){const n=l?l+' '+p:p;if(x.measureText(n).width>larg&&l){x.fillText(l,X,y);y+=tam*lh;l=p}else l=n}
+  if(l){x.fillText(l,X,y);y+=tam*lh}return y}
+function relRet(x,X,Y,w,h,r,cor){x.fillStyle=cor;x.beginPath();x.roundRect(X,Y,w,h,r);x.fill()}
+async function relCabecalho(x,M,titulo,sub){
+  x.fillStyle=M.cor||'#0E5A64';x.fillRect(0,0,REL.w,6);
+  let tx=REL.m;const P=PERFIL||{};
+  if(M.logo){try{const im=new Image();im.src=M.logo;await im.decode();const s=Math.min(120/im.width,48/im.height),w=im.width*s,h=im.height*s;
+    x.drawImage(im,REL.m,24+(48-h)/2,w,h);tx=REL.m+w+14}catch(e){}}
+  const reg=P.conselho&&P.registro?`${P.conselho} ${P.registro}${P.uf_registro?'/'+P.uf_registro:''}`:'';
+  const larg=REL.w-REL.m-tx-120;
+  relTexto(x,M.clinica||P.nome||'Mapa da Pele',tx,40,{peso:700,tam:14,max:larg});
+  relTexto(x,[M.clinica?P.nome:'',reg].filter(Boolean).join(' · '),tx,55,{tam:9.5,cor:REL.ink2,max:larg});
+  if(M.contato)relTexto(x,M.contato,tx,68,{tam:8.5,cor:REL.mute,max:larg});
+  relTexto(x,'Gerado em '+new Date().toLocaleDateString('pt-BR'),REL.w-REL.m,40,{tam:8.5,cor:REL.mute,alinha:'right'});
+  x.fillStyle=REL.line;x.fillRect(REL.m,84,REL.w-2*REL.m,.8);
+  relTexto(x,titulo,REL.m,113,{peso:700,tam:19});
+  relTexto(x,sub,REL.m,130,{tam:10,cor:REL.ink2,max:REL.w-2*REL.m});
+  return 146}
+function relRodape(x,s,pag,tot){const y0=REL.h-70;x.fillStyle=REL.line;x.fillRect(REL.m,y0-13,REL.w-2*REL.m,.6);
+  relParagrafo(x,'Índices relativos de 0 a 100 calculados a partir da foto, para acompanhar a mesma pessoa com a mesma forma de captura. Não é diagnóstico e não substitui a avaliação de um profissional habilitado. Vermelhidão, manchas e ITA° vêm da cor da foto: não medem a quantidade de pigmento nem comparam pessoas.',REL.m,y0,REL.w-2*REL.m,{tam:7.6,cor:REL.mute});
+  relTexto(x,`Mapa da Pele · algoritmo ${s.versao} · detecção ${s.deteccao=='ai'?'por IA (modelos de pesquisa, uso não comercial)':'clássica'} · cor: ${s.calibracao}`,REL.m,REL.h-22,{tam:7.4,cor:REL.mute,max:REL.w-2*REL.m-40});
+  relTexto(x,`${pag}/${tot}`,REL.w-REL.m,REL.h-22,{tam:7.4,cor:REL.mute,alinha:'right'})}
+// desenha o recorte r da imagem centralizado na caixa (X,Y,w,h); devolve a borda de baixo
+function relImagem(x,src,r,X,Y,w,h){const s=Math.min(w/r.w,h/r.h),dw=r.w*s,dh=r.h*s,dx=X+(w-dw)/2;
+  x.save();x.beginPath();x.roundRect(dx,Y,dw,dh,6);x.clip();x.drawImage(src,r.x,r.y,r.w,r.h,dx,Y,dw,dh);x.restore();return{x:dx,y:Y+dh,w:dw}}
+function relTabela(x,Y,cols,rows,{lh=16}={}){const X0=REL.m,tot=cols.reduce((t,c)=>t+c.w,0);let y=Y,cx=X0;
+  x.fillStyle=REL.soft;x.fillRect(X0,y,tot,lh);
+  for(const c of cols){const r=c.al=='r';relTexto(x,c.t,r?cx+c.w-5:cx+5,y+lh-5,{peso:600,tam:7.6,cor:REL.ink2,alinha:r?'right':'left',max:c.w-8});cx+=c.w}
+  y+=lh;
+  for(const row of rows){cx=X0;row.forEach((v,i)=>{const c=cols[i],o=v&&typeof v=='object'?v:{v},r=c.al=='r';
+      if(o.bg){x.fillStyle=o.bg;x.fillRect(cx,y,c.w,lh)}
+      relTexto(x,o.v==null?'–':String(o.v),r?cx+c.w-5:cx+5,y+lh-5,{tam:8.6,peso:o.peso||400,cor:o.cor||REL.ink,mono:r,alinha:r?'right':'left',max:c.w-8});cx+=c.w});
+    x.fillStyle=REL.line;x.fillRect(X0,y+lh-.5,tot,.5);y+=lh}
+  return y}
+const relSecao=(x,t,Y)=>{relTexto(x,t,REL.m,Y,{peso:600,tam:11.5});return Y+10};
+const nomeCli=(nome,s)=>nome?`${nome}${s.code?' ('+s.code+')':''}`:(s.code?'Cliente '+s.code:'Cliente não identificado');
+const CURTO={wr:'Rugas',red:'Vermelhidão',pg:'Manchas',tex:'Textura',sh:'Brilho'};
+const sinal=d=>d==null?null:(d>0?'+':d<0?'−':'')+Math.abs(d);
+
+async function relAvaliacao(s,M,nome){
+  const [img,mk]=await Promise.all([comoImagem(s.img),comoImagem(s.mk)]),r=recorteRosto(s.lm,s.W,s.H);
+  // página 1
+  const p1=relPagina(),x=p1.x;
+  let y=await relCabecalho(x,M,'Relatório de avaliação da pele',`${nomeCli(nome,s)} · ${s.rotulo} · ${fmtD(s.data)}`);
+  const cw=(REL.w-2*REL.m-14)/2;y+=8;
+  const fa=relImagem(x,img,r,REL.m,y,cw,300),fb=relImagem(x,mk,r,REL.m+cw+14,y,cw,300);
+  relTexto(x,'Foto com cor corrigida',fa.x,fa.y+12,{tam:8.5,cor:REL.mute});relTexto(x,'Marcações da análise',fb.x,fb.y+12,{tam:8.5,cor:REL.mute});
+  y=Math.max(fa.y,fb.y)+26;
+  let lx=REL.m;for(const [c,t] of [['#2bd3ff','linhas e rugas'],['#e8a23a','manchas'],['#ff3b4e','pontos inflamatórios']]){
+    x.fillStyle=c;x.beginPath();x.arc(lx+4,y-3,3.6,0,7);x.fill();relTexto(x,t,lx+11,y,{tam:8.5,cor:REL.ink2});relFonte(x,400,8.5);lx+=x.measureText(t).width+26}
+  y+=24;y=relSecao(x,'Índices do rosto inteiro (0 a 100)',y)+8;
+  for(const m of MET){const v=s.G[m.k];x.fillStyle=m.c;x.beginPath();x.arc(REL.m+4,y-3,4,0,7);x.fill();
+    relTexto(x,m.n,REL.m+14,y,{tam:9.5});const bx=REL.m+195,bw=REL.w-2*REL.m-195-40;
+    relRet(x,bx,y-8,bw,8,4,REL.soft);relRet(x,bx,y-8,Math.max(2,bw*v/100),8,4,m.c);
+    relTexto(x,String(v),REL.w-REL.m,y,{peso:600,tam:10.5,mono:true,alinha:'right'});y+=19}
+  y+=8;const bw5=(REL.w-2*REL.m-4*8)/5;
+  const minis=[['Acne (Hayashi)',HAY[s.hayG]||'–'],['Pontos inflamatórios',String(s.counts.acne)],['Manchas localizadas',String(s.counts.spots)],
+    ['Relevo (experimental)',`${s.counts.scars} possíveis cicatrizes`],['Tom de pele · ITA°',`${Math.round(s.ita)}° · ${itaGrupo(s.ita)}`]];
+  minis.forEach(([t,v],i)=>{const bx=REL.m+i*(bw5+8);relRet(x,bx,y,bw5,58,8,REL.soft);relTexto(x,t,bx+8,y+15,{tam:7.4,cor:REL.mute,max:bw5-14});
+    relParagrafo(x,v,bx+8,y+31,bw5-14,{peso:600,tam:9.6,cor:REL.ink})});
+  // página 2
+  const p2=relPagina(),z=p2.x;
+  y=await relCabecalho(z,M,'Índices por zona do rosto',`${nomeCli(nome,s)} · ${s.rotulo} · ${fmtD(s.data)}`);y+=6;
+  const cols=[{t:'Zona',w:111},...MET.map(m=>({t:CURTO[m.k],w:m.k=='red'?60:48,al:'r'})),{t:'Acne (n)',w:48,al:'r'},{t:'Manchas (n)',w:56,al:'r'},{t:'Relevo (n)',w:48,al:'r'}];
+  y=relTabela(z,y,cols,s.zones.map(q=>[ZN[q.i],...MET.map(m=>({v:q[m.k],bg:q[m.k]==null?null:tinta(m.c,q[m.k]*.0045)})),q.acne,q.spots,q.scars]));
+  y+=24;y=relSecao(z,'Onde os valores são mais altos',y)+6;
+  const all=[];s.zones.forEach(q=>MET.forEach(m=>{if(m.k!='tex'&&q[m.k]!=null)all.push({q,m,v:q[m.k]})}));all.sort((a,b)=>b.v-a.v);
+  for(const t of all.slice(0,5)){z.fillStyle=t.m.c;z.beginPath();z.arc(REL.m+4,y-3,3.4,0,7);z.fill();relTexto(z,`${t.m.n} em ${ZN[t.q.i].toLowerCase()}: ${t.v}`,REL.m+13,y,{tam:9.4});y+=15}
+  y+=14;y=relSecao(z,'Qualidade da foto',y)+6;
+  for(const q of s.qual){relTexto(z,q.aviso?'!':'•',REL.m+2,y,{peso:700,tam:9.4,cor:q.aviso?'#B8650F':REL.mute});y=relParagrafo(z,q.t,REL.m+13,y,REL.w-2*REL.m-13,{tam:9.2,cor:REL.ink2})+3}
+  y+=12;y=relSecao(z,'Como a foto foi medida',y)+6;
+  y=relParagrafo(z,`Escala pela íris: ${(+s.pxmm).toFixed(1).replace('.',',')} px/mm. Correção de cor: ${s.calibracao}. Acne por hemiface (Hayashi): ${s.half?s.half[0]+' à direita e '+s.half[1]+' à esquerda':'–'}. Zonas medidas: ${s.zones.length} de 15.`,REL.m,y,REL.w-2*REL.m,{tam:9.2});
+  relRodape(x,s,1,2);relRodape(z,s,2,2);
+  return[p1.c,p2.c]}
+
+async function relEvolucao(a,b,M,nome){
+  const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm,r=recorteRosto(a.lm,a.W,a.H);
+  const [iA,iB,mA,mB]=await Promise.all([a.img,b.img,a.mk,b.mk].map(comoImagem));
+  const bI=alinhada(iB,al.m,a.W,a.H),bM=alinhada(mB,al.m,a.W,a.H);
+  const sub=`${nomeCli(nome,a)} · ${fmtD(a.data)} (${a.rotulo}) → ${fmtD(b.data)} (${b.rotulo})`;
+  const p1=relPagina(),x=p1.x;let y=await relCabecalho(x,M,'Relatório de evolução',sub);
+  const cw=(REL.w-2*REL.m-14)/2,X2=REL.m+cw+14;
+  const yl=y+6;y+=13;
+  let f1=relImagem(x,iA,r,REL.m,y,cw,188),f2=relImagem(x,bI,r,X2,y,cw,188);
+  relTexto(x,`Antes · ${fmtD(a.data)}`,f1.x,yl,{peso:600,tam:9.5});relTexto(x,`Depois · ${fmtD(b.data)}`,f2.x,yl,{peso:600,tam:9.5});y=Math.max(f1.y,f2.y)+8;
+  f1=relImagem(x,mA,r,REL.m,y,cw,188);f2=relImagem(x,bM,r,X2,y,cw,188);y=Math.max(f1.y,f2.y)+12;
+  relTexto(x,`Em cima, a foto; embaixo, as marcações. A foto de depois foi alinhada à de antes pelos pontos estáveis do rosto (erro ${rmsMm.toFixed(1).replace('.',',')} mm).`,REL.m,y,{tam:8,cor:REL.mute,max:REL.w-2*REL.m});
+  y+=22;y=relSecao(x,'Índices do rosto inteiro',y)+6;
+  const dcel=(d,k)=>({v:sinal(d),peso:600,bg:d==null?null:d>=limiteMudanca(k)?REL.sobe:d<=-limiteMudanca(k)?REL.desce:null});
+  const lin=[...MET.map(m=>[m.n,a.G[m.k],b.G[m.k],dcel(b.G[m.k]-a.G[m.k],m.k)]),
+    ['Pontos inflamatórios (n)',a.counts.acne,b.counts.acne,dcel(b.counts.acne-a.counts.acne,'acne')],
+    ['Manchas localizadas (n)',a.counts.spots,b.counts.spots,dcel(b.counts.spots-a.counts.spots,'spots')],
+    ['Relevo, experimental (n)',a.counts.scars,b.counts.scars,dcel(b.counts.scars-a.counts.scars,'scars')]];
+  y=relTabela(x,y,[{t:'Índice',w:215},{t:'Antes',w:100,al:'r'},{t:'Depois',w:100,al:'r'},{t:'Variação',w:100,al:'r'}],lin);
+  // página 2
+  const p2=relPagina(),z=p2.x;y=await relCabecalho(z,M,'Evolução por zona do rosto',sub);y+=4;
+  const warn=[];if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
+  if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
+  if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
+  if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
+  if(rmsMm>2)warn.push(`Alinhamento impreciso (${rmsMm.toFixed(1).replace('.',',')} mm): posição ou expressão diferentes.`);
+  for(const w of warn){relRet(z,REL.m,y,REL.w-2*REL.m,20,5,'rgba(232,162,58,.14)');relTexto(z,w,REL.m+9,y+13.5,{tam:8.8,cor:'#7A4A0C'});y+=25}
+  if(warn.length)y+=6;
+  const za=new Map(a.zones.map(q=>[q.i,q])),zb=new Map(b.zones.map(q=>[q.i,q]));
+  const zs=[...new Set([...za.keys(),...zb.keys()])].sort((p,q)=>p-q);
+  const cols=[{t:'Zona',w:137},...MET.map(m=>({t:CURTO[m.k],w:m.k=='red'?62:52,al:'r'})),{t:'Acne (n)',w:52},{t:'Manchas (n)',w:56}].map(c=>c.t=='Zona'?c:{...c,al:'r'});
+  y=relTabela(z,y,cols,zs.map(i=>{const p=za.get(i),q=zb.get(i);return[ZN[i],...MET.map(m=>p&&q?dcel(q[m.k]-p[m.k],m.k):null),p&&q?dcel(q.acne-p.acne,'acne'):null,p&&q?dcel(q.spots-p.spots,'spots'):null]}));
+  y+=14;const MDC=getMDC();
+  y=relParagrafo(z,`Variação = depois − antes. Vermelho: aumento; verde: redução. Só se destacam mudanças ${MDC?`acima da mínima diferença detectável (MDC95) medida em ${MDC.pares} pares de teste-reteste`:'de 5 pontos ou mais (limite provisório, até a validação de teste-reteste)'}. Para rugas, vermelhidão, manchas, textura e brilho, valores menores indicam menos sinal na foto.`,REL.m,y,REL.w-2*REL.m,{tam:8.8});
+  relRodape(x,b,1,2);relRodape(z,b,2,2);
+  return[p1.c,p2.c]}
+
+// PDF mínimo: cada página é uma imagem JPEG em A4 (sem dependências)
+async function montarPDF(canvases,titulo){
+  const pags=[];for(const c of canvases)pags.push({jpg:new Uint8Array(await (await toBlob(c,'image/jpeg',.9)).arrayBuffer()),w:c.width,h:c.height});
+  const enc=new TextEncoder(),partes=[],off=[];let n=0;
+  const put=s=>{const b=typeof s=='string'?enc.encode(s):s;partes.push(b);n+=b.length};
+  const u16=t=>'<FEFF'+[...t].map(ch=>{const c=ch.codePointAt(0);if(c>0xFFFF){const v=c-0x10000;return(0xD800+(v>>10)).toString(16)+(0xDC00+(v&1023)).toString(16)}return c.toString(16).padStart(4,'0')}).join('').toUpperCase()+'>';
+  const obj=(id,corpo,stream)=>{off[id]=n;put(`${id} 0 obj\n`);put(corpo);if(stream!=null){put('\nstream\n');put(stream);put('\nendstream')}put('\nendobj\n')};
+  put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+  const N=pags.length,info=3+N*3,W=REL.w.toFixed(2),H=REL.h.toFixed(2);
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${pags.map((p,i)=>`${3+i*3} 0 R`).join(' ')}] /Count ${N} >>`);
+  pags.forEach((p,i)=>{const pid=3+i*3,cont=`q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${pid+2} 0 R >> >> /Contents ${pid+1} 0 R >>`);
+    obj(pid+1,`<< /Length ${cont.length} >>`,cont);
+    obj(pid+2,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>`,p.jpg)});
+  const d=new Date(),pad=v=>String(v).padStart(2,'0');
+  obj(info,`<< /Title ${u16(titulo)} /Producer (Mapa da Pele) /CreationDate (D:${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}) >>`);
+  const xref=n;put(`xref\n0 ${info+1}\n0000000000 65535 f \n`);for(let i=1;i<=info;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${info+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(partes,{type:'application/pdf'})}
+
+let PDFREQ=null;
+function pedirPDF(req){PDFREQ=req;const M=lerMarca(),P=PERFIL||{};
+  $('pdfSub').textContent=req.desc;$('pdfNome').value='';
+  $('pdfMarca').innerHTML=(M.clinica||M.logo?`Marca: <b>${esc(M.clinica||P.nome||'')}</b>${M.logo?' com logotipo':''}.`:'Sem marca configurada: o relatório sai com seu nome e registro.')+' <button class="lnk" id="pdfConta" type="button">'+(M.clinica||M.logo?'Alterar':'Configurar marca')+'</button>';
+  $('pdfConta').onclick=()=>{$('pdfdlg').hidden=true;openConta()};
+  $('pdfdlg').hidden=false;$('pdfNome').focus()}
+$('pdfX').onclick=()=>{$('pdfdlg').hidden=true};
+$('pdfdlg').onkeydown=e=>{if(e.key=='Escape')$('pdfdlg').hidden=true};
+$('pdfOk').onclick=async()=>{if(!PDFREQ)return;const nome=$('pdfNome').value.trim(),q=PDFREQ;$('pdfOk').disabled=true;$('pdfOk').textContent='Montando…';
+  try{try{await Promise.all(['400 10px Inter','600 10px Inter','700 10px Inter','600 10px "IBM Plex Mono"'].map(f=>document.fonts.load(f)))}catch(e){}
+    const M=lerMarca(),pags=q.tipo=='evolucao'?await relEvolucao(q.a,q.b,M,nome):await relAvaliacao(q.s,M,nome);
+    const blob=await montarPDF(pags,q.titulo);window.__ultimoPDF=blob;
+    const ok=await saveFile(q.arquivo,blob,'application/pdf');$('pdfdlg').hidden=true;status(ok?'Relatório em PDF pronto.':'Download cancelado.')}
+  catch(e){console.error(e);msg('Não foi possível montar o PDF: '+(e&&e.message||e))}
+  finally{$('pdfOk').disabled=false;$('pdfOk').textContent='Gerar PDF'}};
+$('bPdf').onclick=()=>{const s=sessaoAtual();if(!s)return;
+  pedirPDF({tipo:'avaliacao',s,desc:'Avaliação da foto analisada agora.',titulo:'Relatório de avaliação da pele',arquivo:`relatorio-avaliacao-${today()}.pdf`})};
+
+/* marca e modo de uso na tela da conta */
+function blocoModoMarca(){const M=lerMarca(),coord=PERFIL&&PERFIL.papel=='coordenador';
+  return`<div class="mmbox">
+    ${coord?`<h3>Modo de uso neste aparelho</h3>
+    <div class="seg" id="modoSeg" role="group" aria-label="Modo de uso"><button data-m="pesquisa" aria-pressed="${MODO=='pesquisa'}">Pesquisa</button><button data-m="comercial" aria-pressed="${MODO=='comercial'}">Comercial (validação)</button></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Pesquisa: detecção clássica e por IA (modelos de uso não comercial). Comercial: só a detecção clássica, a que pode ir para o produto. Para quem vai testar a versão comercial, envie o endereço do app terminado em <code>?modo=comercial</code>.</p>`:''}
+    <h3>Sua marca no relatório em PDF</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Aparece no topo de cada relatório, com seu nome e registro. Fica salva só neste navegador.</p>
+    <div class="fgrid"><label>Nome da clínica ou consultório<input id="mkC" maxlength="80" value="${esc(M.clinica||'')}"></label>
+      <label>Contato no relatório<input id="mkT" maxlength="120" value="${esc(M.contato||'')}" placeholder="(51) 99999-0000 · @suaclinica"></label>
+      <label>Cor da marca<input type="color" id="mkCor" value="${esc(M.cor||'#0E5A64')}" style="padding:4px;width:100%"></label>
+      <label>Logotipo (PNG ou JPG)<input type="file" id="mkL" accept="image/png,image/jpeg,image/webp"></label></div>
+    <div class="mklogo" id="mkPrev">${M.logo?`<img src="${esc(M.logo)}" alt="Logotipo atual">`:'<span class="muted">Sem logotipo</span>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="mkOk">Salvar marca</button><button id="mkRm" ${M.logo?'':'hidden'}>Remover logotipo</button></div></div>`}
+function ligarModoMarca(){let logo=lerMarca().logo||null;
+  if($('modoSeg'))$('modoSeg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!=MODO)definirModo(b.dataset.m)};
+  $('mkL').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const im=await createImageBitmap(f),s=Math.min(1,600/im.width,240/im.height),c=cnv(Math.round(im.width*s),Math.round(im.height*s));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);logo=c.toDataURL('image/png');
+      $('mkPrev').innerHTML=`<img src="${logo}" alt="Novo logotipo">`;$('mkRm').hidden=false}
+    catch(err){msg('Não consegui abrir esta imagem. Use PNG ou JPG.')}};
+  $('mkRm').onclick=()=>{logo=null;$('mkPrev').innerHTML='<span class="muted">Sem logotipo</span>';$('mkRm').hidden=true;$('mkL').value=''};
+  $('mkOk').onclick=()=>{const ok=gravarMarca({clinica:$('mkC').value.trim(),contato:$('mkT').value.trim(),cor:$('mkCor').value,logo});
+    status(ok?'Marca do relatório salva.':'Não foi possível salvar a marca neste navegador (armazenamento cheio ou bloqueado).')}}
 
 /* ---------- exportação ---------- */
 let DL=null;try{if(window.claude&&typeof window.claude.use=='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 async function saveFile(name,data,mime){
-  if(DL){try{await DL.save({filename:name,data});return true}catch(e){if(e&&e.code=='declined')return false;if(e&&e.code=='rate_limited'){msg('Já há um download aguardando confirmação.');return false}}}
+  if(DL){try{await DL.save({filename:name,data:data instanceof Blob?new Uint8Array(await data.arrayBuffer()):data});return true}catch(e){if(e&&e.code=='declined')return false;if(e&&e.code=='rate_limited'){msg('Já há um download aguardando confirmação.');return false}}}
   try{const blob=data instanceof Blob?data:new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
   catch(e){msg('Não foi possível baixar o arquivo neste ambiente.');return false}}
 const csvq=v=>{const s=v==null?'':String(v);return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
@@ -1618,8 +1858,9 @@ async function openConta(noScroll){
   el.innerHTML=`<p style="margin:6px 0 12px"><b>${esc(P.nome)}</b> · ${esc(P.conselho)} ${esc(P.registro)}/${esc(P.uf_registro)}${P.papel=='coordenador'?' · coordenador':''}
       <span class="muted" style="font-size:14px"> · ${esc(EU.email||'')}</span>${P.papel=='coordenador'?' <button id="pfAdm" style="min-height:34px;margin-left:6px">Abrir administração</button>':''}</p>
     ${formPerfil(P)}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="pfOk">Salvar alterações</button><button id="pfSair">Sair</button></div>`;
-  ligarPerfil(false);
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="pfOk">Salvar alterações</button><button id="pfSair">Sair</button></div>
+    ${blocoModoMarca()}`;
+  ligarPerfil(false);ligarModoMarca();
   if($('pfAdm'))$('pfAdm').onclick=()=>openAdmin();
 }
 
