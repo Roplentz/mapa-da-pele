@@ -22,6 +22,8 @@ Cada linha representa um objetivo de versão. A proposta inicial é trabalhar em
 | 8 | 1.7 | Planos e operação comercial | 1.5 e liberação comercial | [#11](https://github.com/Roplentz/mapa-da-pele/issues/11) |
 | 9 | 2.0 | Modelos próprios e validação independente | Protocolo, licenças e dados autorizados | [#12](https://github.com/Roplentz/mapa-da-pele/issues/12) |
 
+Situação em 16/12/2026: 1.0 e 1.1 publicadas; 1.2 pronta para revisão (conferência da captura, comparação de condições com a avaliação anterior e câmera negada com envio de arquivo).
+
 **Agora · 1.0 a 1.2.** Testar o fluxo completo com dados fictícios. Antes de ampliar o piloto, confirmar que cadastro, recuperação de senha, saída e troca de conta mantêm a separação dos dados. Documentar o que fica no aparelho e o que pode ser recuperado após troca de navegador.
 
 **Depois · 1.3 a 1.5.** Demonstrar uma reavaliação com duas datas, uma revisão manual, um procedimento registrado e dois relatórios. Verificar se o paciente entende o que mudou e quais limitações impedem comparar.
