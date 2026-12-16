@@ -210,6 +210,51 @@ async def jornada_pro(pg, url, nome, saida):
     await pg.wait_for_selector('#jList button')
     confere('PAC11' in await pg.inner_text('#jList') and 'PAC12' in await pg.inner_text('#jList'),'retorno à primeira conta preserva o histórico')
 
+SEMEAR_LEGADO = """async()=>{const c=document.createElement('canvas');c.width=8;c.height=8;
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));
+  const d=await new Promise((res,rej)=>{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const x=r.result;
+    x.createObjectStore('participants',{keyPath:'code'});x.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const G={wr:10,red:20,pg:30,tex:40,sh:5};
+  await new Promise((res,rej)=>{const t=d.transaction(['participants','sessions'],'readwrite');
+    t.objectStore('participants').put({code:'ANT01',criadoEm:'2026-10-01T10:00:00Z'});
+    t.objectStore('participants').put({code:'T001',criadoEm:'2026-10-01T10:00:00Z'});
+    for(const [id,code,data] of [['ant-1','ANT01','2026-10-01'],['ant-2','ANT01','2026-11-01'],['ant-3','T001','2026-10-05']])
+      t.objectStore('sessions').put({id,code,data,rotulo:'Antiga',versao:'0.7.0',deteccao:'classic',calibracao:'branco dos olhos',
+        W:8,H:8,pxmm:10,ita:40,hayG:0,G,counts:{acne:0,spots:0,scars:0},zones:[],qual:[],lm:[],img:b,mk:b,criadoEm:data+'T10:00:00Z'});
+    t.oncomplete=res;t.onerror=()=>rej(t.error)});d.close();return true}"""
+
+async def testar_legado(nav, url):
+    """Base antiga (antes da 1.1): aviso, confirmação obrigatória, códigos em conflito preservados e base original intacta."""
+    ctx = await nav.new_context(viewport={"width": 390, "height": 844})
+    pg = await ctx.new_page(); erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.goto(url + "?modo=comercial"); await pg.wait_for_timeout(500)
+    await pg.evaluate(SEMEAR_LEGADO)
+    await entrar(pg, url)
+    await pg.wait_for_selector("#legadoP:not([hidden])", timeout=8000)
+    texto = await pg.inner_text("#legadoP")
+    confere("3 sessões" in texto and "2 pacientes" in texto, "aviso das avaliações antigas com totais")
+    # a conta já tem um paciente T001: a sessão antiga com esse código não pode ser misturada
+    await pg.evaluate("""async()=>{const n=(await indexedDB.databases()).map(d=>d.name).find(x=>x.startsWith('mapa-da-pele-pro-'));
+      const d=await new Promise(r=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result)});
+      await new Promise(r=>{const t=d.transaction('participants','readwrite');t.objectStore('participants').put({code:'T001',criadoEm:'2026-12-01'});t.oncomplete=r});d.close()}""")
+    await pg.reload(); await entrar(pg, url)
+    await pg.wait_for_selector("#legadoP:not([hidden])", timeout=8000)
+    texto = await pg.inner_text("#legadoP")
+    confere("2 sessões" in texto and "T001" in texto and "não serão trazidos" in texto, "código em conflito fica de fora")
+    confere(await pg.is_disabled("#legadoP .legGo"), "trazer exige confirmação")
+    await pg.check("#legadoP .legOk"); await pg.click("#legadoP .legGo"); await pg.wait_for_timeout(1500)
+    confere(await pg.is_hidden("#legadoP"), "aviso some depois de trazer")
+    confere((await pg.inner_text("#pCount")).strip() == "2", "sessões antigas aparecem no painel")
+    restam = await pg.evaluate("""()=>new Promise(r=>{const q=indexedDB.open('mapa-da-pele');q.onsuccess=()=>{const t=q.result.transaction('sessions').objectStore('sessions').count();t.onsuccess=()=>{q.result.close();r(t.result)}}})""")
+    confere(restam == 3, "base antiga continua intacta")
+    await pg.reload(); await entrar(pg, url); await pg.wait_for_timeout(800)
+    confere(await pg.is_hidden("#legadoP"), "aviso não volta depois de trazer")
+    await pg.screenshot(path=os.path.join(tempfile.gettempdir(), "mdp-legado.png"))
+    confere(not erros, "sem erros de JavaScript na importação antiga" + ("" if not erros else ": " + erros[0]))
+    await ctx.close()
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
@@ -288,6 +333,7 @@ async def main(a):
                     confere(await pg.is_visible("#pdetail"),"retorno ao histórico")
                     await jornada_pro(pg,url,nome,a.saida)
                 await ctx.close()
+        await testar_legado(nav, url)
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
     confere(not erros, "sem erros de JavaScript" + ("" if not erros else ": " + " | ".join(erros[:5])))

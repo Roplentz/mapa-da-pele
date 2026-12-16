@@ -87,6 +87,7 @@ header h1{font-size:26px}
 <p>Use uma foto frontal ou siga o guia de captura para repetir o enquadramento.</p>
 <div class="pActions"><button id="jNew">＋ Cadastrar paciente</button><button id="pNew">Escolher foto</button><button id="pCamera">Abrir câmera</button></div>
 </div>
+<div class="legado" id="legadoP" role="region" aria-label="Avaliações antigas" hidden></div>
 <div class="pStats">
 <div><span>Pacientes com avaliação</span><b id="pPeople">–</b></div>
 <div><span>Avaliações salvas</span><b id="pCount">–</b></div>
@@ -349,6 +350,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 .warn{margin:8px 0;padding:8px 12px;border-left:3px solid #e8a23a;background:color-mix(in srgb,#e8a23a 10%,transparent);border-radius:6px;font-size:14px}
 </style>
 <section id="trk" data-grp="acomp" hidden>
+  <div class="legado" id="legadoT" role="region" aria-label="Avaliações antigas" hidden></div>
   <div class="panel">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
       <h2 style="font-size:18px">Participantes e sessões</h2>
@@ -625,6 +627,12 @@ body[data-modo=comercial] #side .nav{min-height:48px}
 body[data-modo=comercial] #side .nav[aria-current=page]{background:#e2efec;color:#07595c}
 body[data-modo=comercial] #brandVer{font-size:11px}
 body[data-modo=comercial] #mainCol button{min-height:44px!important}
+/* avaliações antigas (antes da 1.1) */
+.legado{border:1px solid #F0D7B4;background:var(--warnbg);color:var(--ink);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:15px}
+.legado p{margin:6px 0}.legado .legWarn{color:var(--warn);font-weight:600}
+.legado label{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}.legado input{width:20px;height:20px;flex:none;margin-top:1px}
+.legado .legBtns{display:flex;gap:8px;flex-wrap:wrap}
+body.jDark[data-modo=comercial] .legado{background:#33291a;border-color:#6b5230}body.jDark[data-modo=comercial] .legado .legWarn{color:#f0b46a}
 #pro{max-width:1230px;margin:auto;padding:clamp(18px,3.6vw,52px);padding-top:30px}
 .pTop,.pActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pK{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:var(--acc);overflow-wrap:anywhere}
@@ -1552,7 +1560,7 @@ let TRK={code:null,sel:[],vista:'lado'};
 async function openTrk(code,noScroll){
   go('acomp');
   $('trk').hidden=false;if(!DB.ok)$('trkNote').textContent='O armazenamento deste navegador não está disponível: os dados valem só enquanto a aba estiver aberta. Use o backup.';
-  const ps=await dbAll('participants'),ss=await dbAll('sessions');
+  const ps=await dbAll('participants'),ss=await dbAll('sessions');mostrarLegado();
   const by=c=>ss.filter(s=>s.code==c).sort((a,b)=>(a.data+a.criadoEm).localeCompare(b.data+b.criadoEm));
   if(code)TRK.code=code;if(!ps.find(p=>p.code==TRK.code))TRK.code=ps[0]?.code||null;
   $('plist').innerHTML=ps.length?ps.sort((a,b)=>a.code.localeCompare(b.code)).map(p=>{const l=by(p.code);return`<button data-c="${esc(p.code)}" aria-pressed="${p.code==TRK.code}"><b>${esc(p.code)}</b><small>${l.length} ${l.length==1?'sessão':'sessões'}${l.length?' · última '+esc(fmtD(l[l.length-1].data)):''}</small></button>`}).join('')
@@ -2108,6 +2116,60 @@ $('restore').onchange=async e=>{
     let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
     status(`Backup restaurado: ${n} sessões.`);openTrk()}
   catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
+/* ---------- avaliações salvas antes da 1.1 ----------
+   A base antiga 'mapa-da-pele' não identifica o profissional. Ela nunca é atribuída por inferência:
+   o profissional confirma que as avaliações são dele, e só então elas são copiadas para a base da conta.
+   A base antiga não é alterada nem apagada. Códigos que já existem na conta não são trazidos (evita misturar pacientes). */
+function abrirLegado(){return new Promise(res=>{try{
+  const r=indexedDB.open('mapa-da-pele');let novo=false;
+  r.onupgradeneeded=()=>{novo=true;r.transaction.abort()};   // não existia: aborta para não criar a base
+  r.onsuccess=()=>{const d=r.result;if(novo||!d.objectStoreNames.contains('sessions')){d.close();res(null)}else res(d)};
+  r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+async function lerLegado(){const d=await abrirLegado();if(!d)return null;
+  const tudo=st=>new Promise((res,rej)=>{if(!d.objectStoreNames.contains(st))return res([]);const q=d.transaction(st).objectStore(st).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)});
+  try{const [ps,ss]=await Promise.all([tudo('participants'),tudo('sessions')]);return{ps,ss}}finally{d.close()}}
+const chaveLegado=()=>chavePro('mdp-legado');
+async function planoLegado(){
+  if(!EU?.id||PERFIL?.id!==EU.id||lsGet(chaveLegado()))return null;
+  const dono=lsGet('mdp-legado-dono');if(dono&&dono!==EU.id)return null;   // já trazidas por outra conta deste navegador
+  let L;try{L=await lerLegado()}catch(e){return null}
+  if(!L||(!L.ss.length&&!L.ps.length))return null;
+  const [ps,ss]=await Promise.all([dbAll('participants'),dbAll('sessions')]);
+  const ids=new Set(ss.map(s=>s.id)),cods=new Set([...ps.map(p=>p.code),...ss.map(s=>s.code)]);
+  const pend=L.ss.filter(s=>!ids.has(s.id));
+  const conflito=[...new Set(pend.filter(s=>cods.has(s.code)).map(s=>s.code))].sort();
+  const sessoes=pend.filter(s=>!conflito.includes(s.code));
+  const pacientes=[...new Set([...L.ps.map(p=>p.code),...sessoes.map(s=>s.code)])].filter(c=>!cods.has(c)).sort();
+  if(!sessoes.length&&!pacientes.length){if(!conflito.length)lsSet(chaveLegado(),'importado');return conflito.length?{sessoes,pacientes,conflito,L}:null}
+  return{sessoes,pacientes,conflito,L}}
+async function mostrarLegado(){
+  const alvos=['legadoP','legadoT'].map(id=>$(id)).filter(Boolean);
+  const P=await planoLegado().catch(()=>null);
+  for(const el of alvos){el.hidden=true;el.replaceChildren()}
+  if(!P||!(P.sessoes.length||P.pacientes.length))return;
+  const lista=P.pacientes.length>8?P.pacientes.slice(0,8).join(', ')+'…':P.pacientes.join(', ');
+  const nome=esc(PERFIL?.nome||EU?.email||'sua conta');
+  for(const el of alvos){
+    el.innerHTML=`<b>Encontramos avaliações salvas antes desta versão</b>
+      <p>Neste navegador há ${P.sessoes.length} ${P.sessoes.length==1?'sessão':'sessões'} de ${P.pacientes.length} ${P.pacientes.length==1?'paciente':'pacientes'}${lista?` (${esc(lista)})`:''} gravadas sem identificação do profissional. Elas só aparecem no seu histórico depois que você as trouxer. A base antiga continua guardada.</p>
+      ${P.conflito.length?`<p class="legWarn">Os códigos ${esc(P.conflito.join(', '))} já existem na sua conta e não serão trazidos, para não misturar pacientes.</p>`:''}
+      <label><input type="checkbox" class="legOk"> Confirmo que estas avaliações foram feitas por mim e pertencem à conta de ${nome}.</label>
+      <div class="legBtns"><button class="primary legGo" disabled>Trazer para minha conta</button><button class="legNo">Não são minhas</button></div>`;
+    el.hidden=false;
+    el.querySelector('.legOk').onchange=e=>{el.querySelector('.legGo').disabled=!e.target.checked};
+    el.querySelector('.legNo').onclick=()=>{lsSet(chaveLegado(),'oculto');alvos.forEach(a=>{a.hidden=true;a.replaceChildren()});status('Aviso das avaliações antigas ocultado para esta conta.')};
+    el.querySelector('.legGo').onclick=()=>trazerLegado(el)}}
+async function trazerLegado(el){
+  const bt=el.querySelector('.legGo');bt.disabled=true;bt.textContent='Trazendo…';
+  try{const P=await planoLegado();if(!P)return;
+    const quando=new Date().toISOString();
+    for(const c of P.pacientes){const p=P.L.ps.find(q=>q.code===c);await dbPut('participants',{...(p||{code:c,criadoEm:quando}),importadoEm:quando})}
+    let n=0;for(const s of P.sessoes){await dbPut('sessions',{...s,importadoEm:quando});n++}
+    lsSet(chaveLegado(),'importado');lsSet('mdp-legado-dono',EU.id);
+    for(const a of ['legadoP','legadoT'].map(id=>$(id)).filter(Boolean)){a.hidden=true;a.replaceChildren()}
+    status(`${n} ${n==1?'sessão trazida':'sessões trazidas'} para sua conta (${P.pacientes.length} ${P.pacientes.length==1?'paciente':'pacientes'}). A base antiga continua guardada neste navegador.`);
+    if(document.body.dataset.sec==='inicio')pCarregar();else openTrk(undefined,true)}
+  catch(err){msg('Não foi possível trazer as avaliações antigas: '+(err&&err.message||err));bt.disabled=false;bt.textContent='Trazer para minha conta'}}
 $('bSave').onclick=openSave;$('bNovoP').onclick=()=>openFicha(null);$('bTrk').onclick=()=>openTrk();$('bTrkClose').onclick=()=>{$('trk').hidden=true};
 window.addEventListener('resize',()=>{if(document.body.dataset.sec==='acomp'&&!$('trk').hidden&&$('trend'))drawTrend(TRK.listRugas)});
 
@@ -2999,9 +3061,10 @@ async function pCarregar(){
   $('pRows').textContent='Carregando histórico…';$('pHint').textContent='Consultando sessões…';
   $('pResume').hidden=true;pUltima=null;
   for(const k of ['pCount','pPeople','pReturn'])$(k).textContent='–';
-  $('pLocal').textContent='Histórico desta conta neste navegador. Cada sessão adicional de um código conta como reavaliação. Registros antigos sem titular não são importados automaticamente.';
+  $('pLocal').textContent='Histórico desta conta neste navegador. Cada sessão adicional de um código conta como reavaliação. Avaliações salvas antes desta versão só entram com a sua confirmação, no aviso acima.';
   try{
     const [ps,ss]=await Promise.all([dbAll('participants'),dbAll('sessions')]);
+    if(id===pSerie)mostrarLegado();
     const lista=ss.map(s=>({code:s.code,data:s.data,criadoEm:s.criadoEm,id:s.id,retorno:s.retornoLocal}));
     if(id!==pSerie||!liberado())return;
     if(!DB.ok)$('pLocal').textContent='Armazenamento indisponível. As sessões desta aba são temporárias. Faça um backup antes de sair.';
