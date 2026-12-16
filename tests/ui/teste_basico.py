@@ -155,7 +155,7 @@ async def painel_pro(pg, nome, modo, saida):
     await pg.wait_for_function("document.querySelector('#pCount').textContent==='0'")
     confere(await pg.is_visible("#pro") and await pg.is_hidden("#pResume"), "painel inicial vazio")
     confere(await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "painel sem rolagem horizontal")
-    await pg.wait_for_selector("#pMesh polygon",state="attached")
+    await pg.wait_for_function("document.querySelector('img#pMesh')?.naturalWidth > 0")
     await pg.screenshot(path=os.path.join(saida, f"painel_{nome}.png"))
     if nome == "pc":
         await pg.click("#pFold")
@@ -255,6 +255,104 @@ async def testar_legado(nav, url):
     confere(not erros, "sem erros de JavaScript na importação antiga" + ("" if not erros else ": " + erros[0]))
     await ctx.close()
 
+def fotos_captura(foto, pasta):
+    """Variantes da foto de teste para a conferência da captura (PRO 1.2). A 'adequada' é ampliada e recebe
+    textura fina para ter nitidez e resolução; as outras derivam dela. O arquivo original não é alterado."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    import numpy as np
+    im = Image.open(foto).convert("RGB")
+    big = np.asarray(im.resize((2048, 2048), Image.LANCZOS)).astype(np.float32)
+    tex = np.random.default_rng(1).normal(0, 9, (2048, 2048, 1))
+    ok = Image.fromarray(np.clip(big + tex, 0, 255).astype(np.uint8))
+    caminhos = {}
+    for nome, img in [("adequada", ok), ("escura", ImageEnhance.Brightness(ok).enhance(0.33)),
+                      ("inclinada", ok.rotate(24, resample=Image.BICUBIC, fillcolor=(200, 200, 200))),
+                      ("desfocada", ok.filter(ImageFilter.GaussianBlur(14)))]:
+        caminhos[nome] = os.path.join(pasta, f"captura_{nome}.jpg"); img.save(caminhos[nome], quality=95)
+    return caminhos
+
+async def estados_conferencia(pg):
+    out = {}
+    for li in await pg.locator("#confcap li").all():
+        t = (await li.inner_text()).split("\n")
+        out[t[0].strip()] = t[1].strip() if len(t) > 1 else ""
+    return out
+
+async def testar_captura(nav, url, foto, saida):
+    """PRO 1.2: conferência (pose, luz, distância, foco), técnico × clínico, repetir ou registrar a limitação,
+    comparação com a avaliação anterior e câmera negada oferecendo arquivo."""
+    import hashlib
+    fotos = fotos_captura(foto, saida)
+    hashes = {k: hashlib.md5(open(v, "rb").read()).hexdigest() for k, v in fotos.items()}
+    ctx = await nav.new_context(viewport={"width": 1366, "height": 1000})
+    pg = await ctx.new_page(); erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.goto(url + "?modo=pesquisa"); await pg.wait_for_timeout(400)
+    await entrar(pg, url); await pg.evaluate("localStorage.setItem('mdp-ia-auto','0')")
+    esperado = {"adequada": {"Pose": "Adequada", "Distância": "Adequada", "Foco": "Adequada"},
+                "escura": {"Luz": "Repetir", "Foco": "Atenção"},
+                "inclinada": {"Pose": "Repetir", "Foco": "Adequada"},
+                "desfocada": {"Foco": "Repetir", "Pose": "Adequada"}}
+    for nome in ["adequada", "inclinada", "escura", "desfocada"]:
+        st = await analisar(pg, fotos[nome])
+        est = await estados_conferencia(pg)
+        confere(all(est.get(k) == v for k, v in esperado[nome].items()), f"conferência da foto {nome}: {est}")
+        tem_rep = "Repetir" in est.values()
+        confere(("Limita o resultado" in await pg.inner_text("#confcap")) == any(v != "Adequada" for v in est.values()), f"limitação clínica separada do aviso técnico ({nome})")
+        await pg.locator("#confcap").screenshot(path=os.path.join(saida, f"conferencia_{nome}.png"))
+        await pg.click("#bSave"); await pg.wait_for_timeout(400)
+        if await pg.is_visible("#svNew"): await pg.fill("#svNew", "C900")
+        else: await pg.select_option("#svP", "C900")
+        await pg.wait_for_timeout(400)
+        confere(await pg.is_visible("#svLimOk") == tem_rep, f"salvar pede decisão só quando há o que repetir ({nome})")
+        if nome == "inclinada":
+            caixa = await pg.inner_text("#svCap")
+            confere("Comparado com a última avaliação" in caixa and "Posição da cabeça" in caixa, "comparação com a avaliação anterior aponta a pose")
+            await pg.locator("#savebox").screenshot(path=os.path.join(saida, "salvar_inclinada.png"))
+            await pg.fill("#svR", "Reavaliação"); await pg.click("#svOk"); await pg.wait_for_timeout(500)
+            confere("problemas de captura" in await pg.inner_text("#msg"), "não salva sem decidir repetir ou registrar")
+            async with pg.expect_file_chooser() as fc:
+                await pg.click("#svRepArq")
+            confere(fc is not None, "repetir abre a escolha de outra foto")
+            continue
+        if nome in ("adequada", "desfocada"):
+            if tem_rep: await pg.check("#svLimOk")
+            await pg.fill("#svR", "Linha de base" if nome == "adequada" else "Reavaliação")
+            await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+        else:
+            await pg.click("#svX")
+    sess = await pg.evaluate("""async()=>{const n=(await indexedDB.databases()).map(d=>d.name).find(x=>x.startsWith('mapa-da-pele-pro-'));
+      const d=await new Promise(r=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result)});
+      const all=await new Promise(r=>{const q=d.transaction('sessions').objectStore('sessions').getAll();q.onsuccess=()=>r(q.result)});d.close();
+      return all.filter(s=>s.code==='C900').map(s=>({rotulo:s.rotulo,cap:s.captura}))}""")
+    base = [x for x in sess if x["rotulo"] == "Linha de base"]; rea = [x for x in sess if x["rotulo"] == "Reavaliação"]
+    confere(len(sess) == 2 and base and rea, "salvou só as fotos decididas (adequada e desfocada com limitação)")
+    if base and rea:
+        confere(base[0]["cap"]["versao"] and not base[0]["cap"]["salvaComProblema"], "sessão adequada com parâmetros versionados")
+        confere(rea[0]["cap"]["salvaComProblema"] and any(l.startswith("Foco") for l in rea[0]["cap"]["limitacoes"]), "limitação registrada na sessão salva com problema")
+        confere(rea[0]["cap"]["comparacao"] and "Nitidez" in rea[0]["cap"]["comparacao"]["diferencas"], "diferença de condição registrada")
+    await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
+    if not await pg.is_visible("#cmpcv"):
+        for c in await pg.locator("[data-sel]").all(): await c.check(); await pg.wait_for_timeout(300)
+    await pg.wait_for_timeout(1200)
+    confere("Condições de captura diferentes" in await pg.inner_text("#trk"), "comparação entre sessões avisa condições diferentes")
+    confere(all(hashlib.md5(open(v, "rb").read()).hexdigest() == hashes[k] for k, v in fotos.items()), "arquivos originais preservados")
+    await ctx.close()
+    # câmera negada: explica e oferece enviar foto do aparelho
+    ctx = await nav.new_context(viewport={"width": 390, "height": 844})
+    pg = await ctx.new_page(); pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.add_init_script("navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('negado','NotAllowedError'))")
+    await pg.goto(url + "?modo=comercial"); await pg.wait_for_timeout(400); await entrar(pg, url)
+    await pg.click("#pCamera"); await pg.wait_for_timeout(1500)
+    texto = await pg.inner_text("#msg")
+    confere("acesso à câmera foi negado" in texto and await pg.is_visible("#camArq"), "câmera negada explica e oferece arquivo")
+    await pg.screenshot(path=os.path.join(saida, "camera_negada.png"))
+    async with pg.expect_file_chooser() as fc:
+        await pg.click("#camArq")
+    confere(fc is not None, "botão abre a escolha de foto do aparelho")
+    confere(not erros, "sem erros de JavaScript na captura" + ("" if not erros else ": " + erros[0]))
+    await ctx.close()
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
@@ -306,7 +404,9 @@ async def main(a):
                                 confere(await pg.input_value('#svP')=='T001' and await pg.is_disabled('#svP'),'foto vinculada ao código salvo')
                                 await pg.fill('#jNext','2030-01-01')
                                 await pg.fill('#jProc','Teste local')
-                            await pg.fill("#svD", data); await pg.fill("#svR", rot); await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+                            await pg.fill("#svD", data); await pg.fill("#svR", rot)
+                            if await pg.is_visible("#svLimOk"): await pg.check("#svLimOk")  # foto de teste com problemas de captura
+                            await pg.click("#svOk"); await pg.wait_for_timeout(1500)
                         await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
                         confere(await pg.is_visible("#cmpcv"), "comparação aparece com duas sessões")
                         await pg.locator("#cmpbox").screenshot(path=os.path.join(a.saida, "comparacao.png"))
@@ -334,6 +434,7 @@ async def main(a):
                     await jornada_pro(pg,url,nome,a.saida)
                 await ctx.close()
         await testar_legado(nav, url)
+        if a.foto: await testar_captura(nav, url, a.foto, a.saida)
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
     confere(not erros, "sem erros de JavaScript" + ("" if not erros else ": " + " | ".join(erros[:5])))

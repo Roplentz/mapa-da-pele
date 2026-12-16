@@ -33,6 +33,21 @@ Congelar parâmetros antes do teste. Usar imagens originais consentidas e amostr
 
 Face Landmarker em modo vídeo (~10 checagens/s): largura do rosto 42–78% do quadro; ponta do nariz a menos de 10%/12% do centro; íris ≥ 6 px/mm; giro < 8°, inclinação < 10°, rotação < 6°; blendshapes de piscar < 0,5; luminância linear média de testa e bochechas entre 0,12 e 0,60; < 2% de pixels saturados; diferença entre bochechas < 15%; variância do Laplaciano ≥ 60 num recorte de 192 px. Todos verdes por 1,2 s → captura no tamanho máximo do vídeo (sem espelhamento).
 
+## Conferência da captura (PRO 1.2, parâmetros 1.2.0)
+
+Resume a qualidade da foto em quatro itens, cada um como adequada, atenção ou repetir. Cada item separa o aviso técnico (o que aconteceu e como corrigir) da limitação clínica (o que o resultado deixa de sustentar). Os limites ficam em `CAPTURA` no app e são gravados com a sessão (`captura.versao`); mudar um número exige nova versão.
+
+| Item | Repetir | Atenção |
+|---|---|---|
+| Pose | giro > 12°, inclinação > 15° ou rotação > 10° (matriz de transformação do MediaPipe) | pose não medida |
+| Luz | L* mediana da pele < 38 ou mais de 2% da pele estourada | diferença de L* entre as bochechas > 7 |
+| Distância | — | rosto com menos de 380 px de largura na foto original |
+| Foco | índice de nitidez < 1,5 | olhos fechados; nitidez baixa com foto escura (não é possível conferir o foco) |
+
+Com algum item em "repetir", salvar exige escolher entre tirar ou escolher outra foto e registrar a limitação. As limitações clínicas vão para a sessão e para a página 1 do relatório.
+
+**Comparação com a avaliação anterior** do mesmo código, ao salvar: as condições são diferentes quando a pose muda mais de 8° em algum eixo, a L* mediana muda mais de 8, a diferença entre os lados muda mais de 6, a fração do quadro ocupada pelo rosto (largura do rosto ÷ largura da foto, indicador de distância e zoom) muda mais de 25%, a nitidez muda mais que o dobro ou o método de correção de cor muda. Sessões anteriores à 1.2 só permitem comparar nitidez e correção de cor. As diferenças ficam registradas na sessão e aparecem como aviso na comparação entre sessões e no relatório de evolução. São limites provisórios, a calibrar com os pares de teste-reteste do protocolo de validação.
+
 ## Qualidade da foto analisada
 
 Foco: variância do Laplaciano de L* na pele (limiar provisório 1,5). Olhos: blendshapes de piscar > 0,5 geram aviso. Lesões de acne relatadas também em mm (diâmetro equivalente pela escala da íris).

@@ -81,7 +81,7 @@ header h1{font-size:26px}
 <div id="mainCol"><section id="pro" data-grp="inicio" class="so-comercial">
 <div class="pTop"><div><div class="pK" id="pClinic"></div><h2 id="pHello"></h2></div><div class="jFlex"><time id="pDate"></time><button id="jTheme" aria-label="Alternar tema">☾ Escuro</button></div></div>
 <div class="pHero">
-<svg id="pMesh" viewBox="0 0 400 300" aria-hidden="true"></svg>
+<img id="pMesh" src="img/rosto-malha.webp" alt="" aria-hidden="true" decoding="async" width="760" height="759">
 <div class="pK">Mapa da Pele &nbsp; / &nbsp; PRO</div>
 <h2>Nova avaliação</h2>
 <p>Use uma foto frontal ou siga o guia de captura para repetir o enquadramento.</p>
@@ -203,6 +203,19 @@ h2.sec{font-size:15px;margin:18px 0 8px}
 .top{margin:0;padding-left:20px}
 .top li{margin:4px 0}
 .qual{list-style:none;margin:0;padding:0}
+.confcap{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.confcap li{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.confcap li.cc-atencao{border-left-color:#e8a23a}.confcap li.cc-repetir{border-left-color:#d9534f}
+.confcap .ccTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.confcap .ccPill{font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--okbg);color:var(--ok)}
+.confcap .cc-atencao .ccPill{background:var(--warnbg);color:var(--warn)}.confcap .cc-repetir .ccPill{background:#fdeceb;color:#a5322e}
+.confcap p{margin:6px 0 0;font-size:14px}.confcap .ccCli{color:var(--mute);font-size:13px}
+.svCap{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:var(--soft)}
+.svCap h4{margin:0;font-size:15px}.svCap p{margin:0;font-size:14px}.svCap table{font-size:13px;width:100%}
+.svCap .svDif{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.svCap.svRep{border-color:#e9b8b5;background:#fdf3f2}
+body.jDark[data-modo=comercial] .svCap.svRep{background:#3a2422;border-color:#6b3a36}body.jDark[data-modo=comercial] .confcap .cc-repetir .ccPill{background:#4a2624;color:#f3b3ae}
+.camErr{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .qual li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--soft)}
 .qual li:first-child{border-top:0}
 .qual li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c,#1F7A55)}
@@ -296,6 +309,9 @@ h2.sec{font-size:15px;margin:18px 0 8px}
     <div class="cards" id="cards"></div>
     <h2 class="sec">Sinais mais evidentes</h2>
     <ol class="top" id="top"></ol>
+    <h2 class="sec">Conferência da captura</h2>
+    <p class="muted" id="confcapResumo" style="margin:0 0 8px;font-size:14px"></p>
+    <ul class="confcap" id="confcap"></ul>
     <h2 class="sec">Qualidade da foto</h2>
     <ul class="qual" id="qual"></ul>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="bSave" class="primary">Salvar no acompanhamento</button><button id="bCalOpen">Calibrar a cor com cartela ou cartão</button></div>
@@ -647,7 +663,7 @@ body.jDark[data-modo=comercial] .legado{background:#33291a;border-color:#6b5230}
 .pActions #pCamera{background:#08383daa;color:white;border-color:#ffffff77}
 .pActions button:hover{background:#f7e3c3;color:#10383b}
 .pActions button:focus-visible{outline-color:#f7e3c3}
-#pMesh{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1}
+#pMesh{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1;object-fit:contain;object-position:right center}
 .pStats,.pBottom{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin-bottom:18px}
 .pStats>div,#pro .panel{border:1px solid var(--line);border-radius:17px;padding:20px 24px;background:white}
 .pStats b{display:block;font-size:32px;font-weight:600;color:var(--acc);letter-spacing:-.04em;margin-top:4px}
@@ -1110,6 +1126,9 @@ async function analyze(img,opts={}){
   if(!pose||!zones[8]||!zones[9])q.push({c:'#e8a23a',t:'Posição ou equilíbrio de luz sem avaliação completa.'});
   q.push({t:'Máscara de possíveis pelos: '+(100*excluidos/Math.max(1,totalPele)).toFixed(1)+'% da área inicial excluída. Confira a prévia.'});
   A.q=q;A.pose=pose;
+  {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;
+   A.cap={versao:CAPTURA.versao,rostoPx:Math.round(faceSrcPx),fracao:+(faceSrcPx/img.naturalWidth).toFixed(3),pose:pose&&{giro:+pose.yaw.toFixed(1),inclinacao:+pose.pitch.toFixed(1),rotacao:+pose.roll.toFixed(1)},
+     luz:+Lmed.toFixed(1),estouro:+overP.toFixed(2),lado:+cd.toFixed(1),foco:+(A.sharp||0).toFixed(2),escala:+pxmm.toFixed(2),olhosFechados:bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5}}
   buildViews();buildOverlay();
   $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;$('bPdf').hidden=false;
   const cv=$('cv');cv.width=W;cv.height=H;render();showResults();
@@ -1304,7 +1323,7 @@ function showResults(){
   const all=[];zones.forEach(z=>{if(!z)return;MET.forEach(m=>{if(m.k!='tex')all.push({z:z.i,m,v:z[m.k]})})});
   all.sort((a,b)=>b.v-a.v);
   $('top').innerHTML=all.slice(0,5).map(t=>`<li><b>${esc(t.m.n)}</b> em ${esc(ZN[t.z].toLowerCase())}: ${t.v}</li>`).join('');
-  $('qual').innerHTML=q.map(i=>`<li style="${i.c?'--c:'+i.c:''}">${esc(i.t)}</li>`).join('');
+  $('qual').innerHTML=q.map(i=>`<li style="${i.c?'--c:'+i.c:''}">${esc(i.t)}</li>`).join('');mostrarConferencia();
   $('mesh').textContent=(A.src=='ai'?'Detecção por IA: pele por SegFormer (CelebAMask-HQ), rugas por U-Net (FFHQ-Wrinkle) e acne por U-Net (ACNE04/Acne04-v2), modelos do Skinlens e de yakhyo/face-parsing, uso não comercial. ':'Detecção clássica por filtros de imagem. ')+`478 pontos 3D detectados. ${A.pose?`Simetria de posição: giro ${Math.round(A.pose.yaw)}°, rotação ${Math.round(A.pose.roll)}°. `:''}Zonas com pele suficiente para medir: ${zones.filter(Boolean).length} de 15.`;
   const cell=(v,c)=>v==null?'<td class="n">–</td>':`<td class="n" style="background:color-mix(in srgb,${c} ${Math.round(v*.55)}%,transparent)">${v}</td>`;
   $('ztab').innerHTML=`<thead><tr><th>Zona</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>Manchas</th><th>Relevo</th></tr></thead><tbody>`+
@@ -1411,8 +1430,18 @@ async function openCam(){go('captura');
     const v=$('cvid');v.srcObject=camStream;await v.play();
     $('camview').classList.toggle('mirror',facing=='user');$('camsec').hidden=false;$('empty').hidden=true;camOn=true;okSince=0;
     status('Câmera ativa · encaixe o rosto no contorno');$('camsec').scrollIntoView({behavior:'smooth'});requestAnimationFrame(camLoop);
-  }catch(e){console.warn(e);closeCam();go('analise');msg(CAMBLOCK)}
+  }catch(e){console.warn(e);closeCam();go('analise');camFalhou(e)}
 }
+// câmera negada ou indisponível: explica o motivo e oferece enviar uma foto do aparelho (mesma análise)
+function camFalhou(e){const n=e?.name||'';
+  const t=window.claude?CAMBLOCK
+    :n==='NotAllowedError'||n==='SecurityError'?'O acesso à câmera foi negado. Para usar o guia de captura, libere a câmera nas permissões do navegador. Enquanto isso, envie uma foto do aparelho: a análise é a mesma.'
+    :n==='NotFoundError'||n==='OverconstrainedError'||/getUserMedia/.test(e?.message||'')?'Nenhuma câmera disponível neste aparelho ou navegador. Envie uma foto do aparelho: a análise é a mesma.'
+    :n==='NotReadableError'?'A câmera está em uso por outro aplicativo. Feche o outro aplicativo e tente de novo, ou envie uma foto do aparelho.'
+    :CAMBLOCK;
+  status('Câmera indisponível · envie uma foto do aparelho');
+  $('msg').innerHTML=`<p>${esc(t)}</p><div class="camErr"><button class="primary" id="camArq">Enviar foto do aparelho</button><button id="camTentar">Tentar de novo</button></div>`;
+  $('camArq').onclick=()=>{msg('');$('file').click()};$('camTentar').onclick=()=>{msg('');openCam()}}
 function closeCam(){camOn=false;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('camsec').hidden=true;$('ccount').textContent='';if(!A)$('empty').hidden=false}
 const small=cnv(192,192);
 function camChecks(r,v){
@@ -1467,7 +1496,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.1.0',ALG_VERSION='0.8.0';
+const APP_VERSION='1.2.0',ALG_VERSION='0.8.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
@@ -1505,11 +1534,64 @@ function markedCanvas(){
   x.strokeStyle='#e8a23a';for(const k of A.spots){x.beginPath();x.arc(k.cx,k.cy,Math.sqrt(k.n/Math.PI)+4,0,7);x.stroke()}
   return c}
 
+/* ---------- PRO 1.2: conferência da captura e comparação com a avaliação anterior ----------
+   Limites versionados: mudar um número aqui exige nova versão e registro em docs/METODOS.md.
+   "Técnico" = o que aconteceu na foto e como corrigir. "Clínico" = o que o resultado deixa de sustentar. */
+const CAPTURA={versao:'1.2.0',
+  pose:{giro:12,inclinacao:15,rotacao:10},           // graus; acima, a foto não é frontal
+  luzMin:38,estouroMax:2,ladoMax:7,                   // L* mediana da pele; % de pele estourada; diferença de L* entre bochechas
+  focoMin:1.5,rostoMinPx:380,                         // índice de nitidez (= SHARP_MIN); largura do rosto na foto original, em px
+  comparar:{pose:8,luz:8,lado:6,fracaoRel:.25,focoRazao:2}}; // diferença entre sessões acima da qual as condições não são parecidas (fração = largura do rosto ÷ largura da foto)
+const CAP_ESTADO={ok:'Adequada',atencao:'Atenção',repetir:'Repetir'};
+function conferirCaptura(c){
+  if(!c)return[];const L=CAPTURA,it=[];
+  {const p=c.pose;let e='ok',t='Rosto de frente e reto.',cl=null;
+    if(!p){e='atencao';t='Não foi possível medir a posição da cabeça.';cl='A comparação por zona pode ficar menos precisa.'}
+    else{const g=Math.abs(p.giro)>L.pose.giro,i=Math.abs(p.inclinacao)>L.pose.inclinacao,r=Math.abs(p.rotacao)>L.pose.rotacao;
+      if(g||i||r){e='repetir';t=[g&&`Rosto girado ${Math.round(Math.abs(p.giro))}°: olhe de frente para a câmera.`,i&&`Queixo fora do alinhamento (${Math.round(Math.abs(p.inclinacao))}°): olhe reto para a câmera, com o queixo paralelo ao chão.`,r&&`Cabeça inclinada ${Math.round(Math.abs(p.rotacao))}° para o lado: endireite a cabeça.`].filter(Boolean).join(' ');
+        cl='Fora da posição frontal, um lado do rosto aparece menor e as zonas não se comparam bem entre sessões.'}}
+    it.push({grupo:'Pose',estado:e,tecnico:t,clinico:cl})}
+  {let e='ok',t='Luz suficiente e equilibrada.',cl=null;const ps=[],cs=[];
+    if(c.luz<L.luzMin){e='repetir';ps.push('Foto escura: aumente a luz ou aproxime-se de uma janela.');cs.push('Manchas e vermelhidão podem ser subestimadas.')}
+    if(c.estouro>L.estouroMax){e='repetir';ps.push(`${String(c.estouro.toFixed(1)).replace('.',',')}% da pele com brilho estourado: diminua a luz direta ou o flash.`);cs.push('Áreas estouradas perdem textura e cor.')}
+    if(Math.abs(c.lado)>L.ladoMax){if(e==='ok')e='atencao';ps.push('Luz mais forte de um lado: fique de frente para a fonte de luz.');cs.push('Compare os lados do rosto com cautela.')}
+    if(ps.length){t=ps.join(' ');cl=cs.join(' ')}
+    it.push({grupo:'Luz',estado:e,tecnico:t,clinico:cl})}
+  {let e='ok',t=`Rosto com ${c.rostoPx} px de largura na foto.`,cl=null;
+    if(c.rostoPx<L.rostoMinPx){e='atencao';t=`Rosto pequeno na foto (${c.rostoPx} px de largura): aproxime a câmera ou use a câmera traseira, de melhor resolução.`;cl='Linhas finas, poros e lesões menores que 1 mm podem não aparecer.'}
+    it.push({grupo:'Distância',estado:e,tecnico:t,clinico:cl})}
+  {const f=c.foco<L.focoMin,o=c.olhosFechados;let e='ok',t='Imagem nítida.',cl=null;
+    if(f&&c.luz<L.luzMin){e='atencao';t='Com pouca luz, a nitidez não pode ser conferida: repita com mais luz.';cl='Rugas finas e poros podem ficar subestimados.'}
+    else if(f){e='repetir';t='Imagem tremida ou fora de foco: limpe a lente, apoie o celular e toque no rosto para focar.';cl='Rugas finas e poros ficam subestimados.'}
+    if(o){if(e==='ok')e='atencao';t=(f?t+' ':'')+'Olhos fechados: peça para manter os olhos abertos.';cl=(cl?cl+' ':'')+'A correção de cor pelos olhos fica menos confiável.'}
+    it.push({grupo:'Foco',estado:e,tecnico:t,clinico:cl})}
+  return it}
+// condições comparáveis entre duas sessões (a mais antiga primeiro); só usa o que as duas registraram
+const poseTxt=p=>`giro ${Math.round(p.giro)}°, inclinação ${Math.round(p.inclinacao)}°, rotação ${Math.round(p.rotacao)}°`;
+function compararCondicoes(a,b){
+  const C=CAPTURA.comparar,ca=a.captura,cb=b.captura,d=[],f=v=>String((+v).toFixed(1)).replace('.',',');
+  if(ca?.pose&&cb?.pose){const k=['giro','inclinacao','rotacao'].map(n=>Math.abs(cb.pose[n]-ca.pose[n]));if(Math.max(...k)>C.pose)d.push({medida:'Posição da cabeça',antes:poseTxt(ca.pose),agora:poseTxt(cb.pose),dica:'repita a mesma posição: rosto de frente, queixo reto'})}
+  if(ca&&cb&&Math.abs(cb.luz-ca.luz)>C.luz)d.push({medida:'Luz da pele (L*)',antes:f(ca.luz),agora:f(cb.luz),dica:'use a mesma luz e o mesmo lugar da avaliação anterior'});
+  if(ca&&cb&&Math.abs(cb.lado-ca.lado)>C.lado)d.push({medida:'Diferença de luz entre os lados',antes:f(ca.lado),agora:f(cb.lado),dica:'fique de frente para a luz, como antes'});
+  if(ca?.fracao&&cb?.fracao&&Math.abs(cb.fracao/ca.fracao-1)>C.fracaoRel)d.push({medida:'Distância da câmera',antes:Math.round(ca.fracao*100)+'% do quadro',agora:Math.round(cb.fracao*100)+'% do quadro',dica:'repita a mesma distância e o mesmo zoom'});
+  if(a.sharp&&b.sharp&&Math.max(a.sharp/b.sharp,b.sharp/a.sharp)>C.focoRazao)d.push({medida:'Nitidez',antes:f(a.sharp),agora:f(b.sharp),dica:'rugas finas e poros mudam com o foco, não só com a pele'});
+  if(a.calibracao&&b.calibracao&&a.calibracao!==b.calibracao)d.push({medida:'Correção de cor',antes:a.calibracao,agora:b.calibracao,dica:'use o mesmo método de correção de cor'});
+  return d}
+function htmlConferencia(itens){
+  return itens.map(i=>`<li class="cc-${i.estado}"><div class="ccTop"><b>${esc(i.grupo)}</b><span class="ccPill">${CAP_ESTADO[i.estado]}</span></div><p>${esc(i.tecnico)}</p>${i.clinico?`<p class="ccCli"><b>Limita o resultado:</b> ${esc(i.clinico)}</p>`:''}</li>`).join('')}
+function mostrarConferencia(){const el=$('confcap');if(!el)return;
+  const itens=conferirCaptura(A?.cap);el.innerHTML=htmlConferencia(itens);
+  const n=itens.filter(i=>i.estado==='repetir').length;
+  $('confcapResumo').textContent=!itens.length?'':n?`${n} ${n==1?'item pede':'itens pedem'} nova foto. Você pode repetir ou salvar registrando a limitação.`:itens.some(i=>i.estado==='atencao')?'Foto utilizável, com limitações registradas abaixo.':'Foto adequada para comparar entre sessões.'}
+// sessão anterior do mesmo código, a mais recente
+async function sessaoAnterior(code){if(!code||code==='__novo')return null;
+  const ss=(await dbAll('sessions')).filter(s=>s.code===code).sort((x,y)=>String(y.data+y.criadoEm).localeCompare(String(x.data+x.criadoEm)));return ss[0]||null}
+
 /* ---------- salvar sessão ---------- */
 async function openSave(){
   if(!A||jOcupado)return;const analiseEscolhida=A;const ps=(await dbAll('participants')).sort((a,b)=>a.code.localeCompare(b.code));
   const box=$('savebox');box.hidden=false;
-  box.innerHTML=`<label>Participante<select id="svP">${ps.map(p=>`<option value="${esc(p.code)}">${esc(p.code)}</option>`).join('')}<option value="__novo">Novo participante…</option></select></label>
+  box.innerHTML=`<div id="svCap" style="display:grid;gap:10px"></div><label>Participante<select id="svP">${ps.map(p=>`<option value="${esc(p.code)}">${esc(p.code)}</option>`).join('')}<option value="__novo">Novo participante…</option></select></label>
     <label id="svNewL" ${ps.length?'hidden':''}>Código do novo participante (ex.: P001, sem nomes)<input id="svNew" maxlength="20" autocomplete="off" placeholder="P001"></label>
     <label>Data da sessão<input type="date" id="svD" value="${today()}"></label>
     <label>Momento<input id="svR" list="svRL" placeholder="Linha de base"><datalist id="svRL"><option value="Linha de base"><option value="Reavaliação"><option value="Pós-intervenção"><option value="Seguimento"></datalist></label>
@@ -1527,7 +1609,23 @@ async function openSave(){
     else{$('svP').add(new Option('Selecione o código',''),0);$('svP').value=''}
     if(codigo&&$('svP').value===codigo)$('svP').disabled=true;
   }
-  $('svP').onchange=()=>{$('svNewL').hidden=$('svP').value!='__novo'};
+  const capItens=conferirCaptura(A.cap),capRepetir=capItens.filter(i=>i.estado==='repetir');
+  const atual=()=>({captura:A.cap,pxmm:A.pxmm,sharp:A.sharp,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos'});
+  let capSerie=0;
+  async function svCapRender(){const id=++capSerie,code=$('svP').value,ant=await sessaoAnterior(code);if(id!==capSerie||!$('svCap'))return;
+    const dif=ant?compararCondicoes(ant,atual()):[];
+    $('svCap').innerHTML=(capRepetir.length?`<div class="svCap svRep" role="group" aria-label="Problemas de captura"><h4>Esta foto tem problemas de captura</h4>
+        ${capRepetir.map(i=>`<p><b>${esc(i.grupo)}:</b> ${esc(i.tecnico)}</p>`).join('')}
+        <div class="camErr"><button id="svRepCam">Tirar outra foto</button><button id="svRepArq">Escolher outra foto</button></div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="svLimOk" style="width:20px;height:20px;flex:none"> Salvar esta foto mesmo assim e registrar a limitação no relatório</label></div>`:'')
+      +(ant?`<div class="svCap" role="group" aria-label="Comparação com a avaliação anterior"><h4>Comparado com a última avaliação de ${esc(code)} (${esc(fmtD(ant.data))})</h4>
+        ${dif.length?`<p>As condições da foto mudaram. Parte da diferença nos índices pode vir da foto, não da pele.</p>
+          <ul class="svDif">${dif.map(d=>`<li><b>${esc(d.medida)}:</b> antes ${esc(d.antes)}; agora ${esc(d.agora)}. <span class="muted">Para igualar: ${esc(d.dica)}.</span></li>`).join('')}</ul>`
+          :'<p>Condições parecidas com as da avaliação anterior.</p>'}
+        ${ant.captura?'':'<p class="muted" style="font-size:13px">A avaliação anterior é de antes desta versão: só nitidez e correção de cor puderam ser comparadas.</p>'}</div>`:'');
+    if($('svRepCam')){$('svRepCam').onclick=()=>{box.hidden=true;jCodigo=A.paciente||null;openCam()};$('svRepArq').onclick=()=>{box.hidden=true;$('file').click()}}}
+  svCapRender();
+  $('svP').onchange=()=>{$('svNewL').hidden=$('svP').value!='__novo';svCapRender()};
   $('svX').onclick=()=>{box.hidden=true};
   $('svOk').onclick=async()=>{
     if(A!==analiseEscolhida||jOcupado){box.hidden=true;return msg('A análise mudou. Confira a foto e abra o salvamento novamente.')}
@@ -1536,10 +1634,14 @@ async function openSave(){
     if(MODO==='comercial'&&code==='__novo'&&ps.some(p=>p.code===$('svNew').value.trim().toUpperCase()))return msg('Código já utilizado. Selecione o registro existente ou use outro código.');
     if(code=='__novo')code=$('svNew').value.trim().toUpperCase();
     if(!/^[A-Z0-9_-]{1,20}$/.test(code)){msg('Use um código de 1 a 20 letras, números, hífen ou sublinhado (ex.: P001). Não use nomes.');return}
+    if(capRepetir.length&&!$('svLimOk')?.checked)return msg('A foto tem problemas de captura: tire outra foto ou marque que deseja salvar registrando a limitação.');
+    const ant=await sessaoAnterior(code),dif=ant?compararCondicoes(ant,atual()):[];
     $('svOk').disabled=true;
     try{
       if(!ps.find(p=>p.code==code))await dbPut('participants',{code,criadoEm:new Date().toISOString()});
-      const s={...(MODO==='comercial'?{procedimentoLocal:$('jProc').value.trim(),retornoLocal:$('jNext').value}:{}),revisaoRugas:A.revisaoRugas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
+      const captura=A.cap?{...A.cap,conferencia:capItens.map(i=>({grupo:i.grupo,estado:i.estado})),limitacoes:capItens.filter(i=>i.clinico).map(i=>i.grupo+': '+i.clinico),
+        salvaComProblema:capRepetir.length>0,comparacao:ant?{com:ant.id,data:ant.data,diferencas:dif.map(d=>d.medida)}:null}:null;
+      const s={...(MODO==='comercial'?{procedimentoLocal:$('jProc').value.trim(),retornoLocal:$('jNext').value}:{}),captura,revisaoRugas:A.revisaoRugas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
         versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',dE:A.wb.cal&&A.wb.cal.dE!=null?+A.wb.cal.dE.toFixed(2):null,
         W:A.W,H:A.H,pxmm:+A.pxmm.toFixed(2),ita:+A.ita.toFixed(1),hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,sharp:+(A.sharp||0).toFixed(2),
         zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
@@ -1620,6 +1722,7 @@ async function compare(a,b){
   const box=$('cmpbox');
   const warn=[];if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
   if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
+  {const dc=compararCondicoes(a,b).filter(d=>d.medida!=='Correção de cor');if(dc.length)warn.push('Condições de captura diferentes: '+dc.map(d=>d.medida.toLowerCase()).join(', ')+'. Parte da variação pode vir da foto.')}
   if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
   if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
   const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm;
@@ -1884,7 +1987,7 @@ async function paginasRugas(s,M,comparacao=[]){
 }
 
 function sessaoAtual(){if(!A)return null;
-  return{revisaoRugas:A.revisaoRugas,wr:A.wr,code:null,data:today(),rotulo:'Avaliação',versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',
+  return{captura:A.cap?{...A.cap,limitacoes:conferirCaptura(A.cap).filter(i=>i.clinico).map(i=>i.grupo+': '+i.clinico)}:null,revisaoRugas:A.revisaoRugas,wr:A.wr,code:null,data:today(),rotulo:'Avaliação',versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',
     W:A.W,H:A.H,pxmm:A.pxmm,ita:A.ita,hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,
     zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
     qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[p.x,p.y]),img:A.baseC,mk:markedCanvas()}}
@@ -1965,6 +2068,9 @@ async function relAvaliacao(s,M,nome){
     ['Relevo (experimental)',`${s.counts.scars} possíveis cicatrizes`],['Tom de pele · ITA°',`${Math.round(s.ita)}° · ${itaGrupo(s.ita)}`]];
   minis.forEach(([t,v],i)=>{const bx=REL.m+i*(bw5+8);relRet(x,bx,y,bw5,58,8,REL.soft);relTexto(x,t,bx+8,y+15,{tam:7.4,cor:REL.mute,max:bw5-14});
     relParagrafo(x,v,bx+8,y+31,bw5-14,{peso:600,tam:9.6,cor:REL.ink})});
+  {const lim=s.captura?.limitacoes||[];
+   if(lim.length){let t=lim.join(' ');if(t.length>320)t=t.slice(0,317).replace(/\s+\S*$/,'')+'…';
+     relTexto(x,'Limitações registradas na captura',REL.m,y+76,{peso:600,tam:9.6,cor:'#7A4A0C'});relParagrafo(x,t,REL.m,y+89,REL.w-2*REL.m,{tam:8.6,cor:REL.ink2})}}
   // página 2
   const p2=relPagina(),z=p2.x;
   y=await relCabecalho(z,M,'Índices por zona do rosto',`${nomeCli(nome,s)} · ${s.rotulo} · ${fmtD(s.data)}`);y+=6;
@@ -2005,6 +2111,7 @@ async function relEvolucao(a,b,M,nome){
   const p2=relPagina(),z=p2.x;y=await relCabecalho(z,M,'Evolução por zona do rosto',sub);y+=4;
   const warn=[];if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
   if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
+  {const dc=compararCondicoes(a,b).filter(d=>d.medida!=='Correção de cor');if(dc.length)warn.push('Condições de captura diferentes: '+dc.map(d=>d.medida.toLowerCase()).join(', ')+'. Parte da variação pode vir da foto.')}
   if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
   if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
   if(rmsMm>2)warn.push(`Alinhamento impreciso (${rmsMm.toFixed(1).replace('.',',')} mm): posição ou expressão diferentes.`);
@@ -3035,7 +3142,7 @@ async function jRosto(svg){
 }
 function pIlustrar(){
   // Malha decorativa calculada localmente, sem usar fotografias.
-  const malha=$('pMesh');if(malha.childElementCount)return;
+  const malha=$('pMesh');if(malha.tagName==='IMG'||malha.childElementCount)return; // a ilustração é a imagem img/rosto-malha.webp
   jRosto(malha);
   let html='';
   function ponto(i,j){

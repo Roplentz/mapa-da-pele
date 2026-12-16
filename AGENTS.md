@@ -27,6 +27,7 @@ App web de análise da pele do rosto por foto, para profissionais de saúde e es
 - Modo de uso: `MODO` (`'pesquisa'` ou `'comercial'`), vindo de `?modo=` e guardado em `localStorage` (`mdp-modo`). No comercial só roda a detecção clássica; elementos só de pesquisa levam a classe `so-pesquisa`, e os só do comercial, `so-comercial`.
 - Sessões ficam no navegador (IndexedDB `mapa-da-pele`: `participants` e `sessions`).
 - Relatório em PDF montado no navegador (`relAvaliacao`, `relEvolucao`, `montarPDF`; páginas desenhadas em canvas e gravadas como JPEG). Marca do profissional em `localStorage` (`mdp-marca`).
+- Conferência da captura (PRO 1.2): limites em `CAPTURA`, versionados e gravados em `captura` na sessão. Mudar um limite exige nova versão e registro em `docs/METODOS.md`.
 - Identificação de participantes (nome, CPF, contatos) só em `mdp_participantes_identificacao`, lida apenas via `mdp_ler_identificacao` (que registra auditoria).
 - O app tem que funcionar no celular (390 px de largura) e no computador. Botões com pelo menos 44 px de altura.
 
