@@ -155,7 +155,7 @@ async def painel_pro(pg, nome, modo, saida):
     await pg.wait_for_function("document.querySelector('#pCount').textContent==='0'")
     confere(await pg.is_visible("#pro") and await pg.is_hidden("#pResume"), "painel inicial vazio")
     confere(await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "painel sem rolagem horizontal")
-    await pg.wait_for_selector("#pMesh polygon",state="attached")
+    await pg.wait_for_function("document.querySelector('img#pMesh')?.naturalWidth > 0")
     await pg.screenshot(path=os.path.join(saida, f"painel_{nome}.png"))
     if nome == "pc":
         await pg.click("#pFold")
