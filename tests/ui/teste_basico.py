@@ -125,6 +125,7 @@ async def main(a):
                 confere(await pg.evaluate("document.body.dataset.modo") == modo, f"[{nome}] modo {modo} aplicado")
                 confere("modo=" not in pg.url, f"[{nome}] parâmetro ?modo= retirado do endereço")
                 confere(await pg.is_visible(".pillmodo") == (modo == "comercial"), f"[{nome}] selo comercial só no modo comercial")
+                confere((await pg.text_content("#brandVer")).startswith(modo.capitalize()), f"[{nome}] identificação de {modo}")
                 ia = await pg.evaluate("getComputedStyle(document.getElementById('srcs')).display!='none'")
                 confere(ia == (modo == "pesquisa"), f"[{nome}] controles de IA só no modo pesquisa")
                 if nome == "pc" and modo == "comercial":
@@ -138,6 +139,11 @@ async def main(a):
                         await pg.click("#side [data-go=analise]")
                         st = await analisar(pg, a.foto)
                         confere("pronta" in st, f"análise concluída ({st})")
+                        await pg.click("#revisao summary")
+                        for tipo in ["acne", "spots", "scars", "pelos"]:
+                            await pg.select_option("#tipoPonto", tipo)
+                            confere(bool(await pg.inner_text("#numPonto")), f"revisão de {tipo}")
+                        confere("Revisar pontos" in await pg.inner_text("#cards"), "triagem comercial sem grau automático")
                         await pg.click("#bPdf"); await baixar_pdf(pg, a.saida, "avaliacao")
                         for data, rot in [("2026-01-01", "Linha de base"), ("2026-02-01", "Reavaliação")]:
                             await pg.click("#side [data-go=analise]"); await pg.click("#bSave"); await pg.wait_for_timeout(300)
