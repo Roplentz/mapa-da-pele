@@ -146,6 +146,23 @@ async def testar_rugas(pg):
     confere("1 traçado" in await pg.inner_text("#rugTotals"), "desfazer exclusão")
     await pg.click("#rugOk")
 
+async def painel_pro(pg, nome, modo, saida):
+    if modo == "pesquisa":
+        confere(await pg.is_hidden("#pHome") and await pg.is_hidden("#pro"), "pesquisa preservada")
+        return
+    await pg.wait_for_function("document.querySelector('#pCount').textContent==='0'")
+    confere(await pg.is_visible("#pro") and await pg.is_hidden("#pResume"), "painel inicial vazio")
+    confere(await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "painel sem rolagem horizontal")
+    await pg.screenshot(path=os.path.join(saida, f"painel_{nome}.png"))
+    if nome == "pc":
+        await pg.click("#pFold")
+        confere(await pg.get_attribute("#pFold","aria-expanded")=="false","menu compacto")
+        await pg.click("#pFold")
+    async with pg.expect_file_chooser():
+        await pg.click("#pNew")
+    confere(True, "seletor de foto em um toque")
+    await pg.click("#navAna")
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
@@ -159,6 +176,7 @@ async def main(a):
                 await entrar(pg, f"{url}?modo={modo}")
                 confere(await pg.evaluate("document.body.dataset.modo") == modo, f"[{nome}] modo {modo} aplicado")
                 confere("modo=" not in pg.url, f"[{nome}] parâmetro ?modo= retirado do endereço")
+                await painel_pro(pg, nome, modo, a.saida)
                 confere(await pg.is_visible(".pillmodo") == (modo == "comercial"), f"[{nome}] selo comercial só no modo comercial")
                 confere((await pg.text_content("#brandVer")).startswith(modo.capitalize()), f"[{nome}] identificação de {modo}")
                 ia = await pg.evaluate("getComputedStyle(document.getElementById('srcs')).display!='none'")
@@ -179,6 +197,13 @@ async def main(a):
                             await pg.select_option("#tipoPonto", tipo)
                             confere(bool(await pg.inner_text("#numPonto")), f"revisão de {tipo}")
                         confere("Revisar pontos" in await pg.inner_text("#cards"), "triagem comercial sem grau automático")
+                        await pg.click("#pHome")
+                        await pg.click("#pResume")
+                        await pg.click("#pShow")
+                        confere(await pg.is_visible("#pStage") and await pg.locator("#pValues p").count()==5, "apresentação da foto atual")
+                        confere("Clínica Teste" in await pg.inner_text("#pName") and await pg.locator("#pStage textarea").count()==0, "marca sem notas internas")
+                        await pg.keyboard.press("Escape")
+                        confere(await pg.is_visible("#cv") and await pg.is_hidden("#pStage"), "sair preserva a análise")
                         await testar_rugas(pg)
                         await pg.click("#bPdf"); await baixar_pdf(pg, a.saida, "avaliacao")
                         for data, rot in [("2026-01-01", "Linha de base"), ("2026-02-01", "Reavaliação")]:
@@ -196,6 +221,18 @@ async def main(a):
                         await pg.click("#cmpPdf"); await baixar_pdf(pg, a.saida, "evolucao")
                 await pg.screenshot(path=os.path.join(a.saida, f"{nome}_{modo}.png"))
                 await conferir_acompanhamento(pg, nome, modo, a.saida)
+                if modo == "comercial":
+                    await pg.click("#pHome")
+                    await pg.wait_for_selector("#pRows button")
+                    esperado = ["2","3","1"] if nome == "pc" and a.foto else ["1","1","0"]
+                    confere(await pg.locator(".pStats b").all_text_contents()==esperado, "totais locais com histórico")
+                    await pg.click("#pResume")
+                    confere(await pg.is_visible("#pdetail"),"retoma acompanhamento")
+                    await pg.locator("[data-apresentar]").first.click()
+                    await pg.wait_for_selector("#pStage")
+                    confere("TESTE21" not in await pg.inner_text("#pStage"),"sem código no modo de apresentação")
+                    await pg.click("#pExit")
+                    confere(await pg.is_visible("#pdetail"),"retorno ao histórico")
                 await ctx.close()
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)

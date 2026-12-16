@@ -70,14 +70,36 @@ header h1{font-size:26px}
 <div id="shell">
 <nav id="side" aria-label="Seções do app">
   <div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#0E5A64" stroke-width="2"/><path d="M8 12c2 2 4 2 6 0s4-2 6 0M9 17c2 1.5 3.5 1.5 5 0s3-1.5 5 0" fill="none" stroke="#0E5A64" stroke-width="1.8" stroke-linecap="round"/></svg><div><b>Mapa da Pele</b><small id="brandVer">Pesquisa</small></div></div>
+  <button class="nav so-comercial" id="pHome" data-go="inicio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg>Início</button>
   <button class="nav" id="navAna" data-go="analise"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="11" r="4"/></svg>Análise</button>
   <button class="nav" id="bGuide" data-go="captura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Captura<span class="dsk"> com guia</span></span></button>
   <button class="nav" id="bTrk" data-go="acomp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span><span class="dsk">Acompanhamento</span><span class="mob">Evolução</span></span></button>
   <button class="nav" id="navFicha" data-go="ficha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Ficha</button>
   <button class="nav" id="navAdm" data-go="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><span class="dsk">Administração</span><span class="mob">Admin</span></span></button>
-  <div class="sidefoot"><button class="nav" id="bConta" data-go="conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Conta<small id="whoName">Entrar no banco do estudo</small></span></button></div>
+  <button class="so-comercial" id="pFold" aria-label="Recolher menu" aria-expanded="true">← Recolher menu</button><div class="sidefoot"><button class="nav" id="bConta" data-go="conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Conta<small id="whoName">Entrar no banco do estudo</small></span></button></div>
 </nav>
-<div id="mainCol">
+<div id="mainCol"><section id="pro" data-grp="inicio" class="so-comercial">
+<div class="pTop"><div><div class="pK" id="pClinic"></div><h2 id="pHello"></h2></div><time id="pDate"></time></div>
+<div class="pHero">
+<svg id="pMesh" viewBox="0 0 400 300" aria-hidden="true"></svg>
+<div class="pK">Mapa da Pele &nbsp; / &nbsp; PRO</div>
+<h2>Nova avaliação</h2>
+<p>Use uma foto frontal ou siga o guia de captura para repetir o enquadramento.</p>
+<div class="pActions"><button id="pNew">＋ &nbsp; Escolher foto</button><button id="pCamera">Abrir câmera</button></div>
+</div>
+<div class="pStats">
+<div><span>Pacientes com avaliação</span><b id="pPeople">–</b></div>
+<div><span>Avaliações salvas</span><b id="pCount">–</b></div>
+<div><span>Reavaliações</span><b id="pReturn">–</b></div>
+</div>
+<div class="pBottom">
+<div class="panel"><div class="pTop"><h3>Atividade recente</h3><button id="pAll">Histórico →</button></div>
+<div id="pRows" aria-live="polite"></div></div>
+<div class="panel"><h3>Continuar atendimento</h3><p id="pHint"></p><button id="pResume" class="primary" hidden>Retomar</button><button id="pFicha">Abrir ficha</button></div>
+</div>
+<p class="muted" id="pLocal"></p>
+</section>
+
 <header>
   <div>
     <h1><span id="secTitle">Análise da foto</span><span class="pillmodo so-comercial">Versão comercial · validação</span></h1>
@@ -220,7 +242,7 @@ h2.sec{font-size:15px;margin:18px 0 8px}
 
 <section id="work" data-grp="analise" hidden>
   <div id="viewer" class="panel">
-    <div class="tools"><button id="rugOpen">Marcar rugas</button><span class="muted">Traçado e régua · revisão local</span></div>
+    <div class="tools"><button id="rugOpen">Marcar rugas</button><button id="pShow" class="so-comercial">Apresentar</button><span class="muted">Traçado e régua · revisão local</span></div>
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
       <div class="seg so-pesquisa" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
@@ -578,6 +600,88 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 </aside></div>
 <footer><span id="rugMsg" role="status"></span><button id="rugOk">Aplicar</button></footer>
 </dialog>
+<style>body[data-modo=comercial]{--bg:#f5f7f5;--ink:#122f33;--acc:#085b60;--line:#dce5e1;--accsoft:#dfeeea}
+body[data-sec=inicio] [data-grp]:not([data-grp~=inicio]),body[data-sec=inicio] #mainCol>header{display:none!important}
+body[data-modo=comercial] #side{z-index:12}
+body[data-modo=comercial] #mainCol>header .pillmodo{background:#e3efea}
+body[data-modo=comercial] #side .brand b:after{content:" PRO";font-size:10px;color:#876531;letter-spacing:.06em}
+body[data-modo=comercial] #side .nav{min-height:48px}
+body[data-modo=comercial] #side .nav[aria-current=page]{background:#e2efec;color:#07595c}
+body[data-modo=comercial] #brandVer{font-size:11px}
+body[data-modo=comercial] #mainCol button{min-height:44px!important}
+#pro{max-width:1230px;margin:auto;padding:clamp(18px,3.6vw,52px);padding-top:30px}
+.pTop,.pActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pK{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:var(--acc);overflow-wrap:anywhere}
+#pHello{font-size:clamp(24px,2.2vw,34px);letter-spacing:-.04em;margin-top:7px;overflow-wrap:anywhere}
+#pDate,#pro p,.pStats span{font-size:14px;color:var(--mute)}
+.pHero{position:relative;isolation:isolate;overflow:hidden;margin:24px 0 18px;background:radial-gradient(ellipse at 82% 40%,#247572,#0b484c 51%,#093c41);color:white;border-radius:22px;padding:clamp(26px,3.4vw,54px)}
+.pHero h2{font-size:clamp(29px,3.3vw,52px);letter-spacing:-.05em;margin:16px 0 10px}
+#pro .pHero p{color:#e2efec;max-width:min(410px,58%);font-size:16px;margin:0 0 24px}
+.pHero .pK{color:#eace9f}
+.pActions{justify-content:start}
+.pActions button{background:#fff;color:#0a4547;border:1px solid #fff;font-weight:600;min-height:48px}
+.pActions #pCamera{background:#08383daa;color:white;border-color:#ffffff77}
+.pActions button:hover{background:#f7e3c3;color:#10383b}
+.pActions button:focus-visible{outline-color:#f7e3c3}
+#pMesh{position:absolute;right:0;top:0;width:46%;height:100%;z-index:-1}
+.pStats,.pBottom{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin-bottom:18px}
+.pStats>div,#pro .panel{border:1px solid var(--line);border-radius:17px;padding:20px 24px;background:white}
+.pStats b{display:block;font-size:32px;font-weight:600;color:var(--acc);letter-spacing:-.04em;margin-top:4px}
+.pBottom{grid-template-columns:1.65fr 1fr}
+#pro h3{font-size:18px;font-weight:600;letter-spacing:-.03em}
+#pAll,#pRows button{border:0;color:var(--acc);padding:6px 0}
+#pRows button{width:100%;display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);border-radius:0;min-height:50px;overflow-wrap:anywhere}
+#pRows button:hover{background:var(--soft)}
+#pRows button span{color:var(--mute);font-size:13px}
+#pResume{margin:0 4px 6px 0}
+#pLocal{font-size:12px!important}
+#pFold{align-self:flex-start;border:0;padding:6px 12px;min-width:44px;color:var(--mute);font-size:13px}
+#pShow{background:#0a484b;color:white}
+#pStage{width:min(1120px,96vw);max-width:96vw;max-height:95dvh;padding:18px;border:0;border-radius:18px;background:#f7faf8;color:#113e43}
+#pStage::backdrop{background:#081f24fa}
+#pStage .pTop{margin-bottom:14px}
+#pStage img{max-width:96px;max-height:44px}
+#pStage strong{overflow-wrap:anywhere}
+#pGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:20px;align-items:center}
+#pPhoto{background:#0e2b2d;width:100%;max-height:70dvh;object-fit:contain;border-radius:12px}
+#pValues p{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+body[data-modo=comercial] #viewer>.tools:first-child{position:sticky;top:10px;z-index:4;background:#fffffff5;box-shadow:0 5px 20px #12363919;border:1px solid var(--line);padding:5px;border-radius:14px;width:fit-content;margin:0 auto 10px;display:flex;gap:6px}
+body[data-modo=comercial] #viewer>.tools:first-child span{display:none}
+@media(min-width:821px){
+body[data-modo=comercial] #side{width:218px}
+body.pSlim #side{width:78px}
+body.pSlim #side .nav{font-size:0;justify-content:center;gap:0}
+body.pSlim #side .nav span,body.pSlim #side .nav small,body.pSlim #side .brand div{display:none}
+body.pSlim #pFold{align-self:center}
+}
+@media(max-width:1000px){.pBottom{grid-template-columns:1fr}.pStats>div,#pro .panel{padding:16px}}
+@media(max-width:820px){
+#pFold{display:none}
+body[data-modo=comercial] #side .nav{font-size:10px;min-width:44px;min-height:56px}
+body[data-modo=comercial] #side{gap:0;overflow-x:auto}
+body[data-modo=comercial] #side .sidefoot{min-width:44px}
+#pro{padding:18px 14px}
+.pStats{gap:6px}.pStats>div{padding:11px}.pStats span{font-size:12px;line-height:1.25;display:block;min-height:46px}
+.pStats b{font-size:25px}
+#pGrid{grid-template-columns:1fr}
+#pPhoto{max-height:45dvh}
+#pStage{padding:12px}
+#pDate{font-size:12px}
+}
+@media(max-width:600px){
+.pHero{padding:22px 16px;margin:16px 0}
+#pro .pHero p{max-width:70%;font-size:14px}
+#pMesh{width:65%;right:-22%;opacity:.55}
+.pActions{gap:6px}.pActions button{padding:8px 10px;font-size:13px}
+.pHero h2{font-size:27px}
+#pro h3{font-size:16px}
+body[data-modo=comercial] #viewer>.tools:first-child button{padding:6px 10px}
+}
+</style>
+<dialog id="pStage" aria-label="Apresentação da avaliação">
+<div class="pTop"><img id="pLogo" alt="" hidden><strong id="pName"></strong><button id="pExit">Sair da apresentação</button></div>
+<div id="pGrid"><canvas id="pPhoto" aria-label="Foto da avaliação atual"></canvas><div><h2>Índices do rosto</h2><div id="pValues"></div><small>Escala relativa de 0 a 100. Compare fotos da mesma pessoa em condições semelhantes. Os índices não são um diagnóstico.</small></div></div>
+</dialog>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
@@ -585,11 +689,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=t=>$('status').textContent=t;
 // navegação por seções (menu lateral no computador, barra inferior no celular)
-const SEC={analise:'Análise da foto',captura:'Captura com guia',acomp:'Acompanhamento',ficha:'Ficha e anamnese',conta:'Conta do profissional',admin:'Administração'};
+const SEC={inicio:'Início',analise:'Análise da foto',captura:'Captura com guia',acomp:'Acompanhamento',ficha:'Ficha e anamnese',conta:'Conta do profissional',admin:'Administração'};
 function go(sec){if(!SEC[sec])sec='analise';if(document.body.dataset.auth!='ok')sec='conta';
   if(sec!='captura'&&typeof camOn!='undefined'&&camOn)closeCam();
   const mudou=document.body.dataset.sec!=sec;document.body.dataset.sec=sec;$('secTitle').textContent=SEC[sec];
   document.querySelectorAll('#side .nav').forEach(b=>b.setAttribute('aria-current',b.dataset.go==sec?'page':'false'));
+  if(sec==='inicio'){msg('');pCarregar()}
   if(mudou)window.scrollTo({top:0})}
 const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -920,8 +1025,8 @@ async function analyze(img,opts={}){
   const ITA_G=[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']];
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
-  $('rugOpen').textContent='Marcar rugas';
-  A={W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
+  pAtual=true;$('rugOpen').textContent='Marcar rugas';
+  A={proConta:EU?.id,W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
      wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
   computeStats();const zones=A.zones;
 
@@ -1299,7 +1404,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='0.9.0',ALG_VERSION='0.8.0';
+const APP_VERSION='1.0.0',ALG_VERSION='0.8.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});
@@ -1349,7 +1454,7 @@ async function openSave(){
         lesoes:[...A.acne.map(k=>['acne',k]),...A.spots.map(k=>['mancha',k]),...A.scars.map(k=>['relevo',k])].map(([t,k])=>({tipo:t,x:+k.cx.toFixed(1),y:+k.cy.toFixed(1),dmm:+(2*Math.sqrt(k.n/Math.PI)/A.pxmm).toFixed(2),zona:A.zone[clamp(Math.round(k.cy),0,A.H-1)*A.W+clamp(Math.round(k.cx),0,A.W-1)]||0})),
         wrMask:await (async()=>{const c=cnv(A.W,A.H),x=c.getContext('2d'),im=x.createImageData(A.W,A.H);for(let i=0;i<A.W*A.H;i++)if(A.wr[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=255;im.data[i*4+3]=255}x.putImageData(im,0,0);return toBlob(c,'image/png')})(),
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
-      await dbPut('sessions',s);box.hidden=true;
+      await dbPut('sessions',s);pAtual=false;box.hidden=true;
       msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);
       enviarSessaoSilenciosa(s);
       await openTrk(code);
@@ -1379,10 +1484,12 @@ function renderDetail(list){
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button class="so-comercial" data-apresentar="${esc(s.id)}">Apresentar</button> <button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
+    const apresentar=e.target.closest('button[data-apresentar]');
+    if(apresentar){const s=list.find(v=>v.id==apresentar.dataset.apresentar);if(s)await pApresentar(s);return}
     const rb=e.target.closest('button[data-rugas]');if(rb){await rOpen(list.find(s=>s.id==rb.dataset.rugas),true);return}
     const pb=e.target.closest('button[data-pdf]');if(pb){const s=list.find(x=>x.id==pb.dataset.pdf);if(s)pedirPDF({tipo:'avaliacao',s,desc:`${s.code} · ${s.rotulo} · ${fmtD(s.data)}`,titulo:'Relatório de avaliação da pele',arquivo:`relatorio-${s.code}-${s.data}.pdf`});return}
     const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
@@ -2112,10 +2219,19 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
 let MODO_ENTRADA='entrar',EMAIL_DIG='';
 const PERFIL_CACHE='mdp_perfil';
 const liberado=()=>!!(EU&&PERFIL);
-function portao(){const ok=liberado();document.body.dataset.auth=ok?'ok':'no';
+function portao(){const ok=liberado();
+  if(!ok&&MODO==='comercial'){
+    pSerie++;pAtual=false;pUltima=null;$('pRows').replaceChildren();
+    if($('pStage').open)pFechar();
+    if(A&&A.proConta!==EU?.id){
+      A=null;lastImg=null;$('work').hidden=true;$('zonesec').hidden=true;$('empty').hidden=false;
+      $('bCopy').hidden=true;$('bPdf').hidden=true;if(rDlg.open)rDlg.close();
+    }
+  }
+  document.body.dataset.auth=ok?'ok':'no';
   if(!ok&&(document.body.dataset.sec!='conta'||$('conta').hidden)){go('conta');if(SB)openConta(true)}return ok}
 const marca=()=>`<div class="gbrand">${document.querySelector('.brand svg').outerHTML}<div><b>Mapa da Pele</b><small>${nomeModo} · v${esc(APP_VERSION)}</small></div></div>`;
-function entrouNoApp(){msg('');go('analise');status(`Olá, ${(PERFIL.nome||'').split(' ')[0]}. Envie uma foto frontal do rosto para começar.`)}
+function entrouNoApp(){msg('');go(MODO==='comercial'?'inicio':'analise');status(`Olá, ${(PERFIL.nome||'').split(' ')[0]}. Envie uma foto frontal do rosto para começar.`)}
 function formPerfil(P){return `<div class="fgrid">
       <label>Nome completo<input id="pfN" value="${esc(P.nome||'')}" autocomplete="name"></label>
       <label>Conselho<select id="pfC">${['CREFITO','CRM','COREN','CRBM','CRF','CRN','CRO','outro'].map(c=>opt(c,c,P.conselho||'CREFITO')).join('')}</select></label>
@@ -2634,6 +2750,111 @@ async function admExportar(tipo,b){const D=ADM.d,dia=new Date().toISOString().sl
     baixar(`mapa-da-pele_${{part:'participantes',prof:'profissionais',anam:'anamneses',ses:'sessoes'}[tipo]}_${dia}.csv`,csvBR(rows));status(`${rows.length} linha${rows.length==1?'':'s'} exportada${rows.length==1?'':'s'}.`)}
   catch(e){msg(erroNuvem(e))}finally{b.disabled=false}}
 $('navAdm').onclick=()=>openAdmin();
+
+// Painel local. Não cruza registros do estudo com o histórico deste navegador.
+let pSerie=0,pUltima=null,pAtual=false;
+function pIlustrar(){
+  // Malha decorativa calculada localmente, sem usar fotografias.
+  const malha=$('pMesh');if(malha.childElementCount)return;
+  let html='';
+  function ponto(i,j){
+    const a=i*Math.PI/36,b=j*Math.PI/31,v=Math.sin(a),u=Math.cos(a)*Math.sin(b);
+    const ga=(x,y,s,t)=>Math.exp(-((u-x)**2/s+(v-y)**2/t));
+    const z=Math.cos(a)*Math.cos(b)+.49*ga(0,.13,.017,.06)-.24*ga(.34,-.13,.044,.009)-.24*ga(-.34,-.13,.044,.009)+.17*ga(0,.46,.066,.004)+.12*ga(0,.56,.065,.003)+.1*ga(0,.76,.1,.013);
+    return [242+93*u*(1-.32*Math.max(v,0))-77*z,145+141*v-10*u+8*z];
+  }
+  for(let k=0;k<2;k++)for(let i=-16;i<=16;i++){
+    let d='';
+    for(let j=-16;j<=16;j++){
+      const [x,y]=k?ponto(i,j):ponto(j,i);
+      d+=(j===-16?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);
+      if(k&&i%4===0&&j%4===0)html+='<circle fill="#f9dcad" r="1.5" cx="'+x+'" cy="'+y+'"/>';
+    }
+    html+='<path d="'+d+'" fill="none" stroke="#a6e7d8" stroke-width=".8" opacity=".52"/>';
+  }
+  malha.innerHTML=html;
+}
+async function pCarregar(){
+  const id=++pSerie;
+  pIlustrar();
+  $('pHello').textContent='Olá, '+(PERFIL?.nome?.trim().split(/\s+/)[0]||'profissional');
+  $('pClinic').textContent=lerMarca().clinica||'Painel de atendimento';
+  $('pDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('pRows').textContent='Carregando histórico…';$('pHint').textContent='Consultando sessões…';
+  $('pResume').hidden=true;pUltima=null;
+  for(const k of ['pCount','pPeople','pReturn'])$(k).textContent='–';
+  $('pLocal').textContent='Somente neste navegador. Reavaliações são sessões adicionais de um mesmo código.';
+  try{
+    const lista=(await dbAll('sessions')).map(s=>({code:s.code,data:s.data,criadoEm:s.criadoEm,id:s.id}));
+    if(id!==pSerie||!liberado())return;
+    if(!DB.ok)$('pLocal').textContent='Armazenamento indisponível. As sessões desta aba são temporárias. Faça um backup antes de sair.';
+    lista.sort((a,b)=>String(b.criadoEm||b.data).localeCompare(String(a.criadoEm||a.data)));
+    const pessoas=new Set(lista.map(s=>s.code));
+    $('pCount').textContent=lista.length;$('pPeople').textContent=pessoas.size;$('pReturn').textContent=lista.length-pessoas.size;
+    $('pRows').replaceChildren();
+    if(!lista.length)$('pRows').textContent='A primeira avaliação salva aparecerá aqui.';
+    for(const s of lista.slice(0,5)){
+      const b=document.createElement('button'),nome=document.createElement('b'),dia=document.createElement('span');
+      nome.textContent=s.code;dia.textContent=fmtD(s.data)+'  →';b.append(nome,dia);
+      b.onclick=()=>pHistorico(s);$('pRows').append(b);
+    }
+    pUltima=lista[0];
+    $('pHint').textContent=pAtual?'Há uma análise aberta nesta aba.':pUltima?'Último registro local · '+pUltima.code+' · '+fmtD(pUltima.data):'Abra a ficha para consultar ou cadastrar um paciente.';
+    $('pResume').hidden=!pAtual&&!pUltima;
+    $('pResume').textContent=pAtual?'Retomar análise':'Última sessão';
+  }catch(e){
+    if(id!==pSerie)return;
+    pUltima=null;
+    $('pRows').textContent='Não foi possível consultar o histórico.';
+    $('pHint').textContent='Tente novamente ou confira o armazenamento deste navegador.';
+    $('pResume').hidden=false;$('pResume').textContent='Tentar novamente';
+  }
+}
+async function pHistorico(s){
+  if(!s||!liberado())return;
+  TRK.sel=[];await openTrk(s.code,true);
+  const botao=Array.from($('pdetail').querySelectorAll('[data-rugas]')).find(b=>b.dataset.rugas===s.id);
+  if(botao){botao.closest('tr').style.background='var(--accsoft)';botao.closest('tr').scrollIntoView({block:'center'})}
+}
+function pFechar(){
+  $('pStage').close();$('pPhoto').width=1;$('pValues').replaceChildren();
+  $('pLogo').removeAttribute('src');$('pName').textContent='';
+}
+async function pApresentar(s){
+  if(!s||MODO!=='comercial'||!liberado()||(s===A&&s.proConta!==EU.id))return;
+  const conta=EU.id;
+  let foto;
+  try{foto=s===A?s.base:await comoImagem(s.img)}
+  catch(e){msg('Não foi possível abrir a foto desta sessão.');return}
+  if(!liberado()||EU.id!==conta||$('pStage').open||!foto){foto?.close?.();return}
+  const marca=lerMarca(),c=$('pPhoto');c.width=foto.width;c.height=foto.height;
+  c.getContext('2d').drawImage(foto,0,0);foto.close?.();
+  $('pName').textContent=marca.clinica||'Mapa da Pele PRO';
+  $('pLogo').hidden=!/^data:image\/(png|jpeg|webp);base64,/i.test(marca.logo||'');
+  if(!$('pLogo').hidden)$('pLogo').src=marca.logo;
+  $('pValues').innerHTML=MET.map(m=>'<p><span>'+esc(m.n)+'</span><b>'+esc(s.G[m.k]??'–')+'</b></p>').join('');
+  $('pStage').showModal();$('pStage').scrollTop=0;
+}
+if(MODO==='comercial'){
+  $('pHome').onclick=()=>go('inicio');
+  $('pNew').onclick=()=>$('file').click();
+  $('pCamera').onclick=()=>openCam();
+  $('pAll').onclick=()=>openTrk();
+  $('pFicha').onclick=()=>openFicha(null);
+  $('pResume').onclick=()=>pAtual?go('analise'):pUltima?pHistorico(pUltima):pCarregar();
+  $('pShow').onclick=()=>pApresentar(A);
+  $('pExit').onclick=pFechar;
+  $('pStage').oncancel=e=>{e.preventDefault();pFechar()};
+  $('pFold').onclick=()=>{
+    const slim=document.body.classList.toggle('pSlim');
+    $('pFold').setAttribute('aria-expanded',String(!slim));
+    $('pFold').textContent=slim?'→':'← Recolher menu';
+    $('pFold').setAttribute('aria-label',slim?'Expandir menu':'Recolher menu');
+  };
+  for(const el of document.querySelectorAll('#side .nav')){
+    const nome=SEC[el.dataset.go];el.setAttribute('aria-label',nome);el.title=nome;
+  }
+}
 
 $('bConta').onclick=()=>openConta();$('navAna').onclick=()=>go('analise');$('navFicha').onclick=()=>openFicha(FICHA.code||TRK.code||null);
 $('brandVer').textContent=nomeModo+' · v'+APP_VERSION;go('analise');$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
