@@ -272,7 +272,7 @@ body.jDark[data-modo=comercial] .svCap.svRep{background:#3a2422;border-color:#6b
 
 <section id="work" data-grp="analise" hidden>
   <div id="viewer" class="panel">
-    <label class="expCampo">Expressão<select id="expAtual"></select><small id="expAtualDica"></small></label><div class="tools"><button id="rugOpen">Marcar rugas</button><button id="pShow" class="so-comercial">Apresentar</button><span class="muted">Traçado e régua · revisão local</span></div>
+    <label class="expCampo">Expressão<select id="expAtual"></select><small id="expAtualDica"></small></label><div class="tools"><button id="hOpen">Barba e bigode</button><button id="rugOpen">Marcar rugas</button><button id="pShow" class="so-comercial">Apresentar</button><span class="muted">Traçado e régua · revisão local</span></div>
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
       <div class="seg so-pesquisa" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
@@ -602,6 +602,34 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 #rugDlg .rBar{padding:6px;gap:4px}
 @media(max-width:760px){#rugGrid{display:block}#rugCanvas{height:44dvh}#rugDlg .rBar button{padding:4px 7px}#rugDlg header{position:static}#rugDlg footer{padding:6px}}
 </style>
+<style>
+#hDlg{box-sizing:border-box;width:min(940px,98vw);height:min(860px,96dvh);max-height:96dvh;max-width:98vw;border:1px solid var(--line);border-radius:18px;background:var(--panel,#fff);color:var(--ink);padding:16px}
+#hDlg::backdrop{background:#031f27ab}
+#hDlg[open]{display:flex;flex-direction:column;gap:12px}
+#hDlg header,#hDlg footer,#hTools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#hDlg header,#hDlg footer{margin:0;padding:0;justify-content:space-between}
+#hDlg button{font-size:14px;padding:8px 11px;min-height:42px}
+#hTools button[aria-pressed=true]{background:#07595c;color:white}
+#hDlg small{font-size:13px;line-height:1.4}
+#hStage{background:#11272d;border-radius:12px;overflow:auto;flex:1;min-height:135px;overscroll-behavior:contain}
+#hCanvas{display:block;max-width:none;touch-action:none;cursor:crosshair;margin:auto}
+#hStage.mover #hCanvas{touch-action:pan-x pan-y;cursor:move}
+#hWidth{width:82px;vertical-align:middle}
+#hTools label{font-size:13px;display:inline-block}
+#hDlg [hidden]{display:none!important}
+@media(max-width:600px){#hDlg{padding:10px}#hDlg[open]{gap:7px}#hDlg button{padding:6px 8px;font-size:13px}#hTools{gap:4px}}
+</style>
+<dialog id="hDlg" aria-labelledby="hTitle">
+<header><strong id="hTitle">Barba e bigode</strong><button id="hCancel">Cancelar</button></header>
+<small id="hHelp">Em azul, a área excluída. Edite bochechas, bigode, queixo e mandíbula. O laço fecha ao soltar. A borracha recupera pele.</small>
+<div id="hTools">
+<button data-h="pincel">Pincel</button><button data-h="borracha">Borracha</button><button data-h="laco">Laço</button><button data-h="mover">Mover</button>
+<label>Tamanho <input type="range" id="hWidth" min="6" max="96" value="36"></label>
+<button id="hZoom">1×</button><button id="hUndo">Desfazer</button><button id="hReset">Restaurar automática</button>
+</div>
+<div id="hStage"><canvas id="hCanvas" aria-label="Máscara de exclusão de barba e bigode"></canvas></div>
+<footer><small id="hStats" role="status"></small><button class="primary" id="hApply">Recalcular análise</button></footer>
+</dialog>
 <dialog id="rugDlg" aria-labelledby="rugTitle">
 <header><strong id="rugTitle">Revisão de rugas</strong><button id="rugCancel">Cancelar</button></header>
 <div class="rBar" role="group" aria-label="Ferramentas de revisão">
@@ -610,7 +638,7 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 <button data-rtool="mover">Mover</button><button id="rugUndo">Desfazer</button>
 </div>
 <div class="rBar">
-<select id="rugLayer" aria-label="Camada"><option value="mix">Combinada</option><option value="auto">Automática</option><option value="manual">Manual</option><option value="foto">Só foto</option></select>
+<select id="rugLayer" aria-label="Camada"><option id="hSaved" value="pelos">Pelos excluídos</option><option value="mix">Combinada</option><option value="auto">Automática</option><option value="manual">Manual</option><option value="foto">Só foto</option></select>
 <button id="rugMinus" aria-label="Reduzir">−</button><button id="rugFit">1×</button><button id="rugPlus" aria-label="Ampliar">+</button>
 <select id="rugBrush" hidden aria-label="Diâmetro da borracha"><option value="8">Fina</option><option value="18" selected>Média</option><option value="34">Larga</option></select>
 </div>
@@ -970,11 +998,124 @@ function detectFace(c){
   return hit;
 }
 // Região inferior: textura de fios em relação ao entorno, inclusive pelos grisalhos.
+// A máscara binária é independente da foto e das linhas da revisão profissional.
+const hDlg=$('hDlg'),hCanvas=$('hCanvas');
+let he=null;
+function hLayer(mask,w,h){
+  const c=cnv(w,h),x=c.getContext('2d',{willReadFrequently:true}),d=x.createImageData(w,h);
+  for(let i=0;i<mask.length;i++)if(mask[i]){const j=4*i;d.data[j]=31;d.data[j+1]=157;d.data[j+2]=d.data[j+3]=255}
+  x.putImageData(d,0,0);return c;
+}
+function hDraw(){
+  const {a,layer}=he,x=hCanvas.getContext('2d');
+  x.drawImage(a.baseC,0,0);x.globalAlpha=.62;x.drawImage(layer,0,0);x.globalAlpha=1;
+}
+function hFit(){
+  if(!he)return;
+  const {a,zoom}=he,stage=$('hStage'),k=Math.min(stage.clientWidth/a.W,stage.clientHeight/a.H)*zoom;
+  hCanvas.style.width=a.W*k+'px';hCanvas.style.height=a.H*k+'px';$('hZoom').textContent=zoom+'×';
+}
+function hUpdate(){
+  const {a,layer}=he,d=layer.getContext('2d').getImageData(0,0,a.W,a.H).data;
+  let n=0;
+  for(let i=0;i<a.N;i++)if(a.areaPelos[i]&&d[4*i+3]>=128)n++;
+  $('hStats').textContent=(100*n/a.totalPele).toFixed(1).replace('.',',')+'% da área inicial excluída';
+  $('hUndo').disabled=!he.hist.length;
+  hDraw();
+}
+function hTool(tool){
+  he.tool=tool;
+  for(const b of hDlg.querySelectorAll('[data-h]'))b.setAttribute('aria-pressed',String(tool===b.dataset.h));
+  $('hStage').classList.toggle('mover',tool==='mover');
+}
+function hPush(){
+  he.hist.push(he.layer.getContext('2d').getImageData(0,0,he.a.W,he.a.H));
+  if(he.hist.length>12)he.hist.shift();
+}
+function hUndo(){
+  if(!he.hist.length)return;
+  he.layer.getContext('2d').putImageData(he.hist.pop(),0,0);hUpdate();
+}
+$('hOpen').onclick=()=>{
+  if(!A||jOcupado)return;
+  he={a:A,zoom:1,hist:[],layer:hLayer(A.pelos,A.W,A.H),clip:hLayer(A.areaPelos,A.W,A.H)};
+  hCanvas.width=A.W;hCanvas.height=A.H;
+  hTool('pincel');hDlg.showModal();hFit();hUpdate();
+};
+for(const b of hDlg.querySelectorAll('[data-h]'))b.onclick=()=>{if(!he.stroke)hTool(b.dataset.h)};
+$('hZoom').onclick=()=>{if(he.stroke)return;he.zoom=he.zoom===3?1:he.zoom+1;hFit()};
+window.addEventListener('resize',hFit);
+$('hUndo').onclick=()=>{if(!he.stroke)hUndo()};
+$('hReset').onclick=()=>{if(he.stroke)return;hPush();he.layer=hLayer(he.a.pelosAuto,he.a.W,he.a.H);hUpdate()};
+function hPoint(e){
+  const r=hCanvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*hCanvas.width/r.width,(e.clientY-r.top)*hCanvas.height/r.height];
+}
+function hPaint(e,fim=false){
+  const s=he.stroke,p=hPoint(e),x=he.layer.getContext('2d');
+  x.save();x.lineCap=x.lineJoin='round';x.fillStyle=x.strokeStyle='#1f9dff';
+  if(he.tool==='laco'){
+    s.path.lineTo(...p);
+    if(!fim){hDraw();const v=hCanvas.getContext('2d');v.strokeStyle='#ffdb7a';v.lineWidth=3;v.stroke(s.path);x.restore();return}
+    s.path.closePath();x.fill(s.path);
+  }else{
+    if(he.tool==='borracha')x.globalCompositeOperation='destination-out';
+    x.lineWidth=+$('hWidth').value;x.beginPath();x.moveTo(...s.last);x.lineTo(...p);x.stroke();
+    x.beginPath();x.arc(...p,x.lineWidth/2,0,2*Math.PI);x.fill();s.last=p;
+  }
+  x.globalCompositeOperation='destination-in';x.drawImage(he.clip,0,0);x.restore();hDraw();
+}
+hCanvas.onpointerdown=e=>{
+  if(he?.tool==='mover'&&e.pointerType==='mouse'&&!he.busy){
+    hCanvas.setPointerCapture(e.pointerId);
+    he.pan={x:e.clientX,y:e.clientY,left:$('hStage').scrollLeft,top:$('hStage').scrollTop};return;
+  }
+  if(!he||he.busy||he.stroke||he.tool==='mover'||e.button!==0)return;
+  hCanvas.setPointerCapture(e.pointerId);hPush();
+  const last=hPoint(e),path=new Path2D();path.moveTo(...last);
+  he.stroke={id:e.pointerId,last,path};hPaint(e);
+};
+hCanvas.onpointermove=e=>{
+  if(he?.pan){$('hStage').scrollTo(he.pan.left+he.pan.x-e.clientX,he.pan.top+he.pan.y-e.clientY);return}
+  if(he?.stroke?.id===e.pointerId)hPaint(e)};
+hCanvas.onpointerup=e=>{if(he?.stroke?.id===e.pointerId){hPaint(e,true);he.stroke=null;hUpdate()}};
+hCanvas.onlostpointercapture=e=>{if(he)he.pan=null;if(he?.stroke?.id===e.pointerId){he.stroke=null;hUndo()}};
+$('hCancel').onclick=()=>{if(!he.busy)hDlg.close()};
+hDlg.oncancel=e=>{if(he?.busy)e.preventDefault()};
+hDlg.onclose=()=>{he=null;hCanvas.width=hCanvas.height=1};
+$('hApply').onclick=async()=>{
+  if(!he||he.busy||he.stroke||jOcupado||A!==he.a)return;
+  const {a,layer}=he,d=layer.getContext('2d').getImageData(0,0,a.W,a.H).data;
+  const pelos=new Uint8Array(a.N);
+  for(let i=0;i<a.N;i++)pelos[i]=a.areaPelos[i]&&d[4*i+3]>=128?1:0;
+  he.busy=true;jOcupado=true;$('hStats').textContent='Recalculando…';
+  for(const b of hDlg.querySelectorAll('button,input'))b.disabled=true;
+  try{
+    await analyze(lastImg,{...a.opts,expressao:expId(a),paciente:a.paciente,det:a.det,pelos});
+    if(A===a)throw Error('Falha na análise');
+    A.revisaoRugas=a.revisaoRugas;
+    if(A.revisaoRugas)$('rugOpen').textContent='Revisar rugas · '+rResumo(A)[0]+' traçado(s)';
+    $('savebox').hidden=true;
+    if(a.src==='ai')await useSource('ai');
+    status('Máscara aplicada · '+A.resumoPelos+' · Salve no acompanhamento para guardar.');
+    hDlg.close();
+  }catch(err){
+    A=a;render();showResults();$('bCopy').hidden=$('bPdf').hidden=false;
+    $('hStats').textContent='Falha ao recalcular. A análise anterior foi mantida.';console.error(err);
+  }finally{
+    jOcupado=false;if(he)he.busy=false;
+    for(const b of hDlg.querySelectorAll('button,input'))b.disabled=false;
+  }
+};
+
 function mascaraPelos(L,skin,zone,W,H){
   const local=nblur(L,skin,W,H,3),fios=new Float32Array(L.length);
   for(let i=0;i<L.length;i++)if(skin[i]&&zone[i]>=8&&Math.abs(L[i]-local[i])>9)fios[i]=1;
   const dens=gauss(fios,W,H,5),mask=new Uint8Array(L.length);
   for(let i=0;i<L.length;i++)if(skin[i]&&zone[i]>=8&&dens[i]>(zone[i]>=12 ? .14 : .27))mask[i]=1;
+  // Expansão local sem cascata. Uma borda precisa de textura e de vizinhança densa.
+  const viz=gauss(Float32Array.from(mask),W,H,4);
+  for(let i=0;i<L.length;i++)if(skin[i]&&zone[i]>=8&&viz[i]>=.35&&dens[i]>.75*(zone[i]>=12 ? .14 : .27))mask[i]=1;
   return mask;
 }
 function luzLocal(L,skin,W,H){
@@ -990,7 +1131,7 @@ async function analyze(img,opts={}){
   const sCan=document.createElement('canvas');sCan.width=sw;sCan.height=sh;sCan.getContext('2d').drawImage(img,0,0,sw,sh);
   const sRaw=cnv(sw,sh);sRaw.getContext('2d').drawImage(sCan,0,0);
   if(opts.ccm)applyCCM(sCan,opts.ccm.M);
-  const det=detectFace(sCan);
+  const det=opts.det||detectFace(sCan);
   if(!det){status('Nenhum rosto encontrado.');msg('Não encontrei um rosto nesta foto. Use uma foto frontal, bem iluminada, com o rosto inteiro visível.');return}
   const r=det.r,lmS=det.lm;
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of lmS){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
@@ -1049,9 +1190,13 @@ async function analyze(img,opts={}){
 
   status('Convertendo cores (CIELAB)…');await tick();
   const {L,A:Aa,B:Bb}=toLabLin(lr,lg,lb,N);
-  const pelos=mascaraPelos(L,skin,zone,W,H);
+  const pelosAuto=mascaraPelos(L,skin,zone,W,H);
+  const areaPelos=skin.map((v,i)=>v&&zone[i]>=8?1:0);
+  const pelos=opts.pelos||pelosAuto;
+  const editada=pelos.some((v,i)=>v!==pelosAuto[i]);
   let excluidos=0,totalPele=0;
   for(let i=0;i<N;i++)if(skin[i]){totalPele++;if(pelos[i]){skin[i]=0;excluidos++}}
+  const resumoPelos=(editada?'Revisada':'Automática')+' · '+(100*excluidos/Math.max(1,totalPele)).toFixed(1).replace('.',',')+'% da área inicial excluída';
   const luz=luzLocal(L,skin,W,H);
   const [Lm0]=pct(luz,skin,[.5]);
   const sk=new Uint8Array(N);for(let i=0;i<N;i++)sk[i]=skin[i]&&luz[i]>Math.max(12,Lm0-28)?1:0; // remove cabelo, barba e sombras
@@ -1120,7 +1265,7 @@ async function analyze(img,opts={}){
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
   pAtual=true;$('rugOpen').textContent='Marcar rugas';
-  A={expressao:expId(opts),dia:opts.dia,paciente:opts.paciente||null,proConta:EU?.id,W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
+  A={expressao:expId(opts),dia:opts.dia,paciente:opts.paciente||null,proConta:EU?.id,W,H,N,pelos,pelosAuto,det,areaPelos,totalPele,resumoPelos,editada,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
      wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
   jFluxo('revisao');computeStats();const zones=A.zones;
 
@@ -1135,7 +1280,7 @@ async function analyze(img,opts={}){
   const overP=over/nn*100;q.push(overP>2?{c:'#e8a23a',t:`${overP.toFixed(1).replace('.',',')}% da pele com luz estourada: reduza a luz ou o reflexo.`}:{t:'Exposição adequada, sem áreas estouradas relevantes.'});
   if(Lmed<38)q.push({c:'#e8a23a',t:'Foto escura: aumente a luz para medir melhor manchas e vermelhidão.'});
   const cd=zones[8]&&zones[9]?zones[8].L-zones[9].L:0;
-  q.push(Math.abs(cd)>7?{c:'#e8a23a',t:`Luz desigual entre os lados do rosto (diferença de ${Math.round(Math.abs(cd))} em L*): compare lados com cautela.`}:{t:'Iluminação equilibrada entre os lados.'});
+  if(zones[8]&&zones[9])q.push(Math.abs(cd)>7?{c:'#e8a23a',t:`Luz desigual entre os lados do rosto (diferença de ${Math.round(Math.abs(cd))} em L*): compare lados com cautela.`}:{t:'Iluminação equilibrada entre os lados.'});
 
   if(wb.cal)q.push({c:wb.cal.dE>6?'#e8a23a':undefined,t:`Correção de cor: por ${wb.cal.kind}${wb.cal.dE!=null?` (erro médio ΔE ${wb.cal.dE.toFixed(1).replace('.',',')})`:''}.`});
   else q.push({c:wb.w<.3?'#e8a23a':undefined,t:`Correção de cor: ${wb.w>=.3?`pelo branco dos olhos (confiança ${Math.round(wb.w*100)}%)`:'por estimativa geral da cena (olhos pouco visíveis); para comparar fotos, mantenha a mesma luz'}.`});
@@ -1146,11 +1291,11 @@ async function analyze(img,opts={}){
   {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;if(bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5)q.push({c:'#e8a23a',t:'Olhos fechados ou semicerrados: a correção de cor pelos olhos fica menos confiável.'})}
   if(wb.limited)q.push({c:'#e8a23a',t:'Correção de branco limitada. Repita com luz neutra e cartela.'});
   if(!pose||!zones[8]||!zones[9])q.push({c:'#e8a23a',t:'Posição ou equilíbrio de luz sem avaliação completa.'});
-  q.push({t:'Máscara de possíveis pelos: '+(100*excluidos/Math.max(1,totalPele)).toFixed(1)+'% da área inicial excluída. Confira a prévia.'});
+  q.push({t:'Pelos faciais · '+resumoPelos+'. A pele coberta não foi avaliada.'});
   A.q=q;A.pose=pose;
   {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;
    A.cap={versao:CAPTURA.versao,rostoPx:Math.round(faceSrcPx),fracao:+(faceSrcPx/img.naturalWidth).toFixed(3),pose:pose&&{giro:+pose.yaw.toFixed(1),inclinacao:+pose.pitch.toFixed(1),rotacao:+pose.roll.toFixed(1)},
-     luz:+Lmed.toFixed(1),estouro:+overP.toFixed(2),lado:+cd.toFixed(1),foco:+(A.sharp||0).toFixed(2),escala:+pxmm.toFixed(2),olhosFechados:bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5}}
+     luz:+Lmed.toFixed(1),estouro:+overP.toFixed(2),lado:zones[8]&&zones[9]?+cd.toFixed(1):null,foco:+(A.sharp||0).toFixed(2),escala:+pxmm.toFixed(2),olhosFechados:bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5}}
   buildViews();buildOverlay();
   $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;$('bPdf').hidden=false;
   const cv=$('cv');cv.width=W;cv.height=H;render();showResults();
@@ -1341,6 +1486,7 @@ function showResults(){
     `<div class="mini"><small>Relevo (experimental)</small><b>${counts.scars}</b><span>possíveis cicatrizes</span></div>`+
     `<div class="mini"><small>Olheiras</small><b>${olhV.length?Math.round(olhV.reduce((a,b)=>a+b,0)/olhV.length):'–'}</b><span>infraorbital vs. bochecha</span></div></div>`+
     `<p class="pignote">Vermelhidão, manchas e ITA° são estimados pela cor da foto (separação de melanina e hemoglobina). São <b>índices relativos</b>: servem para acompanhar a mesma pessoa, com a mesma forma de captura e a cartela de cores; não medem a quantidade de pigmento nem comparam pessoas. Validação contra instrumentos de referência em andamento.${A.wb&&A.wb.cal?'':' <b>Esta foto foi corrigida sem cartela: use os valores de cor com cautela.</b>'}</p>`;
+  $('hOpen').textContent=A.editada?'Barba e bigode ✓':'Barba e bigode';
   revisaoFoto(A);
   const all=[];zones.forEach(z=>{if(!z)return;MET.forEach(m=>{if(m.k!='tex')all.push({z:z.i,m,v:z[m.k]})})});
   all.sort((a,b)=>b.v-a.v);
@@ -1349,7 +1495,7 @@ function showResults(){
   $('mesh').textContent=(A.src=='ai'?'Detecção por IA: pele por SegFormer (CelebAMask-HQ), rugas por U-Net (FFHQ-Wrinkle) e acne por U-Net (ACNE04/Acne04-v2), modelos do Skinlens e de yakhyo/face-parsing, uso não comercial. ':'Detecção clássica por filtros de imagem. ')+`478 pontos 3D detectados. ${A.pose?`Simetria de posição: giro ${Math.round(A.pose.yaw)}°, rotação ${Math.round(A.pose.roll)}°. `:''}Zonas com pele suficiente para medir: ${zones.filter(Boolean).length} de 15.`;
   const cell=(v,c)=>v==null?'<td class="n">–</td>':`<td class="n" style="background:color-mix(in srgb,${c} ${Math.round(v*.55)}%,transparent)">${v}</td>`;
   $('ztab').innerHTML=`<thead><tr><th>Zona</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>Manchas</th><th>Relevo</th></tr></thead><tbody>`+
-    zones.filter(Boolean).map(z=>`<tr><td>${esc(ZN[z.i])}</td>${MET.map(m=>cell(z[m.k],m.c)).join('')}<td class="n">${z.acne}</td><td class="n">${z.spots}</td><td class="n">${z.scars}</td></tr>`).join('')+'</tbody>';
+    zones.slice(1).map((z,i)=>!z?`<tr><td>${esc(ZN[i+1])}</td><td colspan="8">Pele insuficiente para análise</td></tr>`:`<tr><td>${esc(ZN[z.i])}</td>${MET.map(m=>cell(z[m.k],m.c)).join('')}<td class="n">${z.acne}</td><td class="n">${z.spots}</td><td class="n">${z.scars}</td></tr>`).join('')+'</tbody>';
 }
 $('bCopy').onclick=async()=>{
   if(!A)return;const {G,counts,zones,q}=A;
@@ -1418,6 +1564,7 @@ async function runAnalyze(img,opts){
   if(jOcupado)return;
   jOcupado=true;
   const anterior=A;
+  if(img===lastImg&&A?.editada&& !confirm('Alterar a calibração refaz o enquadramento e descarta a correção manual dos pelos. Continuar?')){jOcupado=false;return}
   if(img===lastImg)Object.assign(opts,{paciente:A?.paciente||null,expressao:expId(A),dia:A?.dia});
   try{await analyze(img,opts);if(A===anterior)return;lastImg=img;jCodigo=A.paciente;
     expConfig('expAtual',expId(A),k=>{A.expressao=k;$('savebox').hidden=true})}
@@ -1564,7 +1711,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.3.0',ALG_VERSION='0.8.0';
+const APP_VERSION='1.3.1',ALG_VERSION='0.8.1';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
@@ -1622,6 +1769,7 @@ function conferirCaptura(c){
   {let e='ok',t='Luz suficiente e equilibrada.',cl=null;const ps=[],cs=[];
     if(c.luz<L.luzMin){e='repetir';ps.push('Foto escura: aumente a luz ou aproxime-se de uma janela.');cs.push('Manchas e vermelhidão podem ser subestimadas.')}
     if(c.estouro>L.estouroMax){e='repetir';ps.push(`${String(c.estouro.toFixed(1)).replace('.',',')}% da pele com brilho estourado: diminua a luz direta ou o flash.`);cs.push('Áreas estouradas perdem textura e cor.')}
+    if(c.lado==null){if(e==='ok')e='atencao';ps.push('Luz lateral sem medida nas duas bochechas.');cs.push('Comparação lateral indisponível.')}
     if(Math.abs(c.lado)>L.ladoMax){if(e==='ok')e='atencao';ps.push('Luz mais forte de um lado: fique de frente para a fonte de luz.');cs.push('Compare os lados do rosto com cautela.')}
     if(ps.length){t=ps.join(' ');cl=cs.join(' ')}
     it.push({grupo:'Luz',estado:e,tecnico:t,clinico:cl})}
@@ -1641,7 +1789,7 @@ function compararCondicoes(a,b){
   const C=CAPTURA.comparar,ca=a.captura,cb=b.captura,d=[],f=v=>String((+v).toFixed(1)).replace('.',',');
   if(ca?.pose&&cb?.pose){const k=['giro','inclinacao','rotacao'].map(n=>Math.abs(cb.pose[n]-ca.pose[n]));if(Math.max(...k)>C.pose)d.push({medida:'Posição da cabeça',antes:poseTxt(ca.pose),agora:poseTxt(cb.pose),dica:'repita a mesma posição: rosto de frente, queixo reto'})}
   if(ca&&cb&&Math.abs(cb.luz-ca.luz)>C.luz)d.push({medida:'Luz da pele (L*)',antes:f(ca.luz),agora:f(cb.luz),dica:'use a mesma luz e o mesmo lugar da avaliação anterior'});
-  if(ca&&cb&&Math.abs(cb.lado-ca.lado)>C.lado)d.push({medida:'Diferença de luz entre os lados',antes:f(ca.lado),agora:f(cb.lado),dica:'fique de frente para a luz, como antes'});
+  if(ca&&cb&&ca.lado!=null&&cb.lado!=null&&Math.abs(cb.lado-ca.lado)>C.lado)d.push({medida:'Diferença de luz entre os lados',antes:f(ca.lado),agora:f(cb.lado),dica:'fique de frente para a luz, como antes'});
   if(ca?.fracao&&cb?.fracao&&Math.abs(cb.fracao/ca.fracao-1)>C.fracaoRel)d.push({medida:'Distância da câmera',antes:Math.round(ca.fracao*100)+'% do quadro',agora:Math.round(cb.fracao*100)+'% do quadro',dica:'repita a mesma distância e o mesmo zoom'});
   if(a.sharp&&b.sharp&&Math.max(a.sharp/b.sharp,b.sharp/a.sharp)>C.focoRazao)d.push({medida:'Nitidez',antes:f(a.sharp),agora:f(b.sharp),dica:'rugas finas e poros mudam com o foco, não só com a pele'});
   if(a.calibracao&&b.calibracao&&a.calibracao!==b.calibracao)d.push({medida:'Correção de cor',antes:a.calibracao,agora:b.calibracao,dica:'use o mesmo método de correção de cor'});
@@ -1723,6 +1871,7 @@ async function openSave(){
         zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
         qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[Math.round(p.x*10)/10,Math.round(p.y*10)/10]),
         lesoes:[...A.acne.map(k=>['acne',k]),...A.spots.map(k=>['mancha',k]),...A.scars.map(k=>['relevo',k])].map(([t,k])=>({tipo:t,x:+k.cx.toFixed(1),y:+k.cy.toFixed(1),dmm:+(2*Math.sqrt(k.n/Math.PI)/A.pxmm).toFixed(2),zona:A.zone[clamp(Math.round(k.cy),0,A.H-1)*A.W+clamp(Math.round(k.cx),0,A.W-1)]||0})),
+        pelosResumo:A.resumoPelos,pelosMask:await toBlob(hLayer(A.pelos,A.W,A.H),'image/png'),
         wrMask:await (async()=>{const c=cnv(A.W,A.H),x=c.getContext('2d'),im=x.createImageData(A.W,A.H);for(let i=0;i<A.W*A.H;i++)if(A.wr[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=255;im.data[i*4+3]=255}x.putImageData(im,0,0);return toBlob(c,'image/png')})(),
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
       await dbPut('sessions',s);TRK.dia=s.data;TRK.sel=[];A.paciente=code;pAtual=false;box.hidden=true;
@@ -1808,6 +1957,7 @@ async function compare(a,b){
   const warn=[];if(!expId(a))warn.push('Expressões sem registro. Confirme se as duas poses são equivalentes.');if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
   if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
   {const dc=compararCondicoes(a,b).filter(d=>d.medida!=='Correção de cor');if(dc.length)warn.push('Condições de captura diferentes: '+dc.map(d=>d.medida.toLowerCase()).join(', ')+'. Parte da variação pode vir da foto.')}
+  if((a.pelosResumo||b.pelosResumo)&&a.pelosResumo!==b.pelosResumo)warn.push('A exclusão de pelos difere ou não foi registrada. Confira a pele visível antes de interpretar as variações.');
   if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
   if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
   const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm;
@@ -1917,7 +2067,9 @@ function rDraw(){
   R.k=k;R.dx=clamp(R.dx,-Math.max(0,k*W-w)/2,Math.max(0,k*W-w)/2);R.dy=clamp(R.dy,-Math.max(0,k*H-h)/2,Math.max(0,k*H-h)/2);
   R.ox=(w-k*W)/2+R.dx;R.oy=(h-k*H)/2+R.dy;
   x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.translate(R.ox,R.oy);x.scale(k,k);
-  x.drawImage(R.img,0,0,W,H);rPintar(x,R,$('rugLayer').value,R.sel);
+  x.drawImage(R.img,0,0,W,H);
+  if($('rugLayer').value==='pelos'&&R.pelos){x.save();x.globalAlpha=.62;x.drawImage(R.pelos,0,0,W,H);x.restore()}
+  else rPintar(x,R,$('rugLayer').value,R.sel);
   if(R.temp)rStroke(x,R.temp,R.tool==='apagar'?'#ff5757aa':'#ffdc58',R.temp.diam||3);
   $('rugFit').textContent=R.zoom+'×';
 }
@@ -1952,14 +2104,16 @@ function rTool(t){
 async function rOpen(s,salva=false){
   if(!s)return;
   const img=salva?await comoImagem(s.img):s.baseC,mask=salva?(s.wrMask?await maskFromBlob(s.wrMask,s.W,s.H):null):s.wr;
-  R={s,salva,img,auto:rAuto(s,mask),buf:cnv(s.W,s.H),linhas:structuredClone(s.revisaoRugas||[]),sel:-1,hist:[],zoom:1,dx:0,dy:0};
+  const pelos=salva?(s.pelosMask instanceof Blob?await createImageBitmap(s.pelosMask).catch(()=>null):null):hLayer(s.pelos,s.W,s.H);
+  $('hSaved').hidden=$('hSaved').disabled=!pelos;
+  R={s,salva,img,pelos,auto:rAuto(s,mask),buf:cnv(s.W,s.H),linhas:structuredClone(s.revisaoRugas||[]),sel:-1,hist:[],zoom:1,dx:0,dy:0};
   $('rugZone').replaceChildren(...['Não definida',...ZN.slice(1)].map(n=>new Option(n,n)));
   $('rugLayer').value='mix';$('rugOk').textContent=salva?'Salvar revisão':'Aplicar';
   $('rugTitle').textContent='Revisão profissional · '+expNome(s);
   rDlg.showModal();rDlg.scrollTop=0;rTool('linha');rUI();
 }
 $('rugOpen').onclick=()=>rOpen(A);
-rDlg.onclose=()=>{if(rDlg.open)return;if(R?.salva)R.img.close?.();R=null};
+rDlg.onclose=()=>{if(rDlg.open)return;if(R?.salva)R.img.close?.();R?.pelos?.close?.();R=null};
 $('rugCancel').onclick=()=>rDlg.close();
 for(const b of rDlg.querySelectorAll('[data-rtool]'))b.onclick=()=>rTool(b.dataset.rtool);
 $('rugLayer').onchange=rDraw;
@@ -1989,7 +2143,7 @@ rCV.onpointerdown=e=>{
   R.ptr=e.pointerId;rCV.setPointerCapture(e.pointerId);
   R.start=[e.clientX-R.dx,e.clientY-R.dy];
   if(R.tool==='mover')return;
-  if(R.tool==='apagar'||['foto','auto'].includes($('rugLayer').value))$('rugLayer').value='mix';
+  if(R.tool==='apagar'||['foto','auto','pelos'].includes($('rugLayer').value))$('rugLayer').value='mix';
   R.temp={origem:'profissional',lado:'',tipo:R.tool,p:[p],diam:R.tool==='apagar'?+$('rugBrush').value:0,zona:'Não definida',grau:'',tipoClinico:'Não avaliada',largura:'',nota:''};rDraw();
 };
 rCV.onpointermove=e=>{
@@ -2200,6 +2354,7 @@ async function relEvolucao(a,b,M,nome){
   const warn=[];if(!expId(a))warn.push('Expressões sem registro. Confirme se as duas poses são equivalentes.');if(a.deteccao!=b.deteccao)warn.push('As sessões usam detecções diferentes (clássica × IA).');
   if(a.calibracao!=b.calibracao)warn.push('A cor foi corrigida de formas diferentes nas duas sessões.');
   {const dc=compararCondicoes(a,b).filter(d=>d.medida!=='Correção de cor');if(dc.length)warn.push('Condições de captura diferentes: '+dc.map(d=>d.medida.toLowerCase()).join(', ')+'. Parte da variação pode vir da foto.')}
+  if((a.pelosResumo||b.pelosResumo)&&a.pelosResumo!==b.pelosResumo)warn.push('A exclusão de pelos difere ou não foi registrada. Confira a pele visível antes de interpretar as variações.');
   if(a.versao!=b.versao)warn.push(`Versões diferentes do algoritmo (${a.versao} × ${b.versao}).`);
   if([a,b].some(s=>s.qual.some(q=>q.aviso)))warn.push('Há avisos de qualidade em pelo menos uma das fotos.');
   if(rmsMm>2)warn.push(`Alinhamento impreciso (${rmsMm.toFixed(1).replace('.',',')} mm): posição ou expressão diferentes.`);
@@ -2301,7 +2456,7 @@ $('bBackup').onclick=async()=>{
   const ps=await dbAll('participants'),ss=await dbAll('sessions');if(!ss.length&&!ps.length){msg('Nada para salvar ainda.');return}
   status('Preparando o backup…');
   const out={app:'mapa-da-pele',formato:2,profissional:EU.id,versao:ALG_VERSION,exportadoEm:new Date().toISOString(),participants:ps,sessions:[]};
-  for(const s of ss)out.sessions.push({...s,img:await b64(s.img),mk:await b64(s.mk),wrMask:s.wrMask?await b64(s.wrMask):null});
+  for(const s of ss)out.sessions.push({...s,img:await b64(s.img),mk:await b64(s.mk),pelosMask:s.pelosMask?await b64(s.pelosMask):null,wrMask:s.wrMask?await b64(s.wrMask):null});
   await saveFile(`mapa-da-pele-backup-${today()}.json`,JSON.stringify(out),'application/json');status('Backup pronto.')};
 $('restore').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';msg('');
@@ -2312,7 +2467,7 @@ $('restore').onchange=async e=>{
     if(existentes.some(p=>(j.participants||[]).some(q=>q.code===p.code))||(await dbAll('sessions')).some(s=>(j.sessions||[]).some(q=>q.id===s.id||q.code===s.code)))throw Error('Há códigos ou sessões já existentes. Restauração cancelada para evitar sobreposição.');
     const unb=(s,t='image/jpeg')=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:t})};
     for(const p of j.participants||[])if(/^[A-Z0-9_-]{1,20}$/.test(p.code))await dbPut('participants',{code:p.code,criadoEm:p.criadoEm});
-    let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
+    let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),pelosMask:s.pelosMask?unb(s.pelosMask,'image/png'):null,wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
     status(`Backup restaurado: ${n} sessões.`);openTrk()}
   catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
 /* ---------- avaliações salvas antes da 1.1 ----------

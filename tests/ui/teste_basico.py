@@ -113,6 +113,54 @@ async def conferir_acompanhamento(pg, nome, modo, saida):
     await pg.wait_for_selector("#annsec:not([hidden])", state="attached")
     confere(await pg.is_visible("#annsec") == pesquisa, f"[{nome}/{modo}] seção de anotação")
 
+async def testar_pelos(pg, saida):
+    async def pintar(tool, pontos):
+        await pg.click(f'[data-h="{tool}"]')
+        b = await pg.locator("#hCanvas").bounding_box()
+        for i,(x,y) in enumerate(pontos):
+            await pg.mouse.move(b['x']+x*b['width'], b['y']+y*b['height'],steps=5 if i else 1)
+            if not i: await pg.mouse.down()
+        await pg.mouse.up()
+
+    await pg.click("#hOpen")
+    await pg.wait_for_selector("#hCanvas")
+    inicial = await pg.inner_text("#hStats")
+    antes = await pg.text_content("#ztab")
+    for nome,w,h in [("cel",390,844),("pc",1366,1000)]:
+        await pg.set_viewport_size({"width":w,"height":h})
+        await pg.wait_for_timeout(250)
+        confere(await pg.locator("#hDlg").evaluate("d=>d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1"), nome+" • editor de pelos cabe na tela")
+        await pg.locator("#hDlg").screenshot(path=os.path.join(saida,"pelos_"+nome+".png"),mask=[pg.locator("#hCanvas")],mask_color="#193f44")
+    await pg.click("#hZoom")
+    confere(await pg.inner_text("#hZoom")=="2×","zoom da revisão de pelos")
+    await pg.click("#hZoom")
+    await pg.click("#hZoom")
+    linha=[(.21,.67),(.36,.72),(.50,.83),(.68,.72),(.79,.67)]
+    await pintar("pincel",linha)
+    pintada=await pg.inner_text("#hStats")
+    confere(pintada!=inicial,"pincel muda a área excluída")
+    await pintar("borracha",linha)
+    confere(await pg.inner_text("#hStats")!=pintada,"borracha recupera área")
+    await pg.click("#hUndo")
+    confere(await pg.inner_text("#hStats")==pintada,"desfazer recupera a máscara")
+    await pg.click("#hReset")
+    confere(await pg.inner_text("#hStats")==inicial,"restaura automática")
+    await pintar("pincel",linha)
+    await pg.click("#hCancel")
+    await pg.click("#hOpen")
+    confere(await pg.inner_text("#hStats")==inicial,"cancelamento descarta edição")
+    await pintar("laco",[(.15,.58),(.85,.58),(.78,.88),(.5,.94),(.22,.88)])
+    nova=await pg.inner_text("#hStats")
+    confere(nova!=inicial,"laço exclui parte inferior")
+    await pg.click("#hApply")
+    await pg.wait_for_selector("#hDlg",state="hidden",timeout=45000)
+    confere(antes != await pg.text_content("#ztab"),"recálculo atualiza a tabela por zona")
+    confere(nova in await pg.inner_text("#status"),"recálculo confirma área aplicada")
+    confere("1 traçado" in await pg.inner_text("#rugOpen"),"recálculo preserva a revisão de rugas")
+    await pg.click("#hOpen")
+    confere(await pg.inner_text("#hStats")==nova,"máscara reaplicada ao abrir")
+    await pg.click("#hCancel")
+
 async def testar_rugas(pg):
     await pg.click("#rugOpen")
     await pg.wait_for_selector("#rugCanvas")
@@ -320,7 +368,7 @@ async def testar_captura(nav, url, foto, saida):
         if nome in ("adequada", "desfocada"):
             if tem_rep: await pg.check("#svLimOk")
             await pg.fill("#svR", "Linha de base" if nome == "adequada" else "Reavaliação")
-            await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+            await pg.click("#svOk"); await pg.wait_for_selector("#expSeq", timeout=30000)
         else:
             await pg.click("#svX")
     sess = await pg.evaluate("""async()=>{const n=(await indexedDB.databases()).map(d=>d.name).find(x=>x.startsWith('mapa-da-pele-pro-'));
@@ -508,6 +556,7 @@ async def main(a):
                         await pg.keyboard.press("Escape")
                         confere(await pg.is_visible("#cv") and await pg.is_hidden("#pStage"), "sair preserva a análise")
                         await testar_rugas(pg)
+                        await testar_pelos(pg, a.saida)
                         await pg.click("#bPdf"); await baixar_pdf(pg, a.saida, "avaliacao")
                         for data, rot in [("2026-01-01", "Linha de base"), ("2026-02-01", "Reavaliação")]:
                             await pg.click("#side [data-go=analise]"); await pg.click("#bSave"); await pg.wait_for_timeout(300)
@@ -519,12 +568,14 @@ async def main(a):
                                 await pg.fill('#jProc','Teste local')
                             await pg.fill("#svD", data); await pg.fill("#svR", rot)
                             if await pg.is_visible("#svLimOk"): await pg.check("#svLimOk")  # foto de teste com problemas de captura
-                            await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+                            await pg.click("#svOk"); await pg.wait_for_selector("#expSeq", timeout=30000)
                         await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
                         confere(await pg.is_visible("#cmpcv"), "comparação aparece com duas sessões")
                         await pg.locator("#cmpbox").screenshot(path=os.path.join(a.saida, "comparacao.png"))
                         await pg.locator("[data-rugas]").first.click()
                         confere("1 traçado" in await pg.inner_text("#rugTotals"), "reabertura da sessão com traçado")
+                        await pg.select_option("#rugLayer","pelos")
+                        confere(await pg.input_value("#rugLayer")=="pelos" and not await pg.is_disabled("#hSaved"), "camada de pelos reaberta na sessão")
                         await pg.click("#rugCancel")
                         confere("Traçados manuais" in await pg.inner_text("#cmpbox"), "comparação manual")
                         await pg.click("#cmpPdf"); await baixar_pdf(pg, a.saida, "evolucao")
