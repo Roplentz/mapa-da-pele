@@ -220,6 +220,7 @@ h2.sec{font-size:15px;margin:18px 0 8px}
 
 <section id="work" data-grp="analise" hidden>
   <div id="viewer" class="panel">
+    <div class="tools"><button id="rugOpen">Marcar rugas</button><span class="muted">Traçado e régua · revisão local</span></div>
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
       <div class="seg so-pesquisa" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
@@ -238,6 +239,21 @@ h2.sec{font-size:15px;margin:18px 0 8px}
   <div class="panel" id="res">
     <h2 style="font-size:15px">Índices do rosto <span class="muted" style="font-weight:400">· 0 a 100</span></h2>
     <p class="muted" style="margin:4px 0 8px;font-size:13px">Relativos a esta foto: compare fotos da mesma pessoa tiradas nas mesmas condições.</p>
+    <section id="revisao" hidden style="padding:14px;background:#eff7f6;border-radius:14px;margin:12px 0">
+      <strong id="confianca"></strong>
+      <p id="avisoFoto" style="font-size:14px;margin:6px 0 12px"></p>
+      <details><summary style="cursor:pointer;min-height:44px">Revisar pontos e áreas excluídas</summary>
+        <select id="tipoPonto" aria-label="Tipo de ponto" style="width:100%;min-height:44px">
+          <option value="acne">Vermelhidão localizada</option><option value="spots">Manchas</option>
+          <option value="scars">Relevo</option><option value="pelos">Possíveis pelos excluídos</option>
+        </select>
+        <canvas id="recorte" style="width:100%;display:block;margin:10px 0;border-radius:10px"></canvas>
+        <div style="display:flex;gap:6px;align-items:center;justify-content:space-between">
+          <button id="antPonto" aria-label="Ponto anterior">←</button><span id="numPonto" aria-live="polite"></span>
+          <button id="proxPonto" aria-label="Próximo ponto">→</button>
+        </div>
+      </details>
+    </section>
     <div class="cards" id="cards"></div>
     <h2 class="sec">Sinais mais evidentes</h2>
     <ol class="top" id="top"></ol>
@@ -300,8 +316,8 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
       <h2 style="font-size:18px">Participantes e sessões</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="bCsv">Exportar índices (CSV)</button>
-        <button id="bLes">Exportar lesões (CSV)</button>
-        <button id="bVal">Validação</button>
+        <button id="bLes" class="so-pesquisa">Exportar lesões (CSV)</button>
+        <button id="bVal" class="so-pesquisa">Validação</button>
         <button id="bBackup">Backup completo</button>
         <label class="btn" for="restore">Restaurar backup</label><input type="file" id="restore" accept=".json,application/json" hidden>
         <button id="bNovoP">Novo participante</button>
@@ -325,7 +341,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 #annsec label.f{display:grid;gap:4px;font-size:14px}
 #annsec input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 </style>
-<section id="annsec" data-grp="acomp" hidden>
+<section id="annsec" class="so-pesquisa" data-grp="acomp" hidden>
   <div class="panel">
     <h2 style="font-size:24px;margin-bottom:6px">Marcação por especialista</h2>
     <p class="muted" style="margin:0 0 12px;font-size:15px" id="annTitle"></p>
@@ -508,6 +524,60 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
   <p class="muted" style="font-size:14px" id="pdfMarca"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="pdfOk">Gerar PDF</button><button id="pdfX">Cancelar</button></div>
 </div></div>
+<style>
+#rugDlg{width:min(1140px,98vw);max-width:98vw;max-height:96dvh;padding:0;border:0;border-radius:18px;color:#163739;background:#f5f9f9}
+#rugDlg::backdrop{background:#09252ccd}
+#rugDlg header,#rugDlg footer,.rBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px}
+#rugDlg header,#rugDlg footer{background:white;justify-content:space-between;position:sticky;z-index:1}
+#rugDlg header{top:0}#rugDlg footer{bottom:0}
+#rugDlg button{touch-action:manipulation}
+#rugDlg button,#rugDlg select,#rugDlg input{font:inherit;font-size:14px;min-height:44px;min-width:44px;padding:6px 10px;border:1px solid #b6ccce;border-radius:10px;background:white;color:#143e44}
+#rugDlg button[aria-pressed=true],#rugDlg #rugOk,#rugOpen{background:#0e5a64;color:white}
+#rugDlg button:disabled{opacity:.45}
+#rugGrid{display:grid;grid-template-columns:minmax(0,1fr) 322px}
+#rugStage{background:#122e34;display:grid;place-items:center}
+#rugCanvas{display:block;width:100%;height:min(62dvh,650px);touch-action:none;cursor:crosshair}
+#rugInfo{padding:12px;min-width:0;font-size:14px}
+#rugInfo label{display:grid;gap:4px;margin-top:8px}
+#rugInfo select,#rugInfo input,#rugInfo textarea{width:100%;min-width:0}
+#rugInfo textarea{font:inherit;padding:8px;border:1px solid #b6ccce;border-radius:8px}
+#rugInfo p,#rugDlg footer span{font-size:13px;line-height:1.45;margin:6px 0}
+#rugMsg{flex:1;min-width:150px}
+#rugDlg .rBar{padding:6px;gap:4px}
+@media(max-width:760px){#rugGrid{display:block}#rugCanvas{height:44dvh}#rugDlg .rBar button{padding:4px 7px}#rugDlg header{position:static}#rugDlg footer{padding:6px}}
+</style>
+<dialog id="rugDlg" aria-labelledby="rugTitle">
+<header><strong id="rugTitle">Revisão de rugas</strong><button id="rugCancel">Cancelar</button></header>
+<div class="rBar" role="group" aria-label="Ferramentas de revisão">
+<button data-rtool="linha">Traçar</button><button data-rtool="regua">Régua</button>
+<button data-rtool="editar">Selecionar</button><button data-rtool="apagar">Borracha</button>
+<button data-rtool="mover">Mover</button><button id="rugUndo">Desfazer</button>
+</div>
+<div class="rBar">
+<select id="rugLayer" aria-label="Camada"><option value="mix">Combinada</option><option value="auto">Automática</option><option value="manual">Manual</option><option value="foto">Só foto</option></select>
+<button id="rugMinus" aria-label="Reduzir">−</button><button id="rugFit">1×</button><button id="rugPlus" aria-label="Ampliar">+</button>
+<select id="rugBrush" hidden aria-label="Diâmetro da borracha"><option value="8">Fina</option><option value="18" selected>Média</option><option value="34">Larga</option></select>
+</div>
+<div id="rugGrid">
+<div id="rugStage"><canvas id="rugCanvas" aria-label="Foto para traçado de rugas"></canvas></div>
+<aside id="rugInfo">
+<strong id="rugTotals"></strong><p id="rugArea"></p><p>Azul indica detecção automática. Verde indica traçado manual. Amarelo indica régua ou seleção.</p>
+<label>Marcação<select id="rugList"></select></label>
+<div id="rugDetail" hidden>
+<p id="rugMeasure"></p>
+<div id="rugFields">
+<label>Região<select id="rugZone"></select></label>
+<label>Expressão<select id="rugType"><option>Não avaliada</option><option>Estática</option><option>Dinâmica</option><option>Mista</option></select></label>
+<label>Intensidade visual<select id="rugGrade"><option value="">Não graduada</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>Largura aparente estimada (mm)<input id="rugWidth" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Use a régua transversal"></label>
+</div>
+<label>Observações<textarea rows="2" id="rugNote" maxlength="300"></textarea></label>
+<button id="rugDelete">Excluir marcação</button>
+</div>
+<button id="rugRestore">Restaurar detecção automática</button><p>Escala aproximada pela íris. A régua mede em linha reta. A expressão exige avaliação profissional. A foto não mede profundidade.</p>
+</aside></div>
+<footer><span id="rugMsg" role="status"></span><button id="rugOk">Aplicar</button></footer>
+</dialog>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
@@ -528,6 +598,7 @@ const MODO=(()=>{let m=null;try{const u=new URL(location.href),q=u.searchParams.
   if(q=='comercial'||q=='pesquisa'){localStorage.setItem('mdp-modo',q);u.searchParams.delete('modo');try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}}
   m=localStorage.getItem('mdp-modo')}catch(e){}return m=='comercial'?'comercial':'pesquisa'})();
 document.body.dataset.modo=MODO;
+const nomeModo=MODO==='comercial'?'Comercial':'Pesquisa';
 function definirModo(m){try{localStorage.setItem('mdp-modo',m)}catch(e){}location.reload()}
 
 /* ---------- modelo ---------- */
@@ -609,7 +680,8 @@ function whiteBalance(lr,lg,lb,W,H,eyes,skin){
   const sog=s6.map(v=>Math.pow(v/n,1/6));
   const nrm=c=>{const y=Yl(c);return c.map(v=>v/y)};
   const ill=sc?nrm(sc).map((v,k)=>w*v+(1-w)*nrm(sog)[k]):nrm(sog);
-  const yI=Yl(ill);return{k:ill.map(v=>yI/v),w,ill}}
+  const yI=Yl(ill),gains=ill.map(v=>yI/v);
+  return{k:gains.map(v=>clamp(v,.75,1.35)),limited:gains.some(v=>v<.75||v>1.35),w,ill}}
 /* Base de cromóforos por ICA na densidade óptica (Tsumura et al., 1999) */
 const REF={mel:[-.77199,.15574,.61626],hb:[.05264,.67932,-.73196]}; // vetores de referência publicados pelo Skinlens (FFHQ, CC BY-NC-SA)
 function inv3(m){const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2];const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,D=-(b*i-c*h),E=a*i-c*g,F=-(a*h-b*g),G=b*f-c*e,Hh=-(a*f-c*d),I=a*e-b*d;const det=a*A+b*B+c*C;return[[A/det,D/det,G/det],[B/det,E/det,Hh/det],[C/det,F/det,I/det]]}
@@ -698,6 +770,18 @@ function detectFace(c){
   if(S<Math.min(c.width,c.height)*.85){const ref=tryOn(cx-S/2,cy-S/2,S,S);if(ref)return ref}
   return hit;
 }
+// Região inferior: textura de fios em relação ao entorno, inclusive pelos grisalhos.
+function mascaraPelos(L,skin,zone,W,H){
+  const local=nblur(L,skin,W,H,3),fios=new Float32Array(L.length);
+  for(let i=0;i<L.length;i++)if(skin[i]&&zone[i]>=8&&Math.abs(L[i]-local[i])>9)fios[i]=1;
+  const dens=gauss(fios,W,H,5),mask=new Uint8Array(L.length);
+  for(let i=0;i<L.length;i++)if(skin[i]&&zone[i]>=8&&dens[i]>(zone[i]>=12 ? .14 : .27))mask[i]=1;
+  return mask;
+}
+function luzLocal(L,skin,W,H){
+  const fundo=nblur(L,skin,W,H,W/10),[centro]=pct(fundo,skin,[.5]);
+  return L.map((v,i)=>clamp(v+clamp(centro-fundo[i],-6,6),0,100));
+}
 async function analyze(img,opts={}){
   msg('');$('bCopy').hidden=true;$('bPdf').hidden=true;
   await loadModel();
@@ -726,7 +810,7 @@ async function analyze(img,opts={}){
   const nosL=lerpP(P(98),P(2),.4),nosR=lerpP(P(327),P(2),.4);
   const skin=polyMask(W,H,[{pts:OVAL.map(P)},
     {pts:EYE_R.map(P),stroke:26*sF,cut:true},{pts:EYE_L.map(P),stroke:26*sF,cut:true},
-    {pts:BROW_R.map(P),stroke:14*sF,cut:true},{pts:BROW_L.map(P),stroke:14*sF,cut:true},
+    {pts:BROW_R.map(P),stroke:20*sF,cut:true},{pts:BROW_L.map(P),stroke:20*sF,cut:true},
     {pts:LIPS.map(P),stroke:10*sF,cut:true},
     {circle:nosL,r:15*sF,cut:true},{circle:nosR,r:15*sF,cut:true}]);
   // sistema de coordenadas do rosto
@@ -766,8 +850,12 @@ async function analyze(img,opts={}){
 
   status('Convertendo cores (CIELAB)…');await tick();
   const {L,A:Aa,B:Bb}=toLabLin(lr,lg,lb,N);
-  const [Lm0]=pct(L,skin,[.5]);
-  const sk=new Uint8Array(N);for(let i=0;i<N;i++)sk[i]=skin[i]&&L[i]>Math.max(12,Lm0-28)?1:0; // remove cabelo, barba e sombras
+  const pelos=mascaraPelos(L,skin,zone,W,H);
+  let excluidos=0,totalPele=0;
+  for(let i=0;i<N;i++)if(skin[i]){totalPele++;if(pelos[i]){skin[i]=0;excluidos++}}
+  const luz=luzLocal(L,skin,W,H);
+  const [Lm0]=pct(luz,skin,[.5]);
+  const sk=new Uint8Array(N);for(let i=0;i<N;i++)sk[i]=skin[i]&&luz[i]>Math.max(12,Lm0-28)?1:0; // remove cabelo, barba e sombras
   const skF=new Float32Array(N);for(let i=0;i<N;i++)skF[i]=sk[i];const skG=gauss(skF,W,H,4*sF);const skE=new Uint8Array(N);for(let i=0;i<N;i++)skE[i]=sk[i]&&skG[i]>.97?1:0;
 
   status('Separando reflexo, melanina e hemoglobina…');await tick();
@@ -832,7 +920,8 @@ async function analyze(img,opts={}){
   const ITA_G=[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']];
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
-  A={W,H,N,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
+  $('rugOpen').textContent='Marcar rugas';
+  A={W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
      wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
   computeStats();const zones=A.zones;
 
@@ -856,6 +945,9 @@ async function analyze(img,opts={}){
   {let s2=0,n2=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!skE[i])continue;const l=4*L[i]-L[i-1]-L[i+1]-L[i-W]-L[i+W];s2+=l*l;n2++}
    const sharp=n2?s2/n2:0;A.sharp=sharp;q.push(sharp<SHARP_MIN?{c:'#e8a23a',t:`Foco: imagem pouco nítida (índice ${sharp.toFixed(1).replace('.',',')}); rugas finas e poros ficam subestimados.`}:{t:`Foco adequado (índice ${sharp.toFixed(1).replace('.',',')}).`})}
   {const bs=r.faceBlendshapes?.[0]?.categories||[],bl=n=>bs.find(c=>c.categoryName==n)?.score||0;if(bl('eyeBlinkLeft')>.5||bl('eyeBlinkRight')>.5)q.push({c:'#e8a23a',t:'Olhos fechados ou semicerrados: a correção de cor pelos olhos fica menos confiável.'})}
+  if(wb.limited)q.push({c:'#e8a23a',t:'Correção de branco limitada. Repita com luz neutra e cartela.'});
+  if(!pose||!zones[8]||!zones[9])q.push({c:'#e8a23a',t:'Posição ou equilíbrio de luz sem avaliação completa.'});
+  q.push({t:'Máscara de possíveis pelos: '+(100*excluidos/Math.max(1,totalPele)).toFixed(1)+'% da área inicial excluída. Confira a prévia.'});
   A.q=q;A.pose=pose;
   buildViews();buildOverlay();
   $('empty').hidden=true;$('work').hidden=false;$('zonesec').hidden=false;$('bCopy').hidden=false;$('bPdf').hidden=false;
@@ -934,7 +1026,7 @@ async function runAI(){
   const T2=toTensor(c2,w2,h2,true);const o2=await sWr.run({image:T2.t});const pr=o2.logit.data,lt=Math.log(.65/.35);
   const wrAI=new Uint8Array(N),wrSkin=new Uint8Array(N),zoneW=new Uint8Array(N);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sx=Math.min(w2-1,Math.floor(x*w2/W)),sy=Math.min(h2-1,Math.floor(y*h2/H));const i=y*W+x;
-    if(!segSkin[i])continue;wrSkin[i]=1;zoneW[i]=A.zone[i]||A.zoneOf(x,y);wrAI[i]=pr[sy*T2.W2+sx]>lt?1:0}
+    if(!segSkin[i]||A.pelos[i]||!A.geometria[i])continue;wrSkin[i]=1;zoneW[i]=A.zone[i]||A.zoneOf(x,y);wrAI[i]=pr[sy*T2.W2+sx]>lt?1:0}
   // 3) acne: U-Net (ACNE04 + Acne04-v2), escala de treino 5,1 px/mm, limiar 0,75
   const sAc=await session('ac');status('Procurando lesões de acne com IA…');await tick();
   let f=5.1*crop.k/pxmm;const w3=Math.round(crop.cw*f),h3=Math.round(crop.ch*f);
@@ -1005,16 +1097,49 @@ function render(){
 
 /* ---------- resultados ---------- */
 const MET=[{k:'wr',n:'Linhas e rugas',c:'#2bd3ff'},{k:'red',n:'Vermelhidão (hemoglobina)',c:'#ff3b4e'},{k:'pg',n:'Manchas (melanina)',c:'#e8a23a'},{k:'tex',n:'Textura / poros',c:'#8fa3ad'},{k:'sh',n:'Brilho / oleosidade',c:'#d6c43a'}];
+function revisaoFoto(a){
+  $('revisao').hidden=false;
+  const avisos=a.q.filter(v=>v.c);
+  $('confianca').textContent='Qualidade da captura · '+(avisos.length?'Revisar':'Sem alertas técnicos');
+  $('avisoFoto').textContent=(avisos.length?avisos[0].t+' ':'')+'Confiança clínica ainda não validada. Os pontos precisam de revisão profissional.';
+  let pos=0;
+  function desenhar(delta){
+    const tipo=$('tipoPonto').value,mask=tipo==='pelos',lista=mask?[]:a[tipo],n=lista.length;
+    pos=n?(pos+delta+n)%n:0;
+    const cv=$('recorte'),ctx=cv.getContext('2d'),p=lista[pos];
+    cv.width=a.W;cv.height=mask||!p?a.H:320;
+    ctx.fillStyle="#07383c";ctx.fillRect(0,0,640,320);
+    const escala=Math.min(320/a.W,320/a.H);ctx.drawImage(a.base,0,0,a.W*escala,a.H*escala);
+    const sx=escala,sy=escala;
+    if(mask||!p)ctx.drawImage(a.base,0,0);
+    if(mask){
+      ctx.fillStyle='rgba(0,215,210,.6)';
+      for(let i=0;i<a.pelos.length;i++)if(a.pelos[i])ctx.fillRect(i%a.W,Math.floor(i/a.W),1,1);
+    }else if(p){
+      const lado=Math.min(150,a.H),x=clamp(p.cx-lado/2,0,a.W-lado),y=clamp(p.cy-lado/2,0,a.H-lado);
+      ctx.drawImage(a.base,x,y,lado,lado,320,0,320,320);
+      for(const [cx,cy,r] of [[p.cx*sx,p.cy*sy,10],[320+(p.cx-x)*320/lado,(p.cy-y)*320/lado,Math.max(16,Math.sqrt(p.n/Math.PI)*320/lado+6)]]){
+        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.strokeStyle='#07383c';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+      }
+    }
+    $('antPonto').disabled=$('proxPonto').disabled=n<2;
+    $('numPonto').textContent=mask?'Em turquesa, áreas excluídas':p?(pos+1)+' de '+n+' · '+(ZN[a.zone[Math.round(p.cy)*a.W+Math.round(p.cx)]]||'Sem zona'):'Nenhum ponto';
+  }
+  $('tipoPonto').onchange=()=>{pos=0;desenhar(0)};
+  $('antPonto').onclick=()=>desenhar(-1);$('proxPonto').onclick=()=>desenhar(1);desenhar(0);
+}
 function showResults(){
   const {G,counts,zones,q,olh}=A;
   const extra={wr:'',red:`${counts.acne} pontos inflamatórios prováveis`,pg:`${counts.spots} manchas localizadas`,tex:'',sh:''};
   const olhV=olh.filter(v=>v!=null);
   $('cards').innerHTML=`<div class="ilist">`+MET.map(m=>`<div class="irow"><span class="dot" style="background:${m.c}"></span><span class="lab">${m.n}</span><b>${G[m.k]}</b><div class="meter"><i style="width:${G[m.k]}%;background:${m.c}"></i></div>${extra[m.k]?`<small>${esc(extra[m.k])}</small>`:''}</div>`).join('')+`</div>`+
-    `<div class="minis"><div class="mini"><small>Acne · Hayashi${A.src=='ai'?' (IA)':''}</small><b class="txt">${esc(A.hayTxt)}</b><span>${A.half[0]} dir. · ${A.half[1]} esq.</span></div>`+
+    `<div class="minis"><div class="mini"><small>Triagem experimental · Hayashi${A.src=='ai'?' (IA)':''}</small><b class="txt">${MODO==='comercial'?'Revisar pontos':esc(A.hayTxt)+' (estimativa)'}</b><span>${A.half[0]} dir. · ${A.half[1]} esq.</span></div>`+
     `<div class="mini"><small>ITA° · tom de pele</small><b>${Math.round(A.ita)}°</b><span>${esc(A.itaG)}</span></div>`+
     `<div class="mini"><small>Relevo (experimental)</small><b>${counts.scars}</b><span>possíveis cicatrizes</span></div>`+
     `<div class="mini"><small>Olheiras</small><b>${olhV.length?Math.round(olhV.reduce((a,b)=>a+b,0)/olhV.length):'–'}</b><span>infraorbital vs. bochecha</span></div></div>`+
     `<p class="pignote">Vermelhidão, manchas e ITA° são estimados pela cor da foto (separação de melanina e hemoglobina). São <b>índices relativos</b>: servem para acompanhar a mesma pessoa, com a mesma forma de captura e a cartela de cores; não medem a quantidade de pigmento nem comparam pessoas. Validação contra instrumentos de referência em andamento.${A.wb&&A.wb.cal?'':' <b>Esta foto foi corrigida sem cartela: use os valores de cor com cautela.</b>'}</p>`;
+  revisaoFoto(A);
   const all=[];zones.forEach(z=>{if(!z)return;MET.forEach(m=>{if(m.k!='tex')all.push({z:z.i,m,v:z[m.k]})})});
   all.sort((a,b)=>b.v-a.v);
   $('top').innerHTML=all.slice(0,5).map(t=>`<li><b>${esc(t.m.n)}</b> em ${esc(ZN[t.z].toLowerCase())}: ${t.v}</li>`).join('');
@@ -1027,7 +1152,7 @@ function showResults(){
 $('bCopy').onclick=async()=>{
   if(!A)return;const {G,counts,zones,q}=A;
   const t=['Mapa da Pele — relatório',`Data: ${new Date().toLocaleDateString('pt-BR')}`,`Versão do algoritmo: ${ALG_VERSION}`,`Detecção: ${A.src=='ai'?'IA (modelos de pesquisa, uso não comercial)':'clássica (filtros de imagem)'}`,'',
-    ...MET.map(m=>`${m.n}: ${G[m.k]}/100`),`Pontos inflamatórios prováveis: ${counts.acne}`,`Manchas localizadas: ${counts.spots}`,`Irregularidades de relevo (experimental): ${counts.scars}`,`Acne (Hayashi, por hemiface): ${A.hayTxt} (${A.half[0]} dir., ${A.half[1]} esq.)`,`Tom de pele: ITA ${Math.round(A.ita)}° (${A.itaG})`,`Escala: ${A.pxmm.toFixed(1)} px/mm (íris)`,`Diâmetro médio das lesões de acne: ${A.acne.length?(A.acne.reduce((t,c)=>t+2*Math.sqrt(c.n/Math.PI),0)/A.acne.length/A.pxmm).toFixed(1)+' mm':'–'}`,`Correção de cor: ${A.wb.cal?A.wb.cal.kind:'branco dos olhos / estimativa da cena'}`,'',
+    ...MET.map(m=>`${m.n}: ${G[m.k]}/100`),`Pontos inflamatórios prováveis: ${counts.acne}`,`Manchas localizadas: ${counts.spots}`,`Irregularidades de relevo (experimental): ${counts.scars}`,`Triagem por hemiface: ${MODO==='comercial'?'revisão necessária':A.hayTxt+' (experimental)'} (${A.half[0]} dir., ${A.half[1]} esq.)`,`Tom de pele: ITA ${Math.round(A.ita)}° (${A.itaG})`,`Escala: ${A.pxmm.toFixed(1)} px/mm (íris)`,`Diâmetro médio das lesões de acne: ${A.acne.length?(A.acne.reduce((t,c)=>t+2*Math.sqrt(c.n/Math.PI),0)/A.acne.length/A.pxmm).toFixed(1)+' mm':'–'}`,`Correção de cor: ${A.wb.cal?A.wb.cal.kind:'branco dos olhos / estimativa da cena'}`,'',
     'Por zona (rugas / vermelhidão / manchas / textura / brilho):',...zones.filter(Boolean).map(z=>`- ${ZN[z.i]}: ${z.wr} / ${z.red} / ${z.pg} / ${z.tex} / ${z.sh}`),'',
     'Qualidade da foto:',...q.map(i=>'- '+i.t),'','Índices relativos (0–100) para acompanhamento; não é diagnóstico.','Vermelhidão, manchas e ITA° vêm da cor da foto (separação de melanina e hemoglobina): acompanham a mesma pessoa com a mesma captura e cartela; não medem a quantidade de pigmento nem comparam pessoas. Validação contra instrumentos de referência em andamento.'].join('\n');
   try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Relatório copiado'}catch(e){$('bCopy').textContent='Não foi possível copiar'}
@@ -1174,7 +1299,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const ALG_VERSION='0.7.0';
+const APP_VERSION='0.9.0',ALG_VERSION='0.8.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});
@@ -1216,7 +1341,7 @@ async function openSave(){
     $('svOk').disabled=true;
     try{
       if(!ps.find(p=>p.code==code))await dbPut('participants',{code,criadoEm:new Date().toISOString()});
-      const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
+      const s={revisaoRugas:A.revisaoRugas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
         versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',dE:A.wb.cal&&A.wb.cal.dE!=null?+A.wb.cal.dE.toFixed(2):null,
         W:A.W,H:A.H,pxmm:+A.pxmm.toFixed(2),ita:+A.ita.toFixed(1),hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,sharp:+(A.sharp||0).toFixed(2),
         zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
@@ -1249,14 +1374,16 @@ async function openTrk(code,noScroll){
   if(!noScroll)$('trk').scrollIntoView({behavior:'smooth'});
 }
 function renderDetail(list){
+  TRK.listRugas=list;
   const el=$('pdetail');if(!TRK.code){el.innerHTML='';return}
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
+    const rb=e.target.closest('button[data-rugas]');if(rb){await rOpen(list.find(s=>s.id==rb.dataset.rugas),true);return}
     const pb=e.target.closest('button[data-pdf]');if(pb){const s=list.find(x=>x.id==pb.dataset.pdf);if(s)pedirPDF({tipo:'avaliacao',s,desc:`${s.code} · ${s.rotulo} · ${fmtD(s.data)}`,titulo:'Relatório de avaliação da pele',arquivo:`relatorio-${s.code}-${s.data}.pdf`});return}
     const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
     const d=e.target.closest('button[data-del]');if(!d)return;
@@ -1302,6 +1429,7 @@ async function compare(a,b){
   const rows=[{n:'Rosto inteiro',A:{...a.G,...a.counts},B:{...b.G,...b.counts}},...[...new Set([...za.keys(),...zb.keys()])].sort((x,y)=>x-y).map(i=>({n:ZN[i],A:za.get(i),B:zb.get(i)}))];
   box.innerHTML=`<h3 style="font-size:18px;margin:18px 0 8px">${esc(fmtD(a.data))} (${esc(a.rotulo)}) → ${esc(fmtD(b.data))} (${esc(b.rotulo)})</h3>
     ${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+    ${rComparar(a,b).map(t=>'<p>'+esc(t)+'</p>').join('')}
     <div class="cmpgrid"><div><canvas id="cmpcv" aria-label="Fotos alinhadas de antes e depois"></canvas>
       <div class="tools"><div class="seg" id="cmpVista" role="group" aria-label="Forma de comparar"><button data-v="lado" aria-pressed="${TRK.vista=='lado'}">Lado a lado</button><button data-v="split" aria-pressed="${TRK.vista!='lado'}">Deslizar</button></div>
       <label class="sl" id="cmpSplitL"><span>Antes | depois</span><input type="range" id="cmpSplit" min="0" max="100" value="50"></label>
@@ -1336,8 +1464,222 @@ const MARCA_KEY='mdp-marca';
 function lerMarca(){try{const m=JSON.parse(localStorage.getItem(MARCA_KEY)||'null');return m&&typeof m=='object'?m:{}}catch(e){return{}}}
 function gravarMarca(m){try{localStorage.setItem(MARCA_KEY,JSON.stringify(m));return true}catch(e){return false}}
 const itaGrupo=v=>[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']].find(g=>v>g[0])[1];
+// Revisão clínica local. Não altera máscaras automáticas nem anotações cegas de pesquisa.
+const rCV=$('rugCanvas'), rDlg=$('rugDlg'), rFmt=n=>Number.isFinite(n)?n.toFixed(1).replace('.',','):'–';
+let R=null;
+const rDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function rMed(l,px){
+  const p=l.p,a=p[0],b=p.at(-1),ang=(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI+180)%180;
+  return {mm:px>0?p.slice(1).reduce((v,q,i)=>v+rDist(p[i],q),0)/px:null,ang};
+}
+function rResumo(s){
+  if(!s.revisaoRugas)return null;
+  const linhas=s.revisaoRugas.filter(l=>l.tipo==='linha'),g=linhas.filter(l=>l.grau!=='');
+  const area=s.pxmm>0&&linhas.length&&linhas.every(l=>Number(l.largura)>0)?linhas.reduce((v,l)=>v+rMed(l,s.pxmm).mm*Number(l.largura),0):null;
+  return [linhas.length,s.pxmm>0?linhas.reduce((v,l)=>v+rMed(l,s.pxmm).mm,0):null,g.length?g.reduce((v,l)=>v+Number(l.grau),0)/g.length:null,area];
+}
+function rComparar(a,b){
+  const u=rResumo(a),v=rResumo(b);
+  if(!u&&!v)return [];
+  if(!u||!v)return ['Revisão manual ausente em uma das sessões.'];
+  return ['Traçados manuais','Extensão estimada (mm)','Intensidade média (0–4)','Área linear estimada (mm²)'].map((t,i)=>{
+    const d=u[i]!=null&&v[i]!=null?v[i]-u[i]:null;
+    const pct=d!=null&&u[i]>0&&i!==2?' · '+rFmt(100*d/u[i])+'%':'';
+    return t+' · '+rFmt(u[i])+' → '+rFmt(v[i])+'  (Δ '+rFmt(d)+pct+')';
+  });
+}
+function rStroke(x,l,cor,larg){
+  x.beginPath();x.lineWidth=larg;x.strokeStyle=cor;x.lineCap=x.lineJoin='round';
+  l.p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
+  if(l.p.length===1)x.lineTo(l.p[0][0]+.01,l.p[0][1]);
+  x.stroke();
+}
+function rAuto(s,mask){
+  const c=cnv(s.W,s.H),x=c.getContext('2d'),im=x.createImageData(s.W,s.H);
+  if(mask)for(let i=0;i<mask.length;i++)if(mask[i])im.data.set([30,198,255,225],4*i);
+  x.putImageData(im,0,0);return c;
+}
+function rPintar(x,r,modo,sel=-1){
+  if(modo==='foto')return;
+  if(modo==='auto'||modo==='mix'){
+    const z=r.buf.getContext('2d');z.clearRect(0,0,r.s.W,r.s.H);z.drawImage(r.auto,0,0);
+    if(modo==='mix'){
+      z.save();z.globalCompositeOperation='destination-out';
+      for(const l of r.linhas)if(l.tipo==='apagar')rStroke(z,l,'black',l.diam);
+      z.restore();
+    }
+    x.drawImage(r.buf,0,0);
+  }
+  if(modo==='auto')return;
+  r.linhas.forEach((l,i)=>{
+    if(l.tipo==='apagar')return;
+    rStroke(x,l,'#113b43',5);rStroke(x,l,i===sel||l.tipo==='regua'?'#ffdc58':'#51ffad',2.8);
+    const [a,b]=l.p[0];x.fillStyle='#073941';x.beginPath();x.arc(a,b,10,0,7);x.fill();
+    x.font='bold 12px sans-serif';x.fillStyle='white';x.textAlign='center';x.fillText(String(i+1),a,b+4);
+  });
+}
+function rDraw(){
+  if(!R||!rDlg.open)return;
+  const w=rCV.clientWidth,h=rCV.clientHeight,d=Math.min(2,devicePixelRatio||1);
+  if(!w||!h)return;
+  if(rCV.width!==Math.round(w*d)||rCV.height!==Math.round(h*d)){rCV.width=Math.round(w*d);rCV.height=Math.round(h*d)}
+  const x=rCV.getContext('2d'),{W,H}=R.s,k=Math.min(w/W,h/H)*R.zoom;
+  R.k=k;R.dx=clamp(R.dx,-Math.max(0,k*W-w)/2,Math.max(0,k*W-w)/2);R.dy=clamp(R.dy,-Math.max(0,k*H-h)/2,Math.max(0,k*H-h)/2);
+  R.ox=(w-k*W)/2+R.dx;R.oy=(h-k*H)/2+R.dy;
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.translate(R.ox,R.oy);x.scale(k,k);
+  x.drawImage(R.img,0,0,W,H);rPintar(x,R,$('rugLayer').value,R.sel);
+  if(R.temp)rStroke(x,R.temp,R.tool==='apagar'?'#ff5757aa':'#ffdc58',R.temp.diam||3);
+  $('rugFit').textContent=R.zoom+'×';
+}
+new ResizeObserver(rDraw).observe(rCV);
+const rProps={rugZone:'zona',rugGrade:'grau',rugWidth:'largura',rugNote:'nota',rugType:'tipoClinico'};
+function rHist(){
+  R.hist.push({linhas:structuredClone(R.linhas),sel:R.sel});if(R.hist.length>30)R.hist.shift();
+}
+function rUI(){
+  const l=R.linhas[R.sel],lista=$('rugList');
+  lista.replaceChildren(new Option('Selecione um traçado','-1'));
+  R.linhas.forEach((v,i)=>{if(v.tipo!=='apagar')lista.add(new Option((i+1)+' · '+(v.tipo==='regua'?'Régua':v.zona)+' · '+rFmt(rMed(v,R.s.pxmm).mm)+' mm',i))});
+  lista.value=String(R.sel);$('rugDetail').hidden=!l;
+  if(l){
+    $('rugFields').hidden=l.tipo!=='linha';
+    for(const [id,key] of Object.entries(rProps))$(id).value=l[key]??'';
+    const m=rMed(l,R.s.pxmm);
+    $('rugMeasure').textContent=rFmt(m.mm)+' mm · '+rFmt(m.ang)+'° em relação à horizontal';
+  }
+  const [n,t,media,area]=rResumo({...R.s,revisaoRugas:R.linhas});
+  $('rugArea').textContent=area==null?'Área disponível após informar todas as larguras.':'Área aproximada '+rFmt(area)+' mm² (soma de comprimento × largura, sem descontar sobreposições).';
+  $('rugTotals').textContent=n+' traçado(s) · '+rFmt(t)+' mm';
+  $('rugRestore').disabled=!R.linhas.some(l=>l.tipo==='apagar');
+  $('rugUndo').disabled=!R.hist.length;rDraw();
+}
+function rTool(t){
+  R.tool=t;
+  for(const b of rDlg.querySelectorAll('[data-rtool]'))b.setAttribute('aria-pressed',b.dataset.rtool===t);
+  $('rugBrush').hidden=t!=='apagar';
+  $('rugMsg').textContent=({linha:'Desenhe uma ruga por vez. Classifique abaixo da foto.',regua:'Arraste entre dois pontos. A régua não entra na contagem.',apagar:'Pinte sobre o azul para ocultá-lo na camada combinada.',editar:'Toque numa linha ou selecione pela lista.',mover:'Amplie e arraste a imagem para navegar.'})[t];
+}
+async function rOpen(s,salva=false){
+  if(!s)return;
+  const img=salva?await comoImagem(s.img):s.baseC,mask=salva?(s.wrMask?await maskFromBlob(s.wrMask,s.W,s.H):null):s.wr;
+  R={s,salva,img,auto:rAuto(s,mask),buf:cnv(s.W,s.H),linhas:structuredClone(s.revisaoRugas||[]),sel:-1,hist:[],zoom:1,dx:0,dy:0};
+  $('rugZone').replaceChildren(...['Não definida',...ZN.slice(1)].map(n=>new Option(n,n)));
+  $('rugLayer').value='mix';$('rugOk').textContent=salva?'Salvar revisão':'Aplicar';
+  rDlg.showModal();rDlg.scrollTop=0;rTool('linha');rUI();
+}
+$('rugOpen').onclick=()=>rOpen(A);
+rDlg.onclose=()=>{if(rDlg.open)return;if(R?.salva)R.img.close?.();R=null};
+$('rugCancel').onclick=()=>rDlg.close();
+for(const b of rDlg.querySelectorAll('[data-rtool]'))b.onclick=()=>rTool(b.dataset.rtool);
+$('rugLayer').onchange=rDraw;
+$('rugList').onchange=e=>{R.sel=+e.target.value;$('rugLayer').value='mix';rUI()};
+$('rugUndo').onclick=()=>{if(R.hist.length){Object.assign(R,R.hist.pop());rUI()}};
+$('rugRestore').onclick=()=>{rHist();R.linhas=R.linhas.filter(l=>l.tipo!=='apagar');R.sel=-1;rUI()};
+$('rugDelete').onclick=()=>{rHist();R.linhas.splice(R.sel,1);R.sel=-1;rUI()};
+for(const [id,key] of Object.entries(rProps))$(id).onchange=e=>{
+  if(!R||R.sel<0)return;
+  if(!e.target.checkValidity()){e.target.reportValidity();e.target.value=R.linhas[R.sel][key]||'';return}
+  rHist();R.linhas[R.sel][key]=e.target.value;rUI();
+};
+function rZoom(z){const f=z/R.zoom;R.zoom=z;R.dx*=f;R.dy*=f;rDraw()}
+$('rugMinus').onclick=()=>rZoom(Math.max(1,R.zoom/2));$('rugPlus').onclick=()=>rZoom(Math.min(8,R.zoom*2));$('rugFit').onclick=()=>rZoom(1);
+function rPos(e){const b=rCV.getBoundingClientRect();return [(e.clientX-b.left-R.ox)/R.k,(e.clientY-b.top-R.oy)/R.k]}
+rCV.onpointerdown=e=>{
+  if(!R||R.ptr!=null||e.button!==0)return;
+  const p=rPos(e);
+  if(R.tool!=='mover'&&(p[0]<0||p[1]<0||p[0]>=R.s.W||p[1]>=R.s.H))return;
+  if(R.tool==='editar'){
+    let best=16/R.k;R.sel=-1;
+    R.linhas.forEach((l,i)=>{if(l.tipo==='apagar')return;
+      l.p.slice(1).forEach((b,j)=>{const a=l.p[j],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+        const d=rDist(p,[a[0]+dx*t,a[1]+dy*t]);if(d<best){best=d;R.sel=i}});
+    });$('rugLayer').value='mix';rUI();return;
+  }
+  R.ptr=e.pointerId;rCV.setPointerCapture(e.pointerId);
+  R.start=[e.clientX-R.dx,e.clientY-R.dy];
+  if(R.tool==='mover')return;
+  if(R.tool==='apagar'||['foto','auto'].includes($('rugLayer').value))$('rugLayer').value='mix';
+  R.temp={tipo:R.tool,p:[p],diam:R.tool==='apagar'?+$('rugBrush').value:0,zona:'Não definida',grau:'',tipoClinico:'Não avaliada',largura:'',nota:''};rDraw();
+};
+rCV.onpointermove=e=>{
+  if(!R||e.pointerId!==R.ptr)return;
+  if(R.tool==='mover'){R.dx=e.clientX-R.start[0];R.dy=e.clientY-R.start[1]}
+  else if(R.temp){
+    const p=rPos(e).map((v,i)=>clamp(v,0,(i?R.s.H:R.s.W)-1));
+    if(R.tool==='regua')R.temp.p[1]=p;
+    else if(rDist(R.temp.p.at(-1),p)>.6)R.temp.p.push(p);
+  }
+  rDraw();
+};
+rCV.onpointerup=e=>{
+  if(!R||e.pointerId!==R.ptr)return;
+  rCV.onpointermove(e);R.ptr=null;const l=R.temp;R.temp=null;
+  if(l&&(l.tipo==='apagar'||l.p.length>1&&l.p.some(p=>rDist(p,l.p[0])>1))){
+    const [x,y]=l.p[Math.floor(l.p.length/2)];
+    if(R.s.zone)l.zona=ZN[R.s.zone[Math.floor(y)*R.s.W+Math.floor(x)]]||'Não definida';
+    rHist();R.linhas.push(l);R.sel=l.tipo==='apagar'?-1:R.linhas.length-1;
+  }rUI();
+};
+rCV.onpointercancel=rCV.onlostpointercapture=e=>{if(R&&R.ptr===e.pointerId){R.ptr=null;R.temp=null;rDraw()}};
+// Alguns navegadores suprimem o clique logo após um desenho por toque.
+let inicioAplicar=null;
+const aplicarRugas=$('rugOk');
+aplicarRugas.addEventListener('touchstart',e=>{
+  const t=e.touches[0];inicioAplicar=e.touches.length===1?[t.clientX,t.clientY]:null;
+},{passive:true});
+aplicarRugas.addEventListener('touchend',e=>{
+  const t=e.changedTouches[0];
+  if(inicioAplicar&&e.cancelable&&!e.touches.length&&rDist(inicioAplicar,[t.clientX,t.clientY])<10){
+    e.preventDefault();aplicarRugas.click();
+  }
+  inicioAplicar=null;
+},{passive:false});
+$('rugOk').onclick=async()=>{
+  if(!R||R.ptr!=null)return;
+  const {s,salva,linhas}=R;
+  if(salva){
+    try{await dbPut('sessions',{...s,revisaoRugas:linhas});s.revisaoRugas=linhas;renderDetail(TRK.listRugas)}
+    catch(e){$('rugMsg').textContent='Falha ao salvar. Confira o armazenamento local.';return}
+  }else{
+    s.revisaoRugas=linhas;$('rugOpen').textContent='Revisar rugas · '+rResumo(s)[0]+' traçado(s)';
+    status('Revisão aplicada. Salve no acompanhamento para guardar neste aparelho.');
+  }
+  rDlg.close();
+};
+async function paginasRugas(s,M,comparacao=[]){
+  if(!s.revisaoRugas)return [];
+  const img=await comoImagem(s.img),mask=s.wrMask?await maskFromBlob(s.wrMask,s.W,s.H):s.wr;
+  const linhas=s.revisaoRugas,cv=cnv(s.W,s.H),ctx=cv.getContext('2d');
+  ctx.drawImage(img,0,0);rPintar(ctx,{s,linhas,auto:rAuto(s,mask),buf:cnv(s.W,s.H)},'mix');
+  const pags=[],itens=linhas.map((l,i)=>({l,i})).filter(o=>o.l.tipo!=='apagar');
+  const [n,t,g,area]=rResumo(s);
+  let x,y;
+  async function pagina(){
+    const p=relPagina();pags.push(p.c);x=p.x;
+    y=await relCabecalho(x,M,'Revisão de rugas',fmtD(s.data)+' · '+s.rotulo);
+    relTexto(x,n+' traçado(s)   ·   '+rFmt(t)+' mm estimados   ·   Intensidade média '+rFmt(g),40,y+12,{peso:700});
+    y+=32;
+  }
+  await pagina();
+  const f=Math.min(510/s.W,290/s.H);x.drawImage(cv,(REL.w-s.W*f)/2,y,s.W*f,s.H*f);y+=s.H*f+17;
+  y=relParagrafo(x,'Azul indica detecção automática revisada, verde indica traçado e amarelo indica régua. Escala estimada pela íris. Área aproximada pela soma dos comprimentos × larguras informadas, sem descontar sobreposições. Não mede profundidade. Revisão local sem finalidade diagnóstica.',40,y,510)+12;
+  for(const txt of comparacao){relTexto(x,txt,40,y);y+=16}
+  for(const {l,i} of itens){
+    if(y>630)await pagina();
+    const m=rMed(l,s.pxmm);
+    relTexto(x,(i+1)+' · '+(l.tipo==='regua'?'Régua':l.zona)+'   ·   '+rFmt(m.mm)+' mm   ·   '+rFmt(m.ang)+'°',40,y,{peso:700});y+=15;
+    if(l.tipo==='linha'){
+      relTexto(x,l.tipoClinico+'   ·   Intensidade '+(l.grau||'–')+'   ·   Largura '+(l.largura||'–')+' mm',40,y);y+=15;
+    }
+    if(l.nota)y=relParagrafo(x,l.nota.replace(/\S{40}/g,'$& '),40,y,510)+5;
+    y+=10;
+  }
+  if(s.img instanceof Blob)img.close?.();
+  return pags;
+}
+
 function sessaoAtual(){if(!A)return null;
-  return{code:null,data:today(),rotulo:'Avaliação',versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',
+  return{revisaoRugas:A.revisaoRugas,wr:A.wr,code:null,data:today(),rotulo:'Avaliação',versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',
     W:A.W,H:A.H,pxmm:A.pxmm,ita:A.ita,hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,
     zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
     qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[p.x,p.y]),img:A.baseC,mk:markedCanvas()}}
@@ -1414,7 +1756,7 @@ async function relAvaliacao(s,M,nome){
     relRet(x,bx,y-8,bw,8,4,REL.soft);relRet(x,bx,y-8,Math.max(2,bw*v/100),8,4,m.c);
     relTexto(x,String(v),REL.w-REL.m,y,{peso:600,tam:10.5,mono:true,alinha:'right'});y+=19}
   y+=8;const bw5=(REL.w-2*REL.m-4*8)/5;
-  const minis=[['Acne (Hayashi)',HAY[s.hayG]||'–'],['Pontos inflamatórios',String(s.counts.acne)],['Manchas localizadas',String(s.counts.spots)],
+  const minis=[['Triagem experimental',MODO==='comercial'?'Revisar':HAY[s.hayG]||'–'],['Pontos inflamatórios',String(s.counts.acne)],['Manchas localizadas',String(s.counts.spots)],
     ['Relevo (experimental)',`${s.counts.scars} possíveis cicatrizes`],['Tom de pele · ITA°',`${Math.round(s.ita)}° · ${itaGrupo(s.ita)}`]];
   minis.forEach(([t,v],i)=>{const bx=REL.m+i*(bw5+8);relRet(x,bx,y,bw5,58,8,REL.soft);relTexto(x,t,bx+8,y+15,{tam:7.4,cor:REL.mute,max:bw5-14});
     relParagrafo(x,v,bx+8,y+31,bw5-14,{peso:600,tam:9.6,cor:REL.ink})});
@@ -1429,9 +1771,11 @@ async function relAvaliacao(s,M,nome){
   y+=14;y=relSecao(z,'Qualidade da foto',y)+6;
   for(const q of s.qual){relTexto(z,q.aviso?'!':'•',REL.m+2,y,{peso:700,tam:9.4,cor:q.aviso?'#B8650F':REL.mute});y=relParagrafo(z,q.t,REL.m+13,y,REL.w-2*REL.m-13,{tam:9.2,cor:REL.ink2})+3}
   y+=12;y=relSecao(z,'Como a foto foi medida',y)+6;
-  y=relParagrafo(z,`Escala pela íris: ${(+s.pxmm).toFixed(1).replace('.',',')} px/mm. Correção de cor: ${s.calibracao}. Acne por hemiface (Hayashi): ${s.half?s.half[0]+' à direita e '+s.half[1]+' à esquerda':'–'}. Zonas medidas: ${s.zones.length} de 15.`,REL.m,y,REL.w-2*REL.m,{tam:9.2});
-  relRodape(x,s,1,2);relRodape(z,s,2,2);
-  return[p1.c,p2.c]}
+  y=relParagrafo(z,`Escala pela íris: ${(+s.pxmm).toFixed(1).replace('.',',')} px/mm. Correção de cor: ${s.calibracao}. Pontos a revisar por hemiface: ${s.half?s.half[0]+' à direita e '+s.half[1]+' à esquerda':'–'}. Zonas medidas: ${s.zones.length} de 15.`,REL.m,y,REL.w-2*REL.m,{tam:9.2});
+  const extras=await paginasRugas(s,M),total=2+extras.length;
+  relRodape(x,s,1,total);relRodape(z,s,2,total);
+  extras.forEach((c,i)=>relRodape(c.getContext('2d'),s,i+3,total));
+  return[p1.c,p2.c,...extras]}
 
 async function relEvolucao(a,b,M,nome){
   const al=similarity(b.lm,a.lm),rmsMm=al.rms/a.pxmm,r=recorteRosto(a.lm,a.W,a.H);
@@ -1467,8 +1811,10 @@ async function relEvolucao(a,b,M,nome){
   y=relTabela(z,y,cols,zs.map(i=>{const p=za.get(i),q=zb.get(i);return[ZN[i],...MET.map(m=>p&&q?dcel(q[m.k]-p[m.k],m.k):null),p&&q?dcel(q.acne-p.acne,'acne'):null,p&&q?dcel(q.spots-p.spots,'spots'):null]}));
   y+=14;const MDC=getMDC();
   y=relParagrafo(z,`Variação = depois − antes. Vermelho: aumento; verde: redução. Só se destacam mudanças ${MDC?`acima da mínima diferença detectável (MDC95) medida em ${MDC.pares} pares de teste-reteste`:'de 5 pontos ou mais (limite provisório, até a validação de teste-reteste)'}. Para rugas, vermelhidão, manchas, textura e brilho, valores menores indicam menos sinal na foto.`,REL.m,y,REL.w-2*REL.m,{tam:8.8});
-  relRodape(x,b,1,2);relRodape(z,b,2,2);
-  return[p1.c,p2.c]}
+  const extras=[...await paginasRugas(a,M,b.revisaoRugas?[]:rComparar(a,b)),...await paginasRugas(b,M,rComparar(a,b))],total=2+extras.length;
+  relRodape(x,b,1,total);relRodape(z,b,2,total);
+  extras.forEach((c,i)=>relRodape(c.getContext('2d'),b,i+3,total));
+  return[p1.c,p2.c,...extras]}
 
 // PDF mínimo: cada página é uma imagem JPEG em A4 (sem dependências)
 async function montarPDF(canvases,titulo){
@@ -1545,7 +1891,7 @@ $('bCsv').onclick=async()=>{
   const ss=(await dbAll('sessions')).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
   if(!ss.length){msg('Nenhuma sessão salva para exportar.');return}
   const H=['participante','sessao','data','momento','versao_algoritmo','deteccao','correcao_cor','deltaE','ita','hayashi_grau','px_por_mm','foco','zona','metrica','valor'];const L=[H.join(',')];
-  for(const s of ss){const base=[s.code,s.id,s.data,s.rotulo,s.versao,s.deteccao,s.calibracao,s.dE,s.ita,s.hayG,s.pxmm,s.sharp];
+  for(const s of ss){const base=[s.code,s.id,s.data,s.rotulo,s.versao,s.deteccao,s.calibracao,s.dE,s.ita,MODO==='comercial'?'':s.hayG,s.pxmm,s.sharp];
     const add=(z,k,v)=>L.push([...base,z,k,v].map(csvq).join(','));
     MET.forEach(m=>add('Rosto inteiro',m.k,s.G[m.k]));['acne','spots','scars'].forEach(k=>add('Rosto inteiro',k,s.counts[k]));
     for(const z of s.zones){MET.forEach(m=>add(ZN[z.i],m.k,z[m.k]));['acne','spots','scars'].forEach(k=>add(ZN[z.i],k,z[k]))}}
@@ -1664,13 +2010,13 @@ function kappaQ(a,b,c=5){const O=Array.from({length:c},()=>Array(c).fill(0));a.f
   for(let i=0;i<c;i++)for(let j=0;j<c;j++){const w=((i-j)/(c-1))**2;num+=w*O[i][j];den+=w*ra[i]*cb[j]/n}return den>0?1-num/den:null}
 const iccTxt=v=>v==null?'–':v.toFixed(2).replace('.',',')+(v>=.9?' (excelente)':v>=.75?' (boa)':v>=.5?' (moderada)':' (ruim)');
 const f1v=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%',n1=v=>v==null||isNaN(v)?'–':v.toFixed(1).replace('.',',');
-function getMDC(){try{return JSON.parse(localStorage.getItem('mdp-mdc')||'null')}catch(e){return null}}
+function getMDC(){try{return JSON.parse(localStorage.getItem('mdp-mdc-'+ALG_VERSION)||'null')}catch(e){return null}}
 async function openVal(){
   const box=$('valbox');box.hidden=false;
-  const S=(await dbAll('sessions')).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
-  const g=new Map();for(const s of S){const k=s.code+'|'+s.data;if(!g.has(k))g.set(k,[]);g.get(k).push(s)}
+  const S=(await dbAll('sessions')).filter(s=>s.versao===ALG_VERSION).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
+  const g=new Map();for(const s of S){const k=s.code+'|'+s.data+'|'+s.deteccao;if(!g.has(k))g.set(k,[]);g.get(k).push(s)}
   const pares=[...g.values()].filter(l=>l.length>=2).map(l=>l.slice(0,2));
-  let h=`<h3 style="font-size:20px;margin:0 0 6px">Validação</h3><p class="muted" style="font-size:14px;margin:0 0 12px">Resumo calculado neste navegador. Para o artigo, exporte o backup completo e rode <code>tools/validacao.py</code> do repositório (intervalos de confiança, gráficos de Bland-Altman e análise por zona).</p>`;
+  let h=`<h3 style="font-size:20px;margin:0 0 6px">Validação</h3><p class="muted" style="font-size:14px;margin:0 0 12px">Somente sessões v${ALG_VERSION} deste navegador. Pares com o mesmo detector. Nas tabelas, a segunda coluna de avaliador é a referência, sem pressupor padrão-ouro. Para o artigo, exporte o backup completo e rode <code>tools/validacao.py</code> do repositório (intervalos de confiança, gráficos de Bland-Altman e análise por zona).</p>`;
   h+=`<h4 style="margin:10px 0 6px">1. Repetibilidade (teste-reteste)</h4><p style="font-size:14px;margin:0 0 8px">Pares encontrados: <b>${pares.length}</b> (duas sessões do mesmo participante na mesma data). Recomendado: 30.</p>`;
   const mdc={};
   if(pares.length>=3){
@@ -1679,20 +2025,20 @@ async function openVal(){
     for(const it of itens){const a=pares.map(p=>it.f(p[0])),b=pares.map(p=>it.f(p[1])),ic=icc21(a.map((x,i)=>[x,b[i]])),ba=baStats(a,b);if(MET.find(m=>m.k==it.k))mdc[it.k]=+ba.mdc.toFixed(1);
       h+=`<tr><td>${esc(it.n)}</td><td class="n">${iccTxt(ic)}</td><td class="n">${n1(ba.vies)}</td><td class="n">${n1(ba.mdc)}</td></tr>`}
     h+=`</tbody></table></div><p class="muted" style="font-size:13px">MDC95: menor mudança entre duas sessões que supera o erro de medida (95%). A partir de agora, a comparação antes/depois destaca só variações acima desse valor.</p>`;
-    try{localStorage.setItem('mdp-mdc',JSON.stringify({...mdc,pares:pares.length,em:new Date().toISOString()}))}catch(e){}
+    try{localStorage.setItem('mdp-mdc-'+ALG_VERSION,JSON.stringify({...mdc,pares:pares.length,em:new Date().toISOString()}))}catch(e){}
   }else h+='<p class="muted" style="font-size:14px">São necessários ao menos 3 pares para calcular.</p>';
   const marc=S.filter(s=>s.anotacoes&&Object.keys(s.anotacoes).length);
   const avs=[...new Set(marc.flatMap(s=>Object.keys(s.anotacoes)))].sort();
   h+=`<h4 style="margin:16px 0 6px">2. Concordância com avaliadores</h4><p style="font-size:14px;margin:0 0 8px">Sessões marcadas: <b>${marc.length}</b> · avaliadores: ${esc(avs.join(', ')||'nenhum')}.</p>`;
   const comps=[...avs.map(a=>['App',a]),...avs.flatMap((a,i)=>avs.slice(i+1).map(b=>[a,b]))];
   const TT=[['acne','acne'],['mancha','mancha'],['cicatriz','relevo']];
-  for(const [fa,fb] of comps){
-    const ses=marc.filter(s=>s.anotacoes[fb]&&(fa=='App'?Array.isArray(s.lesoes):s.anotacoes[fa]));if(!ses.length)continue;
-    h+=`<div class="scroll"><table><thead><tr><th>${esc(fa)} × ${esc(fb)} (${ses.length})</th><th>${esc(fa)}</th><th>${esc(fb)}</th><th>Em comum</th><th>F1</th><th>ICC contagens</th></tr></thead><tbody>`;
+  for(const detector of new Set(marc.map(s=>s.deteccao)))for(const [fa,fb] of comps){
+    const ses=marc.filter(s=>s.deteccao===detector&&s.anotacoes[fb]&&(fa=='App'?Array.isArray(s.lesoes):s.anotacoes[fa]));if(!ses.length)continue;
+    h+=`<div class="scroll"><table><thead><tr><th>${detector==="ai"?"IA":"Clássico"} · ${esc(fa)} × ${esc(fb)} (${ses.length})</th><th>${esc(fa)}</th><th>${esc(fb)}</th><th>Em comum</th><th>Precisão</th><th>Sensibilidade</th><th>F1</th><th>ICC contagens</th></tr></thead><tbody>`;
     for(const [ta,tp] of TT){let c=0,na=0,nb=0;const ca=[],cb=[];
       for(const s of ses){const A=fa=='App'?s.lesoes.filter(l=>l.tipo==tp).map(l=>({x:l.x,y:l.y,r:l.dmm/2*s.pxmm})):s.anotacoes[fa].lesoes.filter(l=>l.tipo==ta),B=s.anotacoes[fb].lesoes.filter(l=>l.tipo==ta);
         c+=matchPts(B,A,2*s.pxmm).tp;na+=A.length;nb+=B.length;ca.push(A.length);cb.push(B.length)}
-      h+=`<tr><td>${ta[0].toUpperCase()+ta.slice(1)}</td><td class="n">${na}</td><td class="n">${nb}</td><td class="n">${c}</td><td class="n">${f1v(na+nb?2*c/(na+nb):null)}</td><td class="n">${ses.length>=3?iccTxt(icc21(ca.map((x,i)=>[x,cb[i]]))):'–'}</td></tr>`}
+      h+=`<tr><td>${ta[0].toUpperCase()+ta.slice(1)}</td><td class="n">${na}</td><td class="n">${nb}</td><td class="n">${c}</td><td class="n">${f1v(na?c/na:null)}</td><td class="n">${f1v(nb?c/nb:null)}</td><td class="n">${f1v(na+nb?2*c/(na+nb):null)}</td><td class="n">${ses.length>=3?iccTxt(icc21(ca.map((x,i)=>[x,cb[i]]))):'–'}</td></tr>`}
     const grau=(s,f)=>{if(f=='App')return s.hayG;const hf=[0,0],a=s.lm[33],b=s.lm[263],O=[(a[0]+b[0])/2,(a[1]+b[1])/2],ex=[b[0]-a[0],b[1]-a[1]];
       for(const l of s.anotacoes[f].lesoes)if(l.tipo=='acne')hf[(l.x-O[0])*ex[0]+(l.y-O[1])*ex[1]<0?0:1]++;const hy=n=>n<=0?0:n<=5?1:n<=20?2:n<=50?3:4;return Math.max(hy(hf[0]),hy(hf[1]))};
     const kq=ses.length>=3?kappaQ(ses.map(s=>grau(s,fa)),ses.map(s=>grau(s,fb))):null;
@@ -1768,7 +2114,7 @@ const PERFIL_CACHE='mdp_perfil';
 const liberado=()=>!!(EU&&PERFIL);
 function portao(){const ok=liberado();document.body.dataset.auth=ok?'ok':'no';
   if(!ok&&(document.body.dataset.sec!='conta'||$('conta').hidden)){go('conta');if(SB)openConta(true)}return ok}
-const marca=()=>`<div class="gbrand">${document.querySelector('.brand svg').outerHTML}<div><b>Mapa da Pele</b><small>Pesquisa · v${esc(ALG_VERSION)}</small></div></div>`;
+const marca=()=>`<div class="gbrand">${document.querySelector('.brand svg').outerHTML}<div><b>Mapa da Pele</b><small>${nomeModo} · v${esc(APP_VERSION)}</small></div></div>`;
 function entrouNoApp(){msg('');go('analise');status(`Olá, ${(PERFIL.nome||'').split(' ')[0]}. Envie uma foto frontal do rosto para começar.`)}
 function formPerfil(P){return `<div class="fgrid">
       <label>Nome completo<input id="pfN" value="${esc(P.nome||'')}" autocomplete="name"></label>
@@ -2290,7 +2636,7 @@ async function admExportar(tipo,b){const D=ADM.d,dia=new Date().toISOString().sl
 $('navAdm').onclick=()=>openAdmin();
 
 $('bConta').onclick=()=>openConta();$('navAna').onclick=()=>go('analise');$('navFicha').onclick=()=>openFicha(FICHA.code||TRK.code||null);
-$('brandVer').textContent='Pesquisa · v'+ALG_VERSION;go('analise');$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
+$('brandVer').textContent=nomeModo+' · v'+APP_VERSION;go('analise');$('bContaClose').onclick=()=>{$('conta').hidden=true};$('bFichaClose').onclick=()=>{$('ficha').hidden=true};
 // o app abre pela conta: sem conta e cadastro salvo, nada além desta tela
 (async()=>{if(!SUPA.url){document.body.dataset.auth='ok';go('analise');return}
   await openConta(true);if(liberado()&&!RECUPERAR)entrouNoApp()})();

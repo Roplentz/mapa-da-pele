@@ -1,5 +1,17 @@
 # Métodos
 
+## Versão 0.8.0 experimental
+
+Estas alterações prevalecem sobre a descrição anterior. A escala clínica não foi validada para pontos automáticos. No modo comercial o painel, resumo e PDF solicitam revisão. O grau derivado continua armazenado para pesquisa. Não interpretar a contagem como diagnóstico.
+
+- Balanço automático existente com ganhos limitados a 0,75–1,35 sem cartela. Para a máscara de sombras, compensar L* pela diferença entre mediana e fundo local (desfoque normalizado, sigma largura/10), limitada a ±6. Preservar L* original após balanço para ITA e avaliação da assimetria. Não corrige a exposição física.
+- Sobrancelhas com traço de exclusão 20 px na largura 640. Nas zonas 8–15, detectar contraste absoluto acima de 9 em L* em relação ao entorno (sigma 3). Excluir densidade suavizada (sigma 5) acima de 0,27 nas zonas 8–11 ou 0,14 nas demais. Heurística sujeita a confusão com textura, lesões e sombra. Pelos uniformes podem permanecer. Conferir máscara turquesa. Os pesos dos modelos permanecem iguais.
+- Qualidade resume alertas de captura, não probabilidade de acerto. O painel de validação filtra a versão atual e separa a concordância por detector. Precisão = correspondências / marcações do primeiro avaliador. Sensibilidade = correspondências / marcações do segundo. Denominador zero é indefinido. Não reunir detectores distintos para interpretar o resumo de repetibilidade.
+
+### Protocolo de validação pendente
+
+Congelar parâmetros antes do teste. Usar imagens originais consentidas e amostra independente por participante. Incluir diferentes tons de pele, dispositivos, iluminação e densidades de pelos. Dois especialistas devem marcar independentemente, sem acesso às saídas do algoritmo, e adjudicar divergências antes da comparação. Registrar também regiões excluídas indevidamente e falhas de captura. Comparar versões nas mesmas imagens, com correspondência um a um a 2 mm estimados pela íris. Relatar precisão, sensibilidade, F1, falsos positivos por face, concordância entre especialistas e kappa ponderado do grau. Para índices contínuos usar referências instrumentais adequadas, viés, limites de concordância e repetibilidade. Estimar intervalos de 95% por reamostragem de participantes e estratificar por subgrupo. Definir tamanho amostral e critérios de aceitação antes da coleta. Não usar capturas com sobreposições para aferir desempenho.
+
 ## Pipeline
 
 1. **Pontos faciais**: MediaPipe Face Landmarker (478 pontos 3D, incluindo íris), em duas passadas: imagem inteira (ou janelas de 60% e 40% quando o rosto é pequeno na foto) e depois um recorte quadrado de 1,8× o rosto, para pontos mais precisos. Recorte do rosto com margem de 7%, reamostrado para 640 px de largura.

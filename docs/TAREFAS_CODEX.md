@@ -20,7 +20,7 @@ O que **não** dar ao Codex: banco de dados (Supabase), troca dos modelos de IA,
 
 ## Sprint 2 — versão comercial: acabamento para os testes com profissionais
 
-### [ ] 2.1 Esconder ferramentas de pesquisa no modo comercial
+### [x] 2.1 Esconder ferramentas de pesquisa no modo comercial
 
 > Leia o AGENTS.md. No modo comercial (`MODO=='comercial'`), esconda o que só serve ao estudo: os botões "Exportar lesões (CSV)" (`#bLes`) e "Validação" (`#bVal`) no acompanhamento, o botão "Marcar" de cada sessão (anotação por especialista, `data-ann`) e a seção `#annsec`. Use a classe `so-pesquisa` que já existe. No modo pesquisa nada muda. Acrescente conferências em `tests/ui/teste_basico.py` para os dois modos.
 

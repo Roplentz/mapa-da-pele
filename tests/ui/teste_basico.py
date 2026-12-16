@@ -79,6 +79,73 @@ async def baixar_pdf(pg, saida, nome):
         confere(dados.startswith(b"%PDF-") and dados.rstrip().endswith(b"%%EOF"), f"PDF {nome} com cabeçalho e fim válidos")
         open(os.path.join(saida, nome + ".pdf"), "wb").write(dados)
 
+async def conferir_acompanhamento(pg, nome, modo, saida):
+    # Sessão local com imagem sintética para testar o botão dinâmico sem --foto.
+    await pg.evaluate("""async () => {
+        const img = await new Promise(resolve => document.createElement('canvas').toBlob(resolve));
+        await new Promise((resolve, reject) => {
+            const r = indexedDB.open('mapa-da-pele');
+            r.onerror = () => reject(r.error);
+            r.onsuccess = () => {
+                const db = r.result, code = 'TESTE21';
+                const tx = db.transaction(['participants', 'sessions'], 'readwrite');
+                tx.oncomplete = () => { db.close(); resolve(); };
+                tx.onabort = () => reject(tx.error);
+                tx.objectStore('participants').put({code});
+                tx.objectStore('sessions').put({code, id:'teste21', data:'2026-01-01',
+                    rotulo:'Teste', G:{}, counts:{acne:0}, ita:0, img, mk:img, W:300, H:150});
+            };
+        });
+    }""")
+    await pg.click("#bTrk")
+    await pg.click('#plist [data-c="TESTE21"]')
+    await pg.wait_for_selector('[data-pdf="teste21"]')
+    pesquisa = modo == "pesquisa"
+    for seletor in ["#bLes", "#bVal", '[data-ann="teste21"]']:
+        item = pg.locator(seletor)
+        confere(await item.count() == 1 and await item.is_visible() == pesquisa,
+                f"[{nome}/{modo}] visibilidade de {seletor}")
+    await pg.screenshot(path=os.path.join(saida, f"acomp_{nome}_{modo}.png"), full_page=True)
+    # Abre inclusive pelo DOM para verificar a proteção da seção de forma independente.
+    await pg.dispatch_event('[data-ann="teste21"]', "click")
+    await pg.wait_for_selector("#annsec:not([hidden])", state="attached")
+    confere(await pg.is_visible("#annsec") == pesquisa, f"[{nome}/{modo}] seção de anotação")
+
+async def testar_rugas(pg):
+    await pg.click("#rugOpen")
+    await pg.wait_for_selector("#rugCanvas")
+    async def traco(tool):
+        await pg.click(f'[data-rtool="{tool}"]')
+        b = await pg.locator("#rugCanvas").bounding_box()
+        x,y = b["x"]+b["width"]/2,b["y"]+b["height"]/2
+        await pg.mouse.move(x-32,y)
+        await pg.mouse.down()
+        await pg.mouse.move(x+32,y+4,steps=10)
+        await pg.mouse.up()
+    await traco("linha")
+    confere("1 traçado" in await pg.inner_text("#rugTotals"), "traçado de ruga")
+    await pg.select_option("#rugGrade","2")
+    await pg.fill("#rugWidth","0.60")
+    await pg.locator("#rugWidth").blur()
+    confere("mm²" in await pg.inner_text("#rugArea"), "área aparente com largura informada")
+    await pg.select_option("#rugType","Estática")
+    await pg.fill("#rugNote","Teste de revisão")
+    await pg.locator("#rugNote").blur()
+    await pg.click("#rugPlus")
+    await traco("regua")
+    confere(await pg.is_hidden("#rugFields"), "régua independente")
+    await traco("apagar")
+    await pg.click("#rugUndo")
+    await pg.click("#rugFit")
+    for camada in ["auto","manual","foto","mix"]:
+        await pg.select_option("#rugLayer",camada)
+    await pg.select_option("#rugList","0")
+    confere(await pg.input_value("#rugGrade")=="2" and await pg.input_value("#rugNote")=="Teste de revisão", "classificação e observação")
+    await pg.click("#rugDelete")
+    await pg.click("#rugUndo")
+    confere("1 traçado" in await pg.inner_text("#rugTotals"), "desfazer exclusão")
+    await pg.click("#rugOk")
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
@@ -93,6 +160,7 @@ async def main(a):
                 confere(await pg.evaluate("document.body.dataset.modo") == modo, f"[{nome}] modo {modo} aplicado")
                 confere("modo=" not in pg.url, f"[{nome}] parâmetro ?modo= retirado do endereço")
                 confere(await pg.is_visible(".pillmodo") == (modo == "comercial"), f"[{nome}] selo comercial só no modo comercial")
+                confere((await pg.text_content("#brandVer")).startswith(modo.capitalize()), f"[{nome}] identificação de {modo}")
                 ia = await pg.evaluate("getComputedStyle(document.getElementById('srcs')).display!='none'")
                 confere(ia == (modo == "pesquisa"), f"[{nome}] controles de IA só no modo pesquisa")
                 if nome == "pc" and modo == "comercial":
@@ -106,6 +174,12 @@ async def main(a):
                         await pg.click("#side [data-go=analise]")
                         st = await analisar(pg, a.foto)
                         confere("pronta" in st, f"análise concluída ({st})")
+                        await pg.click("#revisao summary")
+                        for tipo in ["acne", "spots", "scars", "pelos"]:
+                            await pg.select_option("#tipoPonto", tipo)
+                            confere(bool(await pg.inner_text("#numPonto")), f"revisão de {tipo}")
+                        confere("Revisar pontos" in await pg.inner_text("#cards"), "triagem comercial sem grau automático")
+                        await testar_rugas(pg)
                         await pg.click("#bPdf"); await baixar_pdf(pg, a.saida, "avaliacao")
                         for data, rot in [("2026-01-01", "Linha de base"), ("2026-02-01", "Reavaliação")]:
                             await pg.click("#side [data-go=analise]"); await pg.click("#bSave"); await pg.wait_for_timeout(300)
@@ -115,8 +189,13 @@ async def main(a):
                         await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
                         confere(await pg.is_visible("#cmpcv"), "comparação aparece com duas sessões")
                         await pg.locator("#cmpbox").screenshot(path=os.path.join(a.saida, "comparacao.png"))
+                        await pg.locator("[data-rugas]").first.click()
+                        confere("1 traçado" in await pg.inner_text("#rugTotals"), "reabertura da sessão com traçado")
+                        await pg.click("#rugCancel")
+                        confere("Traçados manuais" in await pg.inner_text("#cmpbox"), "comparação manual")
                         await pg.click("#cmpPdf"); await baixar_pdf(pg, a.saida, "evolucao")
                 await pg.screenshot(path=os.path.join(a.saida, f"{nome}_{modo}.png"))
+                await conferir_acompanhamento(pg, nome, modo, a.saida)
                 await ctx.close()
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
