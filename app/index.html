@@ -79,25 +79,38 @@ header h1{font-size:26px}
   <button class="so-comercial" id="pFold" aria-label="Recolher menu" aria-expanded="true">← Recolher menu</button><div class="sidefoot"><button class="nav" id="bConta" data-go="conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Conta<small id="whoName">Entrar no banco do estudo</small></span></button></div>
 </nav>
 <div id="mainCol"><section id="pro" data-grp="inicio" class="so-comercial">
-<div class="pTop"><div><div class="pK" id="pClinic"></div><h2 id="pHello"></h2></div><time id="pDate"></time></div>
+<div class="pTop"><div><div class="pK" id="pClinic"></div><h2 id="pHello"></h2></div><div class="jFlex"><time id="pDate"></time><button id="jTheme" aria-label="Alternar tema">☾ Escuro</button></div></div>
 <div class="pHero">
 <svg id="pMesh" viewBox="0 0 400 300" aria-hidden="true"></svg>
 <div class="pK">Mapa da Pele &nbsp; / &nbsp; PRO</div>
 <h2>Nova avaliação</h2>
 <p>Use uma foto frontal ou siga o guia de captura para repetir o enquadramento.</p>
-<div class="pActions"><button id="pNew">＋ &nbsp; Escolher foto</button><button id="pCamera">Abrir câmera</button></div>
+<div class="pActions"><button id="jNew">＋ Cadastrar paciente</button><button id="pNew">Escolher foto</button><button id="pCamera">Abrir câmera</button></div>
 </div>
+<div class="legado" id="legadoP" role="region" aria-label="Avaliações antigas" hidden></div>
 <div class="pStats">
 <div><span>Pacientes com avaliação</span><b id="pPeople">–</b></div>
 <div><span>Avaliações salvas</span><b id="pCount">–</b></div>
 <div><span>Reavaliações</span><b id="pReturn">–</b></div>
 </div>
+<div id="jSummary" class="panel">
+<div class="pTop"><h3>Últimos 30 dias</h3><span id="jTotal"></span></div>
+<svg id="jTrend" role="img" viewBox="0 0 600 54" preserveAspectRatio="none"></svg>
+<div class="pTop muted"><small id="jStart"></small><small>Hoje</small></div></div>
 <div class="pBottom">
 <div class="panel"><div class="pTop"><h3>Atividade recente</h3><button id="pAll">Histórico →</button></div>
 <div id="pRows" aria-live="polite"></div></div>
-<div class="panel"><h3>Continuar atendimento</h3><p id="pHint"></p><button id="pResume" class="primary" hidden>Retomar</button><button id="pFicha">Abrir ficha</button></div>
+<div class="panel"><h3>Continuar atendimento</h3><p id="pHint"></p><button id="pResume" class="primary" hidden>Retomar</button><button id="pFicha">Buscar paciente</button></div>
 </div>
-<p class="muted" id="pLocal"></p>
+<div class="pBottom">
+<div class="panel"><h3>Agenda de reavaliações</h3><div id="jAgenda"></div></div>
+<div class="panel"><h3>Pacientes por código</h3><input id="jFind" type="search" maxlength="20" placeholder="Buscar código" aria-label="Buscar paciente pelo código"><div id="jList"></div></div>
+</div>
+<div id="jStorage" role="status"></div><p class="muted" id="pLocal"></p>
+<details class="panel" id="jHelp"><summary>Primeiros passos e opinião</summary>
+<ol><li>Cadastre o paciente com código exclusivo. Confira a ficha e o consentimento.</li><li>Use luz uniforme, rosto de frente e expressão neutra. Revise a imagem antes de salvar.</li><li>Informe o procedimento e a data de retorno. Personalize o relatório em Conta.</li></ol>
+<label>Opinião opcional sobre o aplicativo. Não inclua dados de pacientes.<textarea id="jOpinion" rows="2" maxlength="500"></textarea></label>
+<button id="jCopy">Copiar opinião</button> <button id="jSkip">Concluir orientações</button><span id="jAck" role="status"></span></details>
 </section>
 
 <header>
@@ -113,6 +126,10 @@ header h1{font-size:26px}
   </div>
 </header>
 <div id="msg" aria-live="polite"></div>
+<div id="jFlow" class="so-comercial" data-grp="ficha analise captura acomp" hidden>
+<div class="jFlex"><strong id="jCode"></strong><span id="jStep"></span></div>
+<div class="jFlex"><button id="jRecord">Ficha</button><button id="jUpload">Nova foto</button><button id="jCam">Câmera</button><button id="jTrack">Histórico</button><button id="jEnd">Encerrar seleção</button></div>
+</div>
 
 <style>
 .mob{display:none}@media(max-width:820px){.dsk{display:none}.mob{display:inline}}
@@ -333,6 +350,7 @@ td.up{background:color-mix(in srgb,#d9534f 22%,transparent)}td.dn{background:col
 .warn{margin:8px 0;padding:8px 12px;border-left:3px solid #e8a23a;background:color-mix(in srgb,#e8a23a 10%,transparent);border-radius:6px;font-size:14px}
 </style>
 <section id="trk" data-grp="acomp" hidden>
+  <div class="legado" id="legadoT" role="region" aria-label="Avaliações antigas" hidden></div>
   <div class="panel">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end">
       <h2 style="font-size:18px">Participantes e sessões</h2>
@@ -609,6 +627,12 @@ body[data-modo=comercial] #side .nav{min-height:48px}
 body[data-modo=comercial] #side .nav[aria-current=page]{background:#e2efec;color:#07595c}
 body[data-modo=comercial] #brandVer{font-size:11px}
 body[data-modo=comercial] #mainCol button{min-height:44px!important}
+/* avaliações antigas (antes da 1.1) */
+.legado{border:1px solid #F0D7B4;background:var(--warnbg);color:var(--ink);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:15px}
+.legado p{margin:6px 0}.legado .legWarn{color:var(--warn);font-weight:600}
+.legado label{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}.legado input{width:20px;height:20px;flex:none;margin-top:1px}
+.legado .legBtns{display:flex;gap:8px;flex-wrap:wrap}
+body.jDark[data-modo=comercial] .legado{background:#33291a;border-color:#6b5230}body.jDark[data-modo=comercial] .legado .legWarn{color:#f0b46a}
 #pro{max-width:1230px;margin:auto;padding:clamp(18px,3.6vw,52px);padding-top:30px}
 .pTop,.pActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pK{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:var(--acc);overflow-wrap:anywhere}
@@ -682,6 +706,37 @@ body[data-modo=comercial] #viewer>.tools:first-child button{padding:6px 10px}
 <div class="pTop"><img id="pLogo" alt="" hidden><strong id="pName"></strong><button id="pExit">Sair da apresentação</button></div>
 <div id="pGrid"><canvas id="pPhoto" aria-label="Foto da avaliação atual"></canvas><div><h2>Índices do rosto</h2><div id="pValues"></div><small>Escala relativa de 0 a 100. Compare fotos da mesma pessoa em condições semelhantes. Os índices não são um diagnóstico.</small></div></div>
 </dialog>
+<style>.jFlex,#jFlow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jFlow{justify-content:space-between;margin:10px auto 16px;max-width:1270px;border-radius:14px;border:1px solid var(--line);padding:12px;background:var(--panel)}
+#jFlow span,#jStorage,#jList span,#jAgenda span{font-size:13px;color:var(--mute)}
+#jFlow button{padding:6px 11px}
+#jUpload,#jNew{font-weight:600}
+#jSummary{margin-bottom:16px!important}
+#jTrend{width:100%;height:54px;display:block;margin:8px auto}
+#jSummary .pTop,#jTotal{font-size:14px}
+#jAgenda,#jList{margin-top:12px;max-height:210px;overflow:auto;color:var(--mute)}
+#jFind,#jOpinion{width:100%;border:1px solid var(--line2);border-radius:10px;padding:11px;background:var(--panel);margin-top:10px;min-height:44px}
+#jList button,#jAgenda button{width:100%;justify-content:space-between;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-wrap:anywhere}
+#jList button:hover,#jAgenda button:hover{background:var(--accsoft)}
+#jHelp summary{cursor:pointer;min-height:44px;font-weight:600}
+#jHelp label{display:block}
+#jHelp button{margin-top:8px}
+#jNew{background:#efd8ad;color:#143f42;border-color:#efd8ad}
+#pro .pStats span:before{content:'';display:inline-block;width:8px;height:8px;background:#1b9d94;border-radius:50%;margin-right:7px}
+#pro .pStats>div:nth-child(2) span:before{background:#c49e58}
+#pro .pStats>div:nth-child(3) span:before{background:#6f88b4}
+#pMesh{mask-image:linear-gradient(90deg,transparent,#000 20%)}
+#pMesh .scan{animation:passagem 5s ease-in-out infinite alternate}
+@keyframes passagem{from{transform:translateY(35px)}to{transform:translateY(265px)}}
+@media(prefers-reduced-motion:reduce){#pMesh .scan{display:none}}
+body.jDark[data-modo=comercial]{color-scheme:dark;--bg:#0c2024;--panel:#142e32;--ink:#effaf6;--ink2:#d2e9e7;--mute:#aec4c3;--line:#2d4c50;--line2:#426164;--soft:#213e42;--acc:#83dacf;--accdk:#9deadd;--accink:#0d3030;--accsoft:#204c4c}
+.jDark #pro .panel,.jDark #pro .pStats>div,.jDark #viewer>.tools:first-child,.jDark #mainCol :is(input,textarea,select){background:var(--panel);color:var(--ink)}
+.jDark #side .brand svg path,.jDark #side .brand svg circle{stroke:var(--acc)}
+.jDark #side .brand b:after{color:#f6dbac!important}
+.jDark #side .nav[aria-current=page],.jDark .pillmodo{color:#104a4c!important}
+.jDark #pStage,.jDark #rugDlg,.jDark #revisao,.jDark #pdfdlg{--panel:#fff;--ink:#103739;--ink2:#214349;--line:#d1e3df;--acc:#0a585c;--mute:#45615e;color:#103739;color-scheme:light}
+@media(max-width:740px){#pMesh{width:53%;height:51%;top:9px;right:-10%;opacity:.94}#pro .pHero p{max-width:66%}#pDate{display:none}#jTheme{padding:6px 9px}#jFlow{margin:8px 12px}#jNew{flex-basis:100%;justify-content:center}.pActions #pCamera,.pActions #pNew{flex:1;justify-content:center}}
+</style>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
@@ -695,6 +750,7 @@ function go(sec){if(!SEC[sec])sec='analise';if(document.body.dataset.auth!='ok')
   const mudou=document.body.dataset.sec!=sec;document.body.dataset.sec=sec;$('secTitle').textContent=SEC[sec];
   document.querySelectorAll('#side .nav').forEach(b=>b.setAttribute('aria-current',b.dataset.go==sec?'page':'false'));
   if(sec==='inicio'){msg('');pCarregar()}
+  if(MODO==='comercial'){if(sec!=='ficha')jFicha++;jFluxo(sec)}
   if(mudou)window.scrollTo({top:0})}
 const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -1026,9 +1082,9 @@ async function analyze(img,opts={}){
   const itaG=ITA_G.find(g=>ita>g[0])[1];
 
   pAtual=true;$('rugOpen').textContent='Marcar rugas';
-  A={proConta:EU?.id,W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
+  A={paciente:opts.paciente||null,proConta:EU?.id,W,H,N,pelos,geometria:skin,base,baseC,sCan,crop:{x0,y0,cw,ch,k},lm,skin:sk,skinUse:sk,skE,valid,spec,zone,zoneOf,UV,L,Bb,Lsh,Mel,Hb,MelMed,HbMed,mDiff,tex,
      wrC:wr,wr,pg,sh:shn,acneC:acne,acne,spots,scars,pxmm,ita,itaG,wb,cb,src:'classic',ai:null,sRaw,opts};
-  computeStats();const zones=A.zones;
+  jFluxo('revisao');computeStats();const zones=A.zones;
 
   // qualidade
   const q=[];
@@ -1266,14 +1322,21 @@ $('bCopy').onclick=async()=>{
 
 /* ---------- entrada ---------- */
 async function handle(f){
+  const paciente=jCodigo;
   if(!f||!f.type.startsWith('image/')){msg('Escolha um arquivo de imagem (JPG ou PNG).');return}
   const img=new Image();img.src=URL.createObjectURL(f);
   try{await img.decode()}catch(e){msg('Não consegui abrir esta imagem. Se for HEIC do iPhone, exporte como JPG.');return}
-  lastImg=img;await runAnalyze(img,{});
+  await runAnalyze(img,{paciente});
 }
 async function runAnalyze(img,opts){
   go('analise');
-  try{await analyze(img,opts)}catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e));return}
+  if(jOcupado)return;
+  jOcupado=true;
+  const anterior=A;
+  if(img===lastImg)opts.paciente=A?.paciente||null;
+  try{await analyze(img,opts);if(A===anterior)return;lastImg=img;jCodigo=A.paciente}
+  catch(e){console.error(e);status('Erro na análise.');msg('A análise falhou neste navegador: '+(e&&e.message||e));return}
+  finally{jOcupado=false}
   if(aiAuto()&&A&&!A.ai)await useSource('ai');
 }
 $('file').onchange=e=>handle(e.target.files[0]);
@@ -1404,14 +1467,30 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.0.0',ALG_VERSION='0.8.0';
+const APP_VERSION='1.1.0',ALG_VERSION='0.8.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
-function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
-const dbReady=idbOpen().then(d=>{DB.db=d}).catch(e=>{console.warn(e);DB.ok=false});
+function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+// A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
+let donoLocal=null,abrindo=null;
+function chavePro(k){return k+':'+(EU?.id||'sem-conta')}
+async function obterBase(){
+  const id=EU?.id;
+  if(!id||id!==PERFIL?.id||(donoLocal&&id!==donoLocal))throw Error('Entre novamente para abrir o histórico.');
+  donoLocal=id;
+  if(!abrindo)abrindo=idbOpen(id).then(d=>{DB.db=d}).catch(()=>{DB.ok=false});
+  await abrindo;
+  if(EU?.id!==id||PERFIL?.id!==id)throw Error('Sessão encerrada.');
+}
+function trocarConta(){
+  document.body.hidden=true;
+  DB.db?.close();EU=null;PERFIL=null;
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  location.reload();
+}
 function txp(store,mode,fn){return new Promise((res,rej)=>{const t=DB.db.transaction(store,mode),req=fn(t.objectStore(store));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-async function dbPut(store,v){await dbReady;if(!DB.ok){DB.mem[store].set(v.code&&store=='participants'?v.code:v.id,v);return}await txp(store,'readwrite',s=>s.put(v))}
-async function dbAll(store){await dbReady;if(!DB.ok)return[...DB.mem[store].values()];return txp(store,'readonly',s=>s.getAll())}
-async function dbDel(store,k){await dbReady;if(!DB.ok){DB.mem[store].delete(k);return}await txp(store,'readwrite',s=>s.delete(k))}
+async function dbPut(store,v){await obterBase();if(!DB.ok){DB.mem[store].set(v.code&&store=='participants'?v.code:v.id,v);return}await txp(store,'readwrite',s=>s.put(v))}
+async function dbAll(store){await obterBase();if(!DB.ok)return[...DB.mem[store].values()];return txp(store,'readonly',s=>s.getAll())}
+async function dbDel(store,k){await obterBase();if(!DB.ok){DB.mem[store].delete(k);return}await txp(store,'readwrite',s=>s.delete(k))}
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
 const fmtD=d=>{const [y,m,dd]=String(d).split('-');return dd&&m?`${dd}/${m}/${y}`:String(d)};
@@ -1428,25 +1507,39 @@ function markedCanvas(){
 
 /* ---------- salvar sessão ---------- */
 async function openSave(){
-  if(!A)return;const ps=(await dbAll('participants')).sort((a,b)=>a.code.localeCompare(b.code));
+  if(!A||jOcupado)return;const analiseEscolhida=A;const ps=(await dbAll('participants')).sort((a,b)=>a.code.localeCompare(b.code));
   const box=$('savebox');box.hidden=false;
   box.innerHTML=`<label>Participante<select id="svP">${ps.map(p=>`<option value="${esc(p.code)}">${esc(p.code)}</option>`).join('')}<option value="__novo">Novo participante…</option></select></label>
     <label id="svNewL" ${ps.length?'hidden':''}>Código do novo participante (ex.: P001, sem nomes)<input id="svNew" maxlength="20" autocomplete="off" placeholder="P001"></label>
     <label>Data da sessão<input type="date" id="svD" value="${today()}"></label>
     <label>Momento<input id="svR" list="svRL" placeholder="Linha de base"><datalist id="svRL"><option value="Linha de base"><option value="Reavaliação"><option value="Pós-intervenção"><option value="Seguimento"></datalist></label>
+    <label class="so-comercial">Procedimento (opcional, local)<input id="jProc" maxlength="80"></label>
+    <label class="so-comercial">Próxima avaliação (local)<input type="date" id="jNext"></label>
     <label>Observação (opcional)<input id="svN" maxlength="200"></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="svOk" class="primary">Salvar sessão</button><button id="svX">Cancelar</button></div>
     <p class="muted" style="font-size:13px;margin:0">Salva a foto do rosto com cor corrigida, as marcações, os 478 pontos e todos os índices, com a versão do algoritmo (${ALG_VERSION}).</p>`;
   if(!ps.length)$('svP').value='__novo';
+  if(MODO==='comercial'&&A.paciente&&!ps.length){box.hidden=true;return msg('Confira a ficha antes de salvar esta avaliação.')}
+  if(MODO==='comercial'&&ps.length){
+    const codigo=A.paciente;
+    if(codigo&&!ps.some(p=>p.code===codigo)){box.hidden=true;return msg('Confira a ficha antes de salvar esta avaliação.')}
+    if(codigo)$('svP').value=codigo;
+    else{$('svP').add(new Option('Selecione o código',''),0);$('svP').value=''}
+    if(codigo&&$('svP').value===codigo)$('svP').disabled=true;
+  }
   $('svP').onchange=()=>{$('svNewL').hidden=$('svP').value!='__novo'};
   $('svX').onclick=()=>{box.hidden=true};
   $('svOk').onclick=async()=>{
-    let code=$('svP').value;if(code=='__novo')code=$('svNew').value.trim().toUpperCase();
+    if(A!==analiseEscolhida||jOcupado){box.hidden=true;return msg('A análise mudou. Confira a foto e abra o salvamento novamente.')}
+    if(MODO==='comercial'&&$('jNext').value&&$('jNext').value<=($('svD').value||today()))return msg('A reavaliação deve ser posterior à sessão.');
+    let code=$('svP').value;
+    if(MODO==='comercial'&&code==='__novo'&&ps.some(p=>p.code===$('svNew').value.trim().toUpperCase()))return msg('Código já utilizado. Selecione o registro existente ou use outro código.');
+    if(code=='__novo')code=$('svNew').value.trim().toUpperCase();
     if(!/^[A-Z0-9_-]{1,20}$/.test(code)){msg('Use um código de 1 a 20 letras, números, hífen ou sublinhado (ex.: P001). Não use nomes.');return}
     $('svOk').disabled=true;
     try{
       if(!ps.find(p=>p.code==code))await dbPut('participants',{code,criadoEm:new Date().toISOString()});
-      const s={revisaoRugas:A.revisaoRugas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
+      const s={...(MODO==='comercial'?{procedimentoLocal:$('jProc').value.trim(),retornoLocal:$('jNext').value}:{}),revisaoRugas:A.revisaoRugas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),code,data:$('svD').value||today(),rotulo:$('svR').value.trim()||'Sessão',nota:$('svN').value.trim(),
         versao:ALG_VERSION,deteccao:A.src,calibracao:A.wb.cal?A.wb.cal.kind:'branco dos olhos',dE:A.wb.cal&&A.wb.cal.dE!=null?+A.wb.cal.dE.toFixed(2):null,
         W:A.W,H:A.H,pxmm:+A.pxmm.toFixed(2),ita:+A.ita.toFixed(1),hayG:A.hayG,half:A.half,G:A.G,counts:A.counts,sharp:+(A.sharp||0).toFixed(2),
         zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
@@ -1454,7 +1547,7 @@ async function openSave(){
         lesoes:[...A.acne.map(k=>['acne',k]),...A.spots.map(k=>['mancha',k]),...A.scars.map(k=>['relevo',k])].map(([t,k])=>({tipo:t,x:+k.cx.toFixed(1),y:+k.cy.toFixed(1),dmm:+(2*Math.sqrt(k.n/Math.PI)/A.pxmm).toFixed(2),zona:A.zone[clamp(Math.round(k.cy),0,A.H-1)*A.W+clamp(Math.round(k.cx),0,A.W-1)]||0})),
         wrMask:await (async()=>{const c=cnv(A.W,A.H),x=c.getContext('2d'),im=x.createImageData(A.W,A.H);for(let i=0;i<A.W*A.H;i++)if(A.wr[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=255;im.data[i*4+3]=255}x.putImageData(im,0,0);return toBlob(c,'image/png')})(),
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
-      await dbPut('sessions',s);pAtual=false;box.hidden=true;
+      await dbPut('sessions',s);A.paciente=code;pAtual=false;box.hidden=true;
       msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);
       enviarSessaoSilenciosa(s);
       await openTrk(code);
@@ -1467,7 +1560,7 @@ let TRK={code:null,sel:[],vista:'lado'};
 async function openTrk(code,noScroll){
   go('acomp');
   $('trk').hidden=false;if(!DB.ok)$('trkNote').textContent='O armazenamento deste navegador não está disponível: os dados valem só enquanto a aba estiver aberta. Use o backup.';
-  const ps=await dbAll('participants'),ss=await dbAll('sessions');
+  const ps=await dbAll('participants'),ss=await dbAll('sessions');mostrarLegado();
   const by=c=>ss.filter(s=>s.code==c).sort((a,b)=>(a.data+a.criadoEm).localeCompare(b.data+b.criadoEm));
   if(code)TRK.code=code;if(!ps.find(p=>p.code==TRK.code))TRK.code=ps[0]?.code||null;
   $('plist').innerHTML=ps.length?ps.sort((a,b)=>a.code.localeCompare(b.code)).map(p=>{const l=by(p.code);return`<button data-c="${esc(p.code)}" aria-pressed="${p.code==TRK.code}"><b>${esc(p.code)}</b><small>${l.length} ${l.length==1?'sessão':'sessões'}${l.length?' · última '+esc(fmtD(l[l.length-1].data)):''}</small></button>`}).join('')
@@ -1480,11 +1573,12 @@ async function openTrk(code,noScroll){
 }
 function renderDetail(list){
   TRK.listRugas=list;
+  if(MODO==='comercial'){jCodigo=TRK.code||null;jFluxo('acomp')}
   const el=$('pdetail');if(!TRK.code){el.innerHTML='';return}
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><h3 style="font-size:20px;margin:0">${esc(TRK.code)}</h3><button data-ficha="${esc(TRK.code)}">Ficha: identificação e anamnese</button></div>
     ${list.length>=2?'<svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button class="so-comercial" data-apresentar="${esc(s.id)}">Apresentar</button> <button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}${MODO==='comercial'?'<small style="display:block">'+esc(s.procedimentoLocal||'')+(s.retornoLocal?' · Retorno '+esc(fmtD(s.retornoLocal)):'')+'</small>':''}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button class="so-comercial" data-apresentar="${esc(s.id)}">Apresentar</button> <button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
@@ -1495,7 +1589,7 @@ function renderDetail(list){
     const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
     const d=e.target.closest('button[data-del]');if(!d)return;
     if(d.dataset.confirm){await dbDel('sessions',d.dataset.del);TRK.sel=TRK.sel.filter(x=>x!=d.dataset.del);
-      const rest=(await dbAll('sessions')).filter(s=>s.code==TRK.code);if(!rest.length)await dbDel('participants',TRK.code);openTrk(TRK.code);return}
+      const rest=(await dbAll('sessions')).filter(s=>s.code==TRK.code);if(!rest.length&&MODO==='pesquisa')await dbDel('participants',TRK.code);openTrk(TRK.code);return}
     d.dataset.confirm='1';d.textContent='Confirmar exclusão'};
   el.onchange=e=>{const c=e.target.closest('input[data-sel]');if(!c)return;const id=c.dataset.sel;
     TRK.sel=c.checked?[...TRK.sel.filter(x=>x!=id),id].slice(-2):TRK.sel.filter(x=>x!=id);renderDetail(list)};
@@ -1568,8 +1662,8 @@ async function compare(a,b){
 
 /* ---------- relatório em PDF com a marca do profissional (Sprint 12) ---------- */
 const MARCA_KEY='mdp-marca';
-function lerMarca(){try{const m=JSON.parse(localStorage.getItem(MARCA_KEY)||'null');return m&&typeof m=='object'?m:{}}catch(e){return{}}}
-function gravarMarca(m){try{localStorage.setItem(MARCA_KEY,JSON.stringify(m));return true}catch(e){return false}}
+function lerMarca(){try{const m=JSON.parse(localStorage.getItem(chavePro(MARCA_KEY))||'null');return m&&typeof m=='object'?m:{}}catch(e){return{}}}
+function gravarMarca(m){try{localStorage.setItem(chavePro(MARCA_KEY),JSON.stringify(m));return true}catch(e){return false}}
 const itaGrupo=v=>[[55,'muito clara'],[41,'clara'],[28,'intermediária'],[10,'morena (bronzeada)'],[-30,'marrom'],[-999,'escura']].find(g=>v>g[0])[1];
 // Revisão clínica local. Não altera máscaras automáticas nem anotações cegas de pesquisa.
 const rCV=$('rugCanvas'), rDlg=$('rugDlg'), rFmt=n=>Number.isFinite(n)?n.toFixed(1).replace('.',','):'–';
@@ -2007,19 +2101,77 @@ const b64=async blob=>{const u=new Uint8Array(await blob.arrayBuffer());let s=''
 $('bBackup').onclick=async()=>{
   const ps=await dbAll('participants'),ss=await dbAll('sessions');if(!ss.length&&!ps.length){msg('Nada para salvar ainda.');return}
   status('Preparando o backup…');
-  const out={app:'mapa-da-pele',formato:1,versao:ALG_VERSION,exportadoEm:new Date().toISOString(),participants:ps,sessions:[]};
+  const out={app:'mapa-da-pele',formato:2,profissional:EU.id,versao:ALG_VERSION,exportadoEm:new Date().toISOString(),participants:ps,sessions:[]};
   for(const s of ss)out.sessions.push({...s,img:await b64(s.img),mk:await b64(s.mk),wrMask:s.wrMask?await b64(s.wrMask):null});
   await saveFile(`mapa-da-pele-backup-${today()}.json`,JSON.stringify(out),'application/json');status('Backup pronto.')};
 $('restore').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
+  const f=e.target.files[0];if(!f)return;e.target.value='';msg('');
   try{const j=JSON.parse(await f.text());if(j.app!='mapa-da-pele')throw new Error('arquivo não é um backup do Mapa da Pele');
+    if(j.profissional&&j.profissional!==EU.id)throw Error('Este backup pertence a outra conta.');
+    if(!j.profissional&&!confirm('Backup antigo sem titular. Confirme que todos os registros pertencem à sua conta e que verificou os códigos.'))return;
+    const existentes=await dbAll('participants');
+    if(existentes.some(p=>(j.participants||[]).some(q=>q.code===p.code))||(await dbAll('sessions')).some(s=>(j.sessions||[]).some(q=>q.id===s.id||q.code===s.code)))throw Error('Há códigos ou sessões já existentes. Restauração cancelada para evitar sobreposição.');
     const unb=(s,t='image/jpeg')=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:t})};
     for(const p of j.participants||[])if(/^[A-Z0-9_-]{1,20}$/.test(p.code))await dbPut('participants',{code:p.code,criadoEm:p.criadoEm});
     let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
     status(`Backup restaurado: ${n} sessões.`);openTrk()}
   catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
+/* ---------- avaliações salvas antes da 1.1 ----------
+   A base antiga 'mapa-da-pele' não identifica o profissional. Ela nunca é atribuída por inferência:
+   o profissional confirma que as avaliações são dele, e só então elas são copiadas para a base da conta.
+   A base antiga não é alterada nem apagada. Códigos que já existem na conta não são trazidos (evita misturar pacientes). */
+function abrirLegado(){return new Promise(res=>{try{
+  const r=indexedDB.open('mapa-da-pele');let novo=false;
+  r.onupgradeneeded=()=>{novo=true;r.transaction.abort()};   // não existia: aborta para não criar a base
+  r.onsuccess=()=>{const d=r.result;if(novo||!d.objectStoreNames.contains('sessions')){d.close();res(null)}else res(d)};
+  r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+async function lerLegado(){const d=await abrirLegado();if(!d)return null;
+  const tudo=st=>new Promise((res,rej)=>{if(!d.objectStoreNames.contains(st))return res([]);const q=d.transaction(st).objectStore(st).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)});
+  try{const [ps,ss]=await Promise.all([tudo('participants'),tudo('sessions')]);return{ps,ss}}finally{d.close()}}
+const chaveLegado=()=>chavePro('mdp-legado');
+async function planoLegado(){
+  if(!EU?.id||PERFIL?.id!==EU.id||lsGet(chaveLegado()))return null;
+  const dono=lsGet('mdp-legado-dono');if(dono&&dono!==EU.id)return null;   // já trazidas por outra conta deste navegador
+  let L;try{L=await lerLegado()}catch(e){return null}
+  if(!L||(!L.ss.length&&!L.ps.length))return null;
+  const [ps,ss]=await Promise.all([dbAll('participants'),dbAll('sessions')]);
+  const ids=new Set(ss.map(s=>s.id)),cods=new Set([...ps.map(p=>p.code),...ss.map(s=>s.code)]);
+  const pend=L.ss.filter(s=>!ids.has(s.id));
+  const conflito=[...new Set(pend.filter(s=>cods.has(s.code)).map(s=>s.code))].sort();
+  const sessoes=pend.filter(s=>!conflito.includes(s.code));
+  const pacientes=[...new Set([...L.ps.map(p=>p.code),...sessoes.map(s=>s.code)])].filter(c=>!cods.has(c)).sort();
+  if(!sessoes.length&&!pacientes.length){if(!conflito.length)lsSet(chaveLegado(),'importado');return conflito.length?{sessoes,pacientes,conflito,L}:null}
+  return{sessoes,pacientes,conflito,L}}
+async function mostrarLegado(){
+  const alvos=['legadoP','legadoT'].map(id=>$(id)).filter(Boolean);
+  const P=await planoLegado().catch(()=>null);
+  for(const el of alvos){el.hidden=true;el.replaceChildren()}
+  if(!P||!(P.sessoes.length||P.pacientes.length))return;
+  const lista=P.pacientes.length>8?P.pacientes.slice(0,8).join(', ')+'…':P.pacientes.join(', ');
+  const nome=esc(PERFIL?.nome||EU?.email||'sua conta');
+  for(const el of alvos){
+    el.innerHTML=`<b>Encontramos avaliações salvas antes desta versão</b>
+      <p>Neste navegador há ${P.sessoes.length} ${P.sessoes.length==1?'sessão':'sessões'} de ${P.pacientes.length} ${P.pacientes.length==1?'paciente':'pacientes'}${lista?` (${esc(lista)})`:''} gravadas sem identificação do profissional. Elas só aparecem no seu histórico depois que você as trouxer. A base antiga continua guardada.</p>
+      ${P.conflito.length?`<p class="legWarn">Os códigos ${esc(P.conflito.join(', '))} já existem na sua conta e não serão trazidos, para não misturar pacientes.</p>`:''}
+      <label><input type="checkbox" class="legOk"> Confirmo que estas avaliações foram feitas por mim e pertencem à conta de ${nome}.</label>
+      <div class="legBtns"><button class="primary legGo" disabled>Trazer para minha conta</button><button class="legNo">Não são minhas</button></div>`;
+    el.hidden=false;
+    el.querySelector('.legOk').onchange=e=>{el.querySelector('.legGo').disabled=!e.target.checked};
+    el.querySelector('.legNo').onclick=()=>{lsSet(chaveLegado(),'oculto');alvos.forEach(a=>{a.hidden=true;a.replaceChildren()});status('Aviso das avaliações antigas ocultado para esta conta.')};
+    el.querySelector('.legGo').onclick=()=>trazerLegado(el)}}
+async function trazerLegado(el){
+  const bt=el.querySelector('.legGo');bt.disabled=true;bt.textContent='Trazendo…';
+  try{const P=await planoLegado();if(!P)return;
+    const quando=new Date().toISOString();
+    for(const c of P.pacientes){const p=P.L.ps.find(q=>q.code===c);await dbPut('participants',{...(p||{code:c,criadoEm:quando}),importadoEm:quando})}
+    let n=0;for(const s of P.sessoes){await dbPut('sessions',{...s,importadoEm:quando});n++}
+    lsSet(chaveLegado(),'importado');lsSet('mdp-legado-dono',EU.id);
+    for(const a of ['legadoP','legadoT'].map(id=>$(id)).filter(Boolean)){a.hidden=true;a.replaceChildren()}
+    status(`${n} ${n==1?'sessão trazida':'sessões trazidas'} para sua conta (${P.pacientes.length} ${P.pacientes.length==1?'paciente':'pacientes'}). A base antiga continua guardada neste navegador.`);
+    if(document.body.dataset.sec==='inicio')pCarregar();else openTrk(undefined,true)}
+  catch(err){msg('Não foi possível trazer as avaliações antigas: '+(err&&err.message||err));bt.disabled=false;bt.textContent='Trazer para minha conta'}}
 $('bSave').onclick=openSave;$('bNovoP').onclick=()=>openFicha(null);$('bTrk').onclick=()=>openTrk();$('bTrkClose').onclick=()=>{$('trk').hidden=true};
-window.addEventListener('resize',()=>{if(!$('trk').hidden&&$('trend'))openTrk(TRK.code)});
+window.addEventListener('resize',()=>{if(document.body.dataset.sec==='acomp'&&!$('trk').hidden&&$('trend'))drawTrend(TRK.listRugas)});
 
 
 /* ================= Sprint 5: marcação por especialista, lesões e concordância ================= */
@@ -2029,7 +2181,7 @@ let ANN=null;
 async function openAnn(s){
   ANN={s,tool:'acne',lesoes:[],rugas:[],hist:[],img:await createImageBitmap(s.img),mk:await createImageBitmap(s.mk),drawing:null};
   $('annTitle').textContent=`${s.code} · ${fmtD(s.data)} (${s.rotulo})`;
-  $('annAv').value=lsGet('mdp-avaliador');loadAv();
+  $('annAv').value=lsGet(chavePro('mdp-avaliador'));loadAv();
   const c=$('anncv');c.width=s.W;c.height=s.H;$('annShow').checked=false;$('annRes').innerHTML='';
   go('acomp');$('annsec').hidden=false;drawAnn();$('annsec').scrollIntoView({behavior:'smooth'});
 }
@@ -2062,7 +2214,7 @@ $('annClose').onclick=()=>{$('annsec').hidden=true;ANN=null};
 $('annSave').onclick=async()=>{
   if(!ANN)return;const av=$('annAv').value.trim().toUpperCase();
   if(!/^[A-Z0-9_-]{1,12}$/.test(av)){msg('Informe o código do avaliador (ex.: AV1), sem nomes.');return}
-  lsSet('mdp-avaliador',av);ANN.dirty=false;ANN.s.anotacoes={...(ANN.s.anotacoes||{}),[av]:{lesoes:ANN.lesoes,rugas:ANN.rugas,data:new Date().toISOString()}};
+  lsSet(chavePro('mdp-avaliador'),av);ANN.dirty=false;ANN.s.anotacoes={...(ANN.s.anotacoes||{}),[av]:{lesoes:ANN.lesoes,rugas:ANN.rugas,data:new Date().toISOString()}};
   try{await dbPut('sessions',ANN.s);status(`Marcação de ${av} salva.`);showAgreement(av);if(!$('trk').hidden)openTrk(ANN.s.code,true)}catch(e){msg('Não foi possível salvar a marcação: '+(e&&e.message||e))}};
 
 /* concordância entre fontes: lesões por pareamento (tolerância 2 mm) e rugas por F1 com tolerância de 1 mm */
@@ -2117,7 +2269,7 @@ function kappaQ(a,b,c=5){const O=Array.from({length:c},()=>Array(c).fill(0));a.f
   for(let i=0;i<c;i++)for(let j=0;j<c;j++){const w=((i-j)/(c-1))**2;num+=w*O[i][j];den+=w*ra[i]*cb[j]/n}return den>0?1-num/den:null}
 const iccTxt=v=>v==null?'–':v.toFixed(2).replace('.',',')+(v>=.9?' (excelente)':v>=.75?' (boa)':v>=.5?' (moderada)':' (ruim)');
 const f1v=v=>v==null||isNaN(v)?'–':Math.round(v*100)+'%',n1=v=>v==null||isNaN(v)?'–':v.toFixed(1).replace('.',',');
-function getMDC(){try{return JSON.parse(localStorage.getItem('mdp-mdc-'+ALG_VERSION)||'null')}catch(e){return null}}
+function getMDC(){try{return JSON.parse(localStorage.getItem(chavePro('mdp-mdc-'+ALG_VERSION))||'null')}catch(e){return null}}
 async function openVal(){
   const box=$('valbox');box.hidden=false;
   const S=(await dbAll('sessions')).filter(s=>s.versao===ALG_VERSION).sort((a,b)=>(a.code+a.data+a.criadoEm).localeCompare(b.code+b.data+b.criadoEm));
@@ -2132,7 +2284,7 @@ async function openVal(){
     for(const it of itens){const a=pares.map(p=>it.f(p[0])),b=pares.map(p=>it.f(p[1])),ic=icc21(a.map((x,i)=>[x,b[i]])),ba=baStats(a,b);if(MET.find(m=>m.k==it.k))mdc[it.k]=+ba.mdc.toFixed(1);
       h+=`<tr><td>${esc(it.n)}</td><td class="n">${iccTxt(ic)}</td><td class="n">${n1(ba.vies)}</td><td class="n">${n1(ba.mdc)}</td></tr>`}
     h+=`</tbody></table></div><p class="muted" style="font-size:13px">MDC95: menor mudança entre duas sessões que supera o erro de medida (95%). A partir de agora, a comparação antes/depois destaca só variações acima desse valor.</p>`;
-    try{localStorage.setItem('mdp-mdc-'+ALG_VERSION,JSON.stringify({...mdc,pares:pares.length,em:new Date().toISOString()}))}catch(e){}
+    try{localStorage.setItem(chavePro('mdp-mdc-'+ALG_VERSION),JSON.stringify({...mdc,pares:pares.length,em:new Date().toISOString()}))}catch(e){}
   }else h+='<p class="muted" style="font-size:14px">São necessários ao menos 3 pares para calcular.</p>';
   const marc=S.filter(s=>s.anotacoes&&Object.keys(s.anotacoes).length);
   const avs=[...new Set(marc.flatMap(s=>Object.keys(s.anotacoes)))].sort();
@@ -2184,7 +2336,7 @@ async function nuvem(){
     s.onerror=()=>er(new Error('o cliente do banco não carregou'));document.head.appendChild(s)});
   SB=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data}=await SB.auth.getSession();EU=data.session?.user||null;
-  SB.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(ev=='PASSWORD_RECOVERY'){RECUPERAR=true;EU=u;setTimeout(()=>openConta(true));return}
+  SB.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(EU&&EU.id!==u?.id){trocarConta();return}if(ev=='PASSWORD_RECOVERY'){RECUPERAR=true;EU=u;setTimeout(()=>openConta(true));return}
     if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;quem()}});   // saída (inclusive em outra aba) cai no portão e volta para a tela de entrada
   return SB}
 function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':'Entrar no banco do estudo';
@@ -2241,7 +2393,7 @@ function formPerfil(P){return `<div class="fgrid">
       <label>Instituição<input id="pfI" value="${esc(P.instituicao||'')}"></label>
       <label>Telefone<input id="pfT" value="${esc(P.telefone||'')}" inputmode="tel" autocomplete="tel"></label>
     </div>`}
-async function sair(){try{await SB.auth.signOut()}catch(e){}EU=null;PERFIL=null;MODO_ENTRADA='entrar';try{localStorage.removeItem(PERFIL_CACHE)}catch(e){}
+async function sair(){try{const r=await SB.auth.signOut();if(r?.error)throw r.error}catch(e){msg('Falha ao sair. Tente novamente antes de trocar de usuário.');return}if(EU){trocarConta();return}EU=null;PERFIL=null;MODO_ENTRADA='entrar';try{localStorage.removeItem(PERFIL_CACHE)}catch(e){}
   $('ficha').hidden=true;$('admin').hidden=true;msg('');openConta(true)}
 function ligarPerfil(primeiro){
   $('pfOk').onclick=async()=>{
@@ -2329,14 +2481,19 @@ async function openConta(noScroll){
 /* ---------- ficha do participante ---------- */
 async function pronto(){await nuvem();if(!EU)throw new Error('entre na sua conta primeiro (botão Conta)');if(!PERFIL&&!(await carregarPerfil()))throw new Error('complete seu cadastro de profissional (botão Conta)');}
 async function openFicha(code){
-  go('ficha');
+  if(MODO==='comercial')jCodigo=code||null;
+  const geracao=++jFicha;go('ficha');
   $('ficha').hidden=false;$('fBody').innerHTML='<p class="muted">Carregando…</p>';$('fTabs').innerHTML='';$('ficha').scrollIntoView({behavior:'smooth'});
   try{await pronto()}catch(e){$('fBody').innerHTML=`<p class="warn">${esc(e.message?.startsWith('entre')||e.message?.startsWith('complete')?'Para abrir a ficha, '+e.message+'.':erroNuvem(e))}</p>`;return}
+  if(geracao!==jFicha)return;
   FICHA.code=code||null;FICHA.p=null;FICHA.tab='id';
-  if(code){const {data,error}=await SB.from('mdp_participantes').select('id,codigo,situacao,profissional_id').eq('codigo',code).maybeSingle();
+  if(code){let consulta=SB.from('mdp_participantes').select('id,codigo,situacao,profissional_id').eq('codigo',code);
+    if(MODO==='comercial')consulta=consulta.eq('profissional_id',EU.id);
+    const {data,error}=await consulta.maybeSingle();if(geracao!==jFicha)return;
     if(error){$('fBody').innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}FICHA.p=data}
   renderFicha()}
 function renderFicha(){
+  if(MODO==='comercial'){jCodigo=FICHA.p?.codigo||null;jFluxo('ficha')}
   $('fTitle').textContent=FICHA.p?'Ficha · '+FICHA.p.codigo:FICHA.code?'Ficha · '+FICHA.code+' (ainda não cadastrado)':'Novo participante';
   const tabs=[['id','Identificação'],['tcle','Consentimento'],['anam','Anamnese'],['proc','Procedimentos'],['ses','Sessões']];
   $('fTabs').innerHTML=tabs.map(([k,n],i)=>`<button role="tab" data-t="${k}" aria-pressed="${FICHA.tab==k}" ${!FICHA.p&&k!='id'?'disabled':''}><small>Etapa ${i+1}</small>${n}</button>`).join('');
@@ -2344,8 +2501,9 @@ function renderFicha(){
   ({id:fichaId,tcle:fichaTcle,anam:fichaAnam,proc:fichaProc,ses:fichaSes})[FICHA.tab]()}
 
 async function fichaId(){
-  const el=$('fBody');let I={};
+  const el=$('fBody'),registro=FICHA.p;let I={};
   if(FICHA.p){const {data,error}=await SB.rpc('mdp_ler_identificacao',{p_participante:FICHA.p.id});if(error){el.innerHTML=`<p class="warn">${esc(erroNuvem(error))}</p>`;return}I=data&&data[0]||{}}
+  if(registro!==FICHA.p||FICHA.tab!=='id')return;
   el.innerHTML=`<div class="fgrid">
     <label>Código do participante (sem nomes)<input id="idCod" value="${esc(FICHA.p?.codigo||FICHA.code||'')}" ${FICHA.p?'disabled':''} maxlength="20" placeholder="P001"></label>
     <label>Nome completo<input id="idNome" value="${esc(I.nome_completo||'')}" autocomplete="off"></label>
@@ -2381,6 +2539,7 @@ async function fichaId(){
         ocupacao:txtOrNull($('idOcu').value),telefone:txtOrNull($('idTel').value),email:txtOrNull($('idMail').value),cep:cep||null,cidade:txtOrNull($('idCid').value),
         uf:$('idUf').value||null,contato_emergencia:txtOrNull($('idEme').value)};
       const {error}=await SB.from('mdp_participantes_identificacao').upsert(row);if(error)throw error;
+      if(MODO==='comercial'&&!(await dbAll('participants')).some(p=>p.code===code))await dbPut('participants',{code,criadoEm:new Date().toISOString()});
       msg('');status(`Identificação de ${code} salva no banco.`);
       const novo=!document.querySelector('#fTabs [data-t="tcle"]:not([disabled])');if(novo)FICHA.tab='tcle';renderFicha();
     }catch(e){msg(erroNuvem(e))}finally{$('idOk')&&($('idOk').disabled=false)}};
@@ -2594,6 +2753,7 @@ async function enviarSessoes(code,pid){
   const {error}=await SB.from('mdp_sessoes').upsert(ss.map(s=>linhaSessao(s,pid)));if(error)throw error;
   const mz=ss.flatMap(s=>(s.zones||[]).map(z=>({sessao_id:s.id,zona:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})));
   if(mz.length){const r=await SB.from('mdp_metricas_zona').upsert(mz);if(r.error)throw r.error}
+  for(const s of ss)lsSet(chavePro('enviado-'+s.id),'1');
   return ss.length}
 async function fichaSes(){
   const el=$('fBody'),loc=(await dbAll('sessions')).filter(s=>s.code==FICHA.p.codigo),{data,error}=await SB.from('mdp_sessoes').select('id,data,momento,deteccao,versao_algoritmo').eq('participante_id',FICHA.p.id).order('data');
@@ -2606,7 +2766,9 @@ async function fichaSes(){
   $('sesUp').onclick=async()=>{$('sesUp').disabled=true;try{const n=await enviarSessoes(FICHA.p.codigo,FICHA.p.id);msg('');status(`${n} ${n==1?'sessão enviada':'sessões enviadas'} ao banco.`);fichaSes()}catch(e){msg(erroNuvem(e));$('sesUp').disabled=false}};
 }
 // depois de salvar uma sessão: envia sozinho se houver conta aberta e o participante estiver no banco
-async function enviarSessaoSilenciosa(s){try{if(!SUPA.url||!SB||!EU)return;const {data}=await SB.from('mdp_participantes').select('id').eq('codigo',s.code).maybeSingle();
+async function enviarSessaoSilenciosa(s){try{if(!SUPA.url||!SB||!EU)return;let consulta=SB.from('mdp_participantes').select('id').eq('codigo',s.code);
+  if(MODO==='comercial')consulta=consulta.eq('profissional_id',EU.id);
+  const {data}=await consulta.maybeSingle();
   if(data){await enviarSessoes(s.code,data.id);status(`Sessão salva para ${s.code} e enviada ao banco.`)}}catch(e){console.warn('envio ao banco',e)}}
 
 /* ---------- administração (só coordenador) ---------- */
@@ -2752,10 +2914,125 @@ async function admExportar(tipo,b){const D=ADM.d,dia=new Date().toISOString().sl
 $('navAdm').onclick=()=>openAdmin();
 
 // Painel local. Não cruza registros do estudo com o histórico deste navegador.
+// A seleção de paciente só vincula novas imagens. Fotos abertas conservam seu próprio código.
+let jCodigo=null,jFicha=0,jOcupado=false;
+function jRetomar(){jCodigo=A?.paciente||null;go('analise');jFluxo('revisao')}
+function jFluxo(sec){
+  if(MODO!=='comercial')return;
+  const cod=['analise','revisao'].includes(sec)&&A?A.paciente:jCodigo;
+  $('jFlow').hidden=!cod||!liberado();
+  if(!cod)return;
+  $('jCode').textContent='Paciente · '+cod;
+  $('jStep').textContent=({ficha:'1 / 4 · Ficha e consentimento',captura:'2 / 4 · Captura',analise:A?'3 / 4 · Revisão e relatório':'2 / 4 · Foto',revisao:'3 / 4 · Revisão e relatório',acomp:'4 / 4 · Histórico e retorno'})[sec]||'';
+  $('jRecord').onclick=()=>openFicha(cod);
+  $('jUpload').onclick=()=>{jCodigo=cod;$('file').click()};
+  $('jCam').onclick=()=>{jCodigo=cod;openCam()};
+  $('jTrack').onclick=()=>openTrk(cod);
+  $('jEnd').onclick=()=>{jCodigo=null;FICHA.code=null;TRK.code=null;TRK.sel=[];go('inicio')};
+}
+function jData(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function jLinha(box,codigo,rotulo,acao){
+  const b=document.createElement('button'),info=document.createElement('span');
+  b.textContent=codigo;info.textContent=rotulo;b.append(info);b.onclick=acao;$(box).append(b);
+}
+function jPainel(ps,lista){
+  const agora=new Date(),hoje=jData(agora),dias=Array.from({length:30},(_,i)=>jData(new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()-29+i)));
+  const volume=dias.map(d=>lista.filter(s=>s.data===d).length),max=Math.max(1,...volume);
+  const total=volume.reduce((a,b)=>a+b,0);
+  $('jTotal').textContent=total+(total===1?' avaliação':' avaliações');
+  $('jTrend').setAttribute('aria-label',dias.map((d,i)=>fmtD(d)+' · '+volume[i]).join(', '));
+  $('jTrend').innerHTML=volume.map((n,i)=>{
+    const h=n?Math.max(4,48*n/max):2;
+    return '<rect x="'+(i*20+2)+'" y="'+(52-h)+'" width="15" height="'+h+'" rx="2" fill="'+(n?'var(--acc)':'var(--line2)')+'"><title>'+fmtD(dias[i])+' · '+n+'</title></rect>';
+  }).join('');
+  $('jStart').textContent=fmtD(dias[0]);
+  const ultimas=new Map();
+  for(const s of lista)if(!ultimas.has(s.code)||s.data>ultimas.get(s.code).data)ultimas.set(s.code,s);
+  const agenda=[...ultimas.values()].filter(s=>s.retorno).sort((a,b)=>a.retorno.localeCompare(b.retorno));
+  for(const s of agenda)jLinha('jAgenda',s.code,(s.retorno<hoje?'Pendente · ':s.retorno===hoje?'Hoje · ':'')+fmtD(s.retorno),()=>openTrk(s.code));
+  if(!agenda.length)$('jAgenda').textContent='Agende o retorno ao salvar uma avaliação.';
+  const buscar=()=>{
+    const termo=$('jFind').value.trim().toUpperCase();
+    $('jList').replaceChildren();
+    const itens=ps.filter(p=>p.code.includes(termo)).sort((a,b)=>a.code.localeCompare(b.code));
+    for(const p of itens)jLinha('jList',p.code,ultimas.has(p.code)?fmtD(ultimas.get(p.code).data)+' · Ficha →':'Abrir ficha →',()=>openFicha(p.code));
+    if(!itens.length)$('jList').textContent=termo?'Nenhum código encontrado.':'Nenhum paciente neste navegador.';
+  };
+  $('jFind').value='';$('jFind').oninput=buscar;buscar();
+  const enviadas=lista.filter(s=>lsGet(chavePro('enviado-'+s.id))==='1').length;
+  $('jStorage').textContent=DB.ok?'Armazenamento local ativo · fotos no aparelho · métricas com envio confirmado aqui em '+enviadas+' de '+lista.length+' sessões':'Modo temporário · sem persistência local';
+  $('jHelp').open=!lsGet(chavePro('pro-guia'));
+  jTema(lsGet(chavePro('pro-tema'))==='escuro');
+}
+function jTema(escuro){
+  document.body.classList.toggle('jDark',escuro);
+  $('jTheme').textContent=escuro?'☀ Claro':'☾ Escuro';
+  $('jTheme').setAttribute('aria-pressed',String(escuro));
+}
+$('jTheme').onclick=()=>{const ativar=!document.body.classList.contains('jDark');jTema(ativar);lsSet(chavePro('pro-tema'),ativar?'escuro':'claro')};
+$('jNew').onclick=()=>openFicha(null);
+$('jSkip').onclick=()=>{lsSet(chavePro('pro-guia'),'1');$('jHelp').open=false};
+$('jCopy').onclick=async()=>{
+  const texto=$('jOpinion').value.trim();
+  if(!texto){$('jAck').textContent=' Escreva uma opinião antes de copiar.';return}
+  try{await navigator.clipboard.writeText(texto);$('jAck').textContent=' Copiada. Você decide com quem compartilhar.'}
+  catch(e){$('jOpinion').select();$('jAck').textContent=' Selecione e copie o texto.'}
+};
+
 let pSerie=0,pUltima=null,pAtual=false;
+// Usa somente a geometria canônica do pacote local MediaPipe, nunca uma foto de paciente.
+// Se a estrutura do pacote mudar, permanece a ilustração geométrica de reserva.
+async function jRosto(svg){
+  try{
+    const mod=await import('./face_model.js'),zip=atob(mod.default);
+    const nome='geometry_pipeline_metadata_landmarks.binarypb',i=zip.indexOf(nome);
+    if(i<30||zip.slice(i-30,i-26)!=='PK\x03\x04'||zip.charCodeAt(i-22)!==0)return;
+    const inicio=i+nome.length+zip.charCodeAt(i-2)+256*zip.charCodeAt(i-1);
+    const dados=Uint8Array.from(zip.slice(inicio,inicio+24000),c=>c.charCodeAt(0));
+    const dv=new DataView(dados.buffer);
+    let p=0;
+    function inteiro(){
+      let r=0;
+      for(let k=0;k<5;k++){
+        const v=dv.getUint8(p++);r+=(v&127)*2**(7*k);if(v<128)return r;
+      }
+      throw Error('Formato incompatível');
+    }
+    if(inteiro()!==10)return;
+    const len=inteiro(),fim=p+len,vertices=[],indices=[];
+    while(p<fim){
+      const campo=inteiro();
+      if(campo===29){vertices.push(dv.getFloat32(p,true));p+=4}
+      else if(campo===32)indices.push(inteiro());
+      else if(campo===8||campo===16)inteiro();
+      else return;
+    }
+    if(vertices.length!==468*5||!indices.length||indices.length%3)return;
+    const pts=[];
+    for(let j=0;j<vertices.length;j+=5){
+      const [x,y,z]=vertices.slice(j,j+3);
+      pts.push([224+15*(.89*x-.455*z),148-15*y,15*(.455*x+.89*z)]);
+    }
+    const tris=[];
+    for(let j=0;j<indices.length;j+=3){
+      const t=indices.slice(j,j+3).map(n=>pts[n]);
+      const [a,b,c]=t;
+      const u=b.map((v,k)=>v-a[k]),v=c.map((w,k)=>w-a[k]);
+      const nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
+      const brilho=Math.max(0,Math.min(1,Math.abs((nx*.46+ny*.48+nz*.74)/(Math.hypot(nx,ny,nz)||1))));
+      tris.push({z:a[2]+b[2]+c[2],d:t.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),l:Math.round(12+brilho*43)});
+    }
+    let h=tris.sort((a,b)=>a.z-b.z).map(t=>'<polygon points="'+t.d+'" fill="hsl(174 46% '+t.l+'%)" stroke="#bceee6" stroke-opacity=".42" stroke-width=".5"/>').join('');
+    for(const n of [10,33,263,1,61,291,152,234,454,105,334,168,13,50,280]){
+      const [x,y]=pts[n];h+='<circle cx="'+x+'" cy="'+y+'" r="1.8" fill="#ffe6ad"/>';
+    }
+    svg.innerHTML=h+'<path class="scan" d="M82 0H361" stroke="#ffe6ad" opacity=".8" stroke-width="1.4"/>';
+  }catch(e){/* A imagem de reserva já está visível. */}
+}
 function pIlustrar(){
   // Malha decorativa calculada localmente, sem usar fotografias.
   const malha=$('pMesh');if(malha.childElementCount)return;
+  jRosto(malha);
   let html='';
   function ponto(i,j){
     const a=i*Math.PI/36,b=j*Math.PI/31,v=Math.sin(a),u=Math.cos(a)*Math.sin(b);
@@ -2772,7 +3049,7 @@ function pIlustrar(){
     }
     html+='<path d="'+d+'" fill="none" stroke="#a6e7d8" stroke-width=".8" opacity=".52"/>';
   }
-  malha.innerHTML=html;
+  malha.innerHTML=html+'<path class="scan" d="M98 0H335" stroke="#ffe1a4" opacity=".75" stroke-width="1.2"/>';
 }
 async function pCarregar(){
   const id=++pSerie;
@@ -2780,12 +3057,15 @@ async function pCarregar(){
   $('pHello').textContent='Olá, '+(PERFIL?.nome?.trim().split(/\s+/)[0]||'profissional');
   $('pClinic').textContent=lerMarca().clinica||'Painel de atendimento';
   $('pDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  for(const k of ['jList','jTrend','jAgenda','jTotal','jStorage'])$(k).replaceChildren();
   $('pRows').textContent='Carregando histórico…';$('pHint').textContent='Consultando sessões…';
   $('pResume').hidden=true;pUltima=null;
   for(const k of ['pCount','pPeople','pReturn'])$(k).textContent='–';
-  $('pLocal').textContent='Somente neste navegador. Reavaliações são sessões adicionais de um mesmo código.';
+  $('pLocal').textContent='Histórico desta conta neste navegador. Cada sessão adicional de um código conta como reavaliação. Avaliações salvas antes desta versão só entram com a sua confirmação, no aviso acima.';
   try{
-    const lista=(await dbAll('sessions')).map(s=>({code:s.code,data:s.data,criadoEm:s.criadoEm,id:s.id}));
+    const [ps,ss]=await Promise.all([dbAll('participants'),dbAll('sessions')]);
+    if(id===pSerie)mostrarLegado();
+    const lista=ss.map(s=>({code:s.code,data:s.data,criadoEm:s.criadoEm,id:s.id,retorno:s.retornoLocal}));
     if(id!==pSerie||!liberado())return;
     if(!DB.ok)$('pLocal').textContent='Armazenamento indisponível. As sessões desta aba são temporárias. Faça um backup antes de sair.';
     lista.sort((a,b)=>String(b.criadoEm||b.data).localeCompare(String(a.criadoEm||a.data)));
@@ -2798,7 +3078,7 @@ async function pCarregar(){
       nome.textContent=s.code;dia.textContent=fmtD(s.data)+'  →';b.append(nome,dia);
       b.onclick=()=>pHistorico(s);$('pRows').append(b);
     }
-    pUltima=lista[0];
+    jPainel(ps,lista);pUltima=lista[0];
     $('pHint').textContent=pAtual?'Há uma análise aberta nesta aba.':pUltima?'Último registro local · '+pUltima.code+' · '+fmtD(pUltima.data):'Abra a ficha para consultar ou cadastrar um paciente.';
     $('pResume').hidden=!pAtual&&!pUltima;
     $('pResume').textContent=pAtual?'Retomar análise':'Última sessão';
@@ -2837,11 +3117,11 @@ async function pApresentar(s){
 }
 if(MODO==='comercial'){
   $('pHome').onclick=()=>go('inicio');
-  $('pNew').onclick=()=>$('file').click();
-  $('pCamera').onclick=()=>openCam();
+  $('pNew').onclick=()=>{jCodigo=null;$('file').click()};
+  $('pCamera').onclick=()=>{jCodigo=null;openCam()};
   $('pAll').onclick=()=>openTrk();
-  $('pFicha').onclick=()=>openFicha(null);
-  $('pResume').onclick=()=>pAtual?go('analise'):pUltima?pHistorico(pUltima):pCarregar();
+  $('pFicha').onclick=()=>{$('jFind').focus();$('jFind').scrollIntoView({block:'center'})};
+  $('pResume').onclick=()=>pAtual?jRetomar():pUltima?pHistorico(pUltima):pCarregar();
   $('pShow').onclick=()=>pApresentar(A);
   $('pExit').onclick=pFechar;
   $('pStage').oncancel=e=>{e.preventDefault();pFechar()};

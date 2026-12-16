@@ -80,11 +80,13 @@ async def baixar_pdf(pg, saida, nome):
         open(os.path.join(saida, nome + ".pdf"), "wb").write(dados)
 
 async def conferir_acompanhamento(pg, nome, modo, saida):
+    await pg.click("#bTrk")
+    await pg.wait_for_selector("#plist > *")
     # Sessão local com imagem sintética para testar o botão dinâmico sem --foto.
     await pg.evaluate("""async () => {
         const img = await new Promise(resolve => document.createElement('canvas').toBlob(resolve));
         await new Promise((resolve, reject) => {
-            const r = indexedDB.open('mapa-da-pele');
+            const r = indexedDB.open('mapa-da-pele-pro-u1');
             r.onerror = () => reject(r.error);
             r.onsuccess = () => {
                 const db = r.result, code = 'TESTE21';
@@ -153,6 +155,7 @@ async def painel_pro(pg, nome, modo, saida):
     await pg.wait_for_function("document.querySelector('#pCount').textContent==='0'")
     confere(await pg.is_visible("#pro") and await pg.is_hidden("#pResume"), "painel inicial vazio")
     confere(await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), "painel sem rolagem horizontal")
+    await pg.wait_for_selector("#pMesh polygon",state="attached")
     await pg.screenshot(path=os.path.join(saida, f"painel_{nome}.png"))
     if nome == "pc":
         await pg.click("#pFold")
@@ -162,6 +165,95 @@ async def painel_pro(pg, nome, modo, saida):
         await pg.click("#pNew")
     confere(True, "seletor de foto em um toque")
     await pg.click("#navAna")
+
+async def jornada_pro(pg, url, nome, saida):
+    await pg.click('#pHome')
+    await pg.wait_for_selector('#jList button')
+    for codigo in ['PAC11','PAC12']:
+        await pg.click('#jNew')
+        await pg.fill('#idCod',codigo)
+        await pg.fill('#idNome','Pessoa Fictícia')
+        await pg.fill('#idNasc','1990-01-01')
+        await pg.select_option('#idSexo','F')
+        await pg.click('#idOk')
+        await pg.wait_for_selector('#jFlow:not([hidden])')
+        confere(codigo in await pg.inner_text('#jCode'), 'ficha ativa '+codigo)
+        await pg.click('#pHome')
+        await pg.wait_for_selector('#jList button')
+    confere('Pessoa Fictícia' not in await pg.inner_text('#pro'), 'painel sem nome de paciente')
+    await pg.fill('#jFind','PAC12')
+    await pg.click('#jList button')
+    confere(await pg.input_value('#idCod')=='PAC12', 'homônimos separados por código')
+    async with pg.expect_file_chooser():
+        await pg.click('#jUpload')
+    confere('PAC12' in await pg.inner_text('#jCode'),'cancelar seleção mantém a ficha correta')
+    await pg.click('#jEnd')
+    await pg.click('#jTheme')
+    confere(await pg.get_attribute('#jTheme','aria-pressed')=='true','tema escuro')
+    await pg.wait_for_selector('#jList button')
+    await pg.evaluate("window.dispatchEvent(new Event('resize'))")
+    confere(await pg.is_visible('#pro') and await pg.is_hidden('#trk'),'redimensionar preserva painel')
+    await pg.screenshot(path=os.path.join(saida, f"jornada_{nome}.png"),full_page=True)
+    await pg.click('#bConta')
+    await pg.click('#pfSair')
+    await pg.wait_for_selector('#lgOk')
+    await pg.fill('#lgE','outro@example.org')
+    await pg.fill('#lgS',SENHA)
+    await pg.click('#lgOk')
+    await pg.fill('#pfN','Segundo Profissional')
+    await pg.fill('#pfR','98765-F')
+    await pg.click('#pfOk')
+    await pg.wait_for_function("document.querySelector('#pCount').textContent==='0'")
+    confere(await pg.locator('#jList button').count()==0 and await pg.locator('#pRows button').count()==0,'segunda conta sem registros da primeira')
+    confere('Clínica Teste' not in await pg.inner_text('#pro'),'marca isolada por conta')
+    await entrar(pg,url+'?modo=comercial')
+    await pg.wait_for_selector('#jList button')
+    confere('PAC11' in await pg.inner_text('#jList') and 'PAC12' in await pg.inner_text('#jList'),'retorno à primeira conta preserva o histórico')
+
+SEMEAR_LEGADO = """async()=>{const c=document.createElement('canvas');c.width=8;c.height=8;
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));
+  const d=await new Promise((res,rej)=>{const r=indexedDB.open('mapa-da-pele',1);r.onupgradeneeded=()=>{const x=r.result;
+    x.createObjectStore('participants',{keyPath:'code'});x.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const G={wr:10,red:20,pg:30,tex:40,sh:5};
+  await new Promise((res,rej)=>{const t=d.transaction(['participants','sessions'],'readwrite');
+    t.objectStore('participants').put({code:'ANT01',criadoEm:'2026-10-01T10:00:00Z'});
+    t.objectStore('participants').put({code:'T001',criadoEm:'2026-10-01T10:00:00Z'});
+    for(const [id,code,data] of [['ant-1','ANT01','2026-10-01'],['ant-2','ANT01','2026-11-01'],['ant-3','T001','2026-10-05']])
+      t.objectStore('sessions').put({id,code,data,rotulo:'Antiga',versao:'0.7.0',deteccao:'classic',calibracao:'branco dos olhos',
+        W:8,H:8,pxmm:10,ita:40,hayG:0,G,counts:{acne:0,spots:0,scars:0},zones:[],qual:[],lm:[],img:b,mk:b,criadoEm:data+'T10:00:00Z'});
+    t.oncomplete=res;t.onerror=()=>rej(t.error)});d.close();return true}"""
+
+async def testar_legado(nav, url):
+    """Base antiga (antes da 1.1): aviso, confirmação obrigatória, códigos em conflito preservados e base original intacta."""
+    ctx = await nav.new_context(viewport={"width": 390, "height": 844})
+    pg = await ctx.new_page(); erros = []
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.goto(url + "?modo=comercial"); await pg.wait_for_timeout(500)
+    await pg.evaluate(SEMEAR_LEGADO)
+    await entrar(pg, url)
+    await pg.wait_for_selector("#legadoP:not([hidden])", timeout=8000)
+    texto = await pg.inner_text("#legadoP")
+    confere("3 sessões" in texto and "2 pacientes" in texto, "aviso das avaliações antigas com totais")
+    # a conta já tem um paciente T001: a sessão antiga com esse código não pode ser misturada
+    await pg.evaluate("""async()=>{const n=(await indexedDB.databases()).map(d=>d.name).find(x=>x.startsWith('mapa-da-pele-pro-'));
+      const d=await new Promise(r=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result)});
+      await new Promise(r=>{const t=d.transaction('participants','readwrite');t.objectStore('participants').put({code:'T001',criadoEm:'2026-12-01'});t.oncomplete=r});d.close()}""")
+    await pg.reload(); await entrar(pg, url)
+    await pg.wait_for_selector("#legadoP:not([hidden])", timeout=8000)
+    texto = await pg.inner_text("#legadoP")
+    confere("2 sessões" in texto and "T001" in texto and "não serão trazidos" in texto, "código em conflito fica de fora")
+    confere(await pg.is_disabled("#legadoP .legGo"), "trazer exige confirmação")
+    await pg.check("#legadoP .legOk"); await pg.click("#legadoP .legGo"); await pg.wait_for_timeout(1500)
+    confere(await pg.is_hidden("#legadoP"), "aviso some depois de trazer")
+    confere((await pg.inner_text("#pCount")).strip() == "2", "sessões antigas aparecem no painel")
+    restam = await pg.evaluate("""()=>new Promise(r=>{const q=indexedDB.open('mapa-da-pele');q.onsuccess=()=>{const t=q.result.transaction('sessions').objectStore('sessions').count();t.onsuccess=()=>{q.result.close();r(t.result)}}})""")
+    confere(restam == 3, "base antiga continua intacta")
+    await pg.reload(); await entrar(pg, url); await pg.wait_for_timeout(800)
+    confere(await pg.is_hidden("#legadoP"), "aviso não volta depois de trazer")
+    await pg.screenshot(path=os.path.join(tempfile.gettempdir(), "mdp-legado.png"))
+    confere(not erros, "sem erros de JavaScript na importação antiga" + ("" if not erros else ": " + erros[0]))
+    await ctx.close()
 
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
@@ -185,7 +277,7 @@ async def main(a):
                     await pg.click("#bConta"); await pg.wait_for_timeout(600)
                     confere(await pg.is_visible("#modoSeg"), "coordenador vê a troca de modo")
                     await pg.fill("#mkC", "Clínica Teste"); await pg.fill("#mkT", "(51) 0000-0000"); await pg.click("#mkOk")
-                    marca = await pg.evaluate("JSON.parse(localStorage.getItem('mdp-marca')||'{}')")
+                    marca = await pg.evaluate("JSON.parse(localStorage.getItem('mdp-marca:u1')||'{}')")
                     confere(marca.get("clinica") == "Clínica Teste", "marca salva no navegador")
                     await pg.screenshot(path=os.path.join(a.saida, "conta.png"), full_page=True)
                     if a.foto:
@@ -210,6 +302,10 @@ async def main(a):
                             await pg.click("#side [data-go=analise]"); await pg.click("#bSave"); await pg.wait_for_timeout(300)
                             if await pg.is_visible("#svNew"):
                                 await pg.fill("#svNew", "T001")
+                            if rot=='Reavaliação':
+                                confere(await pg.input_value('#svP')=='T001' and await pg.is_disabled('#svP'),'foto vinculada ao código salvo')
+                                await pg.fill('#jNext','2030-01-01')
+                                await pg.fill('#jProc','Teste local')
                             await pg.fill("#svD", data); await pg.fill("#svR", rot); await pg.click("#svOk"); await pg.wait_for_timeout(1500)
                         await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(1500)
                         confere(await pg.is_visible("#cmpcv"), "comparação aparece com duas sessões")
@@ -226,6 +322,8 @@ async def main(a):
                     await pg.wait_for_selector("#pRows button")
                     esperado = ["2","3","1"] if nome == "pc" and a.foto else ["1","1","0"]
                     confere(await pg.locator(".pStats b").all_text_contents()==esperado, "totais locais com histórico")
+                    if nome=='pc' and a.foto:
+                        confere('T001' in await pg.inner_text('#jAgenda'), 'retorno agendado')
                     await pg.click("#pResume")
                     confere(await pg.is_visible("#pdetail"),"retoma acompanhamento")
                     await pg.locator("[data-apresentar]").first.click()
@@ -233,7 +331,9 @@ async def main(a):
                     confere("TESTE21" not in await pg.inner_text("#pStage"),"sem código no modo de apresentação")
                     await pg.click("#pExit")
                     confere(await pg.is_visible("#pdetail"),"retorno ao histórico")
+                    await jornada_pro(pg,url,nome,a.saida)
                 await ctx.close()
+        await testar_legado(nav, url)
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
     confere(not erros, "sem erros de JavaScript" + ("" if not erros else ": " + " | ".join(erros[:5])))
