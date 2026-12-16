@@ -79,6 +79,38 @@ async def baixar_pdf(pg, saida, nome):
         confere(dados.startswith(b"%PDF-") and dados.rstrip().endswith(b"%%EOF"), f"PDF {nome} com cabeçalho e fim válidos")
         open(os.path.join(saida, nome + ".pdf"), "wb").write(dados)
 
+async def conferir_acompanhamento(pg, nome, modo, saida):
+    # Sessão local com imagem sintética para testar o botão dinâmico sem --foto.
+    await pg.evaluate("""async () => {
+        const img = await new Promise(resolve => document.createElement('canvas').toBlob(resolve));
+        await new Promise((resolve, reject) => {
+            const r = indexedDB.open('mapa-da-pele');
+            r.onerror = () => reject(r.error);
+            r.onsuccess = () => {
+                const db = r.result, code = 'TESTE21';
+                const tx = db.transaction(['participants', 'sessions'], 'readwrite');
+                tx.oncomplete = () => { db.close(); resolve(); };
+                tx.onabort = () => reject(tx.error);
+                tx.objectStore('participants').put({code});
+                tx.objectStore('sessions').put({code, id:'teste21', data:'2026-01-01',
+                    rotulo:'Teste', G:{}, counts:{acne:0}, ita:0, img, mk:img, W:300, H:150});
+            };
+        });
+    }""")
+    await pg.click("#bTrk")
+    await pg.click('#plist [data-c="TESTE21"]')
+    await pg.wait_for_selector('[data-pdf="teste21"]')
+    pesquisa = modo == "pesquisa"
+    for seletor in ["#bLes", "#bVal", '[data-ann="teste21"]']:
+        item = pg.locator(seletor)
+        confere(await item.count() == 1 and await item.is_visible() == pesquisa,
+                f"[{nome}/{modo}] visibilidade de {seletor}")
+    await pg.screenshot(path=os.path.join(saida, f"acomp_{nome}_{modo}.png"), full_page=True)
+    # Abre inclusive pelo DOM para verificar a proteção da seção de forma independente.
+    await pg.dispatch_event('[data-ann="teste21"]', "click")
+    await pg.wait_for_selector("#annsec:not([hidden])", state="attached")
+    confere(await pg.is_visible("#annsec") == pesquisa, f"[{nome}/{modo}] seção de anotação")
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
@@ -117,6 +149,7 @@ async def main(a):
                         await pg.locator("#cmpbox").screenshot(path=os.path.join(a.saida, "comparacao.png"))
                         await pg.click("#cmpPdf"); await baixar_pdf(pg, a.saida, "evolucao")
                 await pg.screenshot(path=os.path.join(a.saida, f"{nome}_{modo}.png"))
+                await conferir_acompanhamento(pg, nome, modo, a.saida)
                 await ctx.close()
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
