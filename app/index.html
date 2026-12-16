@@ -1855,18 +1855,22 @@ async function paginasRugas(s,M,comparacao=[]){
   const pags=[],itens=linhas.map((l,i)=>({l,i})).filter(o=>o.l.tipo!=='apagar');
   const [n,t,g,area]=rResumo(s);
   let x,y;
+  const LIM=REL.h-92; // acima da linha do rodapé
+  // altura que um item ocupa, para nunca começar uma página só com o que sobrou
+  const linhasDe=(t,larg,tam)=>{relFonte(x,400,tam);let n=0,l='';for(const w of String(t).split(/\s+/)){const c=l?l+' '+w:w;if(x.measureText(c).width>larg&&l){n++;l=w}else l=c}return n+(l?1:0)};
+  const alturaItem=l=>25+(l.tipo==='linha'?15:0)+(l.nota?linhasDe(l.nota.replace(/\S{40}/g,'$& '),510,9)*9*1.38+5:0);
   async function pagina(){
-    const p=relPagina();pags.push(p.c);x=p.x;
-    y=await relCabecalho(x,M,'Revisão de rugas',fmtD(s.data)+' · '+s.rotulo);
+    const p=relPagina(),cont=pags.length>0;pags.push(p.c);x=p.x;
+    y=await relCabecalho(x,M,'Revisão de rugas'+(cont?' (continuação)':''),fmtD(s.data)+' · '+s.rotulo);
     relTexto(x,n+' traçado(s)   ·   '+rFmt(t)+' mm estimados   ·   Intensidade média '+rFmt(g),40,y+12,{peso:700});
     y+=32;
   }
   await pagina();
   const f=Math.min(510/s.W,290/s.H);x.drawImage(cv,(REL.w-s.W*f)/2,y,s.W*f,s.H*f);y+=s.H*f+17;
   y=relParagrafo(x,'Azul indica detecção automática revisada, verde indica traçado e amarelo indica régua. Escala estimada pela íris. Área aproximada pela soma dos comprimentos × larguras informadas, sem descontar sobreposições. Não mede profundidade. Revisão local sem finalidade diagnóstica.',40,y,510)+12;
-  for(const txt of comparacao){relTexto(x,txt,40,y);y+=16}
+  for(const txt of comparacao){if(y+16>LIM)await pagina();relTexto(x,txt,40,y);y+=16}
   for(const {l,i} of itens){
-    if(y>630)await pagina();
+    if(y+alturaItem(l)>LIM)await pagina();
     const m=rMed(l,s.pxmm);
     relTexto(x,(i+1)+' · '+(l.tipo==='regua'?'Régua':l.zona)+'   ·   '+rFmt(m.mm)+' mm   ·   '+rFmt(m.ang)+'°',40,y,{peso:700});y+=15;
     if(l.tipo==='linha'){
