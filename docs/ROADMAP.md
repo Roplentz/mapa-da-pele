@@ -22,7 +22,7 @@ Cada linha representa um objetivo de versão. A proposta inicial é trabalhar em
 | 8 | 1.7 | Planos e operação comercial | 1.5 e liberação comercial | [#11](https://github.com/Roplentz/mapa-da-pele/issues/11) |
 | 9 | 2.0 | Modelos próprios e validação independente | Protocolo, licenças e dados autorizados | [#12](https://github.com/Roplentz/mapa-da-pele/issues/12) |
 
-Situação em 16/12/2026: 1.0 a 1.3 publicadas. 1.4 pronta para revisão: painel de evolução com fotos alinhadas, gráfico com datas de procedimentos, tabela inicial, final e diferença por região com avisos de comparabilidade, erro de medida só onde validado e apresentação ao paciente.
+Situação em 17/12/2026: 1.0 a 1.4 publicadas. A 1.3.3 trouxe a máscara de barba e bigode (algoritmo 0.8.1), o Face 3D e o Face 3D Studio. A 1.4 trouxe o painel de evolução com fotos alinhadas, o gráfico com datas de procedimentos, a tabela inicial, final e diferença por região com avisos de comparabilidade, o erro de medida só onde validado e a apresentação ao paciente. Em revisão: backup no Google Drive (#22) e Face 3D Multivista (#24).
 
 **Agora · 1.0 a 1.2.** Testar o fluxo completo com dados fictícios. Antes de ampliar o piloto, confirmar que cadastro, recuperação de senha, saída e troca de conta mantêm a separação dos dados. Documentar o que fica no aparelho e o que pode ser recuperado após troca de navegador.
 
