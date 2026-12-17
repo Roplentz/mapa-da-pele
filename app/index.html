@@ -889,7 +889,6 @@ const MODO=(()=>{
   try{return localStorage.getItem('mdp-modo')==='comercial'?'comercial':'pesquisa'}catch(e){return 'pesquisa'}
 })();
 // Não copie tokens, erros ou parâmetros arbitrários para o próximo e-mail.
-const MIN_SENHA=MODO==='comercial'?6:8;
 const retornoConta=()=>location.origin+location.pathname+'?modo='+MODO;
 document.body.dataset.modo=MODO;
 const nomeModo=MODO==='comercial'?'Comercial':'Pesquisa';
@@ -2805,7 +2804,7 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/rate limit|over_email_send_rate_limit/i.test(m))return 'O banco atingiu o limite de e-mails por hora (o plano gratuito envia poucos). Tente de novo mais tarde.';
   if(/only request this after|security purposes/i.test(m))return 'Aguarde um minuto antes de pedir outro e-mail.';
   if(/should be different/i.test(m))return 'A nova senha precisa ser diferente da atual.';
-  if(/weak_password|Password should|password is known/i.test(m))return `Escolha outra senha com pelo menos ${MIN_SENHA} caracteres. Evite senhas comuns.`;
+  if(/weak_password|Password should|password is known/i.test(m))return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.';
   if(/email_address_invalid|Email address .* is invalid|Unable to validate email/i.test(m))return 'Este e-mail não foi aceito. Confira se está escrito corretamente.';
   if(/Signups not allowed/i.test(m))return 'Novos cadastros estão desativados.';
   if(/principal do estudo/i.test(m))return 'O coordenador principal do estudo não pode perder o papel.';
@@ -2864,9 +2863,9 @@ async function openConta(noScroll){
     else if(r.tipo!='recovery'&&EU)msg('E-mail confirmado. '+(PERFIL?'Você já está conectado.':'Falta só o seu cadastro de profissional.'));}
   if(RECUPERAR&&EU){
     el.innerHTML=`${liberado()?'':marca()}<h2 class="gtit">Nova senha</h2><p class="muted gsub">Crie uma nova senha para <b>${esc(EU.email||'')}</b>.</p>
-      <form id="nsF" class="gform" novalidate><label>Nova senha (mínimo ${MIN_SENHA} caracteres)<input type="password" id="nsA" autocomplete="new-password"></label>
+      <form id="nsF" class="gform" novalidate><label>Nova senha (mínimo 8 caracteres)<input type="password" id="nsA" autocomplete="new-password"></label>
       <label>Repita a nova senha<input type="password" id="nsB" autocomplete="new-password"></label><button class="primary" type="submit" id="nsOk">Salvar nova senha</button></form>`;
-    $('nsF').onsubmit=async ev=>{ev.preventDefault();const a=$('nsA').value;if(a.length<MIN_SENHA)return msg(`Use uma senha com pelo menos ${MIN_SENHA} caracteres.`);if(a!==$('nsB').value)return msg('As duas senhas não são iguais.');
+    $('nsF').onsubmit=async ev=>{ev.preventDefault();const a=$('nsA').value;if(a.length<8)return msg('Use uma senha com pelo menos 8 caracteres.');if(a!==$('nsB').value)return msg('As duas senhas não são iguais.');
       $('nsOk').disabled=true;const {error}=await SB.auth.updateUser({password:a});if($('nsOk'))$('nsOk').disabled=false;if(error)return msg(erroNuvem(error));
       RECUPERAR=false;if(PERFIL){entrouNoApp();status('Senha alterada. '+$('status').textContent)}else{msg('Senha alterada.');openConta(true)}};
     return}
@@ -2877,7 +2876,7 @@ async function openConta(noScroll){
       <p class="muted gsub">${criar?'Crie sua conta de profissional com e-mail e senha. Depois você confirma o e-mail e completa o cadastro.':MODO==='comercial'?'Entre com sua conta profissional para acessar o painel de atendimento.':'O Mapa da Pele é de uso restrito aos profissionais cadastrados no estudo. Entre com a sua conta para começar.'}</p>${criar?'<p class="vagas" id="lgVagas"></p>':''}
       <form id="lgF" class="gform" novalidate>
         <label>E-mail<input type="email" id="lgE" value="${esc(EMAIL_DIG)}" autocomplete="${criar?'email':'username'}" inputmode="email"></label>
-        <label>Senha${criar?` (mínimo ${MIN_SENHA} caracteres)`:''}<input type="password" id="lgS" autocomplete="${criar?'new-password':'current-password'}"></label>
+        <label>Senha${criar?' (mínimo 8 caracteres)':''}<input type="password" id="lgS" autocomplete="${criar?'new-password':'current-password'}"></label>
         ${criar?'<label>Repita a senha<input type="password" id="lgS2" autocomplete="new-password"></label>':''}
         <button class="primary" type="submit" id="lgOk">${criar?'Criar conta':'Entrar'}</button>
       </form>
@@ -2894,7 +2893,7 @@ async function openConta(noScroll){
       if(!criar){const {error}=await SB.auth.signInWithPassword({email,password});if(error){solta();return msg(erroNuvem(error))}
         msg('');EU=(await SB.auth.getUser()).data.user;try{await carregarPerfil()}catch(e){solta();return msg(erroNuvem(e))}
         if(PERFIL)entrouNoApp();else openConta(true);return}
-      if(password.length<MIN_SENHA){solta();return msg(`Use uma senha com pelo menos ${MIN_SENHA} caracteres.`)}
+      if(password.length<8){solta();return msg('Use uma senha com pelo menos 8 caracteres.')}
       if(password!==$('lgS2').value){solta();return msg('As duas senhas não são iguais.')}
       const {data,error}=await SB.auth.signUp({email,password,options:{emailRedirectTo:retornoConta()}});solta();if(error)return msg(erroNuvem(error));
       if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){MODO_ENTRADA='entrar';openConta(true);
