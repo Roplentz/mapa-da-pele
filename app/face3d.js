@@ -54,11 +54,15 @@ function renderizar(s){
       const k=1/(Math.hypot(x,y,z)||1);tons[i]=[x*k,y*k,z*k];
     }
   }
-  for(let t=0;t<tri.length;t++){
+  // Duas passagens: primeiro a superfície voltada para a câmera; depois as faces dobradas (bochecha e
+  // mandíbula girando para trás) só onde nada foi desenhado, com a mesma cor, para não abrir buracos.
+  for(let passo=0;passo<(verso?1:2);passo++)for(let t=0;t<tri.length;t++){
     const [i,j,l]=tri[t],a=v[i],b=v[j],c=v[l],p=vertices[i],q=vertices[j],r=vertices[l];
     const area=cross(a,b,c),ori=cross(p,q,r);
     if(Math.abs(area)<.01||Math.abs(ori)<.01)continue;
-    const atras=area*ori<0;
+    const dobrada=area*ori<0;
+    if(!verso&&(passo===0)===dobrada)continue;
+    const atras=verso&&dobrada;
     const x0=Math.max(0,Math.floor(Math.min(a.x,b.x,c.x))),x1=Math.min(w-1,Math.ceil(Math.max(a.x,b.x,c.x)));
     const y0=Math.max(0,Math.floor(Math.min(a.y,b.y,c.y))),y1=Math.min(h-1,Math.ceil(Math.max(a.y,b.y,c.y)));
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
@@ -66,8 +70,8 @@ function renderizar(s){
       const m=((c.x-x)*(a.y-y)-(c.y-y)*(a.x-x))/area,n=1-u-m;
       if(u<-.00001||m<-.00001||n<-.00001)continue;
       const z=u*a.z+m*b.z+n*c.z,ix=y*w+x;
-      if(z<=depth[ix])continue;
-      depth[ix]=z;face[ix]=atras||verso?-1:t;
+      if(passo===1?depth[ix]!==-Infinity:z<=depth[ix])continue;
+      depth[ix]=z;face[ix]=atras||verso||dobrada?-1:t;
       const o=4*ix,borda=Math.min(u,m,n)<.035;
       if(atras||verso){out[o]=65;out[o+1]=169;out[o+2]=166;out[o+3]=borda?195:35;continue}
       if(tons){
