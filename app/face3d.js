@@ -1,3 +1,4 @@
+import {fundir,lateral} from './multivista.js';
 // Malha ortográfica local. O buffer de profundidade também define a superfície selecionável.
 const $=id=>document.getElementById(id);
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
@@ -131,7 +132,7 @@ function notas(s){
   });
   ctx.restore();
 }
-export async function abrir3D({vertices,imagem,edges,marcas=[],salvar,salva}){
+export async function abrir3D({detectar,vertices,imagem,edges,marcas=[],salvar,salva}){
   const dlg=$('d3'),cv=$('dView'),ctx=cv.getContext('2d'),W=imagem.width,H=imagem.height;
   if(vertices.length<468||!vertices.every(p=>[p.x,p.y,p.z].every(Number.isFinite)))throw Error('Geometria indisponível');
   const base=document.createElement('canvas');base.width=W;base.height=H;
@@ -171,6 +172,47 @@ export async function abrir3D({vertices,imagem,edges,marcas=[],salvar,salva}){
     atualizar();
   }
   $('dStyle').value='foto';$('dBg').value='jade';fundo();estilo();
+  const vistas=[],entrada=$('dFile'),aviso=$('dStatus');
+  let combinar=true;
+  $('dMulti').open=false;
+  function rever(){
+    s.vertices=fundir(vertices,combinar?vistas:[]);
+    s.nFotos=1+(combinar?vistas.length:0);
+    $('dTotal').textContent=s.nFotos+' de 3 fotos';
+    $('dCompare').disabled=$('dClear').disabled=!vistas.length;
+    $('dCompare').textContent=combinar?'Só frontal':'Combinar';
+    $('dAdd').disabled=vistas.length===2;
+    aviso.textContent=vistas.length?'Ângulos estimados · '+vistas.map(v=>Math.round(v.giro)+'°').join(' e '):'Frontal pronta';
+    atualizar();
+  }
+  rever();
+  on($('dCompare'),'click',()=>{combinar=!combinar;rever()});
+  on($('dClear'),'click',()=>{vistas.length=0;combinar=true;rever()});
+  on($('dAdd'),'click',()=>entrada.click());
+  on(entrada,'change',async()=>{
+    const arquivo=entrada.files[0];entrada.value='';
+    if(!arquivo||vistas.length>=2)return;
+    parar();aviso.textContent='Alinhando…';
+    $('dAdd').disabled=$('dClear').disabled=$('dCompare').disabled=true;
+    let img,erro;
+    try{
+      img=await createImageBitmap(arquivo);
+      if(ctrl.signal.aborted)return;
+      const c=document.createElement('canvas'),k=Math.min(1,1440/Math.max(img.width,img.height));
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const pontos=await detectar(c);
+      if(ctrl.signal.aborted)return;
+      const vista=lateral(vertices,pontos);
+      if(vistas.some(v=>v.giro*vista.giro>0))throw Error('Este lado já foi usado. Vire para o outro lado.');
+      vistas.push(vista);combinar=true;
+      $('dStyle').value='porcelana';estilo();
+    }catch(e){erro=e.name==='Error'?e.message:'Não foi possível ler a foto. Tente JPEG ou PNG.'}
+    finally{
+      img?.close();
+      if(!ctrl.signal.aborted){rever();if(erro)aviso.textContent=erro}
+    }
+  });
   on($('dStyle'),'change',estilo);on($('dBg'),'change',fundo);
   for(const id of ['dLight','dPower','dWire']){
     $(id).value=$(id).defaultValue;on($(id),'input',atualizar);
@@ -222,7 +264,7 @@ export async function abrir3D({vertices,imagem,edges,marcas=[],salvar,salva}){
       const tam=Math.min(35,Math.floor(w/34));
       y.fillStyle='#06252bd9';y.fillRect(0,h-tam*2.1,w,tam*2.1);
       y.fillStyle='white';y.font='500 '+tam+'px sans-serif';
-      y.fillText('Face 3D Studio · '+$('dStyle').selectedOptions[0].text+' · '+Math.round(s.yaw)+'° · Superfície estimada',tam*.6,h-tam*.7,w-tam*1.2);
+      y.fillText('Face 3D Studio · '+$('dStyle').selectedOptions[0].text+' · '+Math.round(s.yaw)+'° · '+s.nFotos+' foto(s) · Superfície estimada',tam*.6,h-tam*.7,w-tam*1.2);
       const blob=await new Promise(resolve=>saida.toBlob(resolve,'image/png'));
       if(ctrl.signal.aborted||!dlg.open)return;
       if(!blob)throw Error('PNG indisponível');
