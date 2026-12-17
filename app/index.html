@@ -216,6 +216,7 @@ h2.sec{font-size:15px;margin:18px 0 8px}
 .svCap.svRep{border-color:#e9b8b5;background:#fdf3f2}
 body.jDark[data-modo=comercial] .svCap.svRep{background:#3a2422;border-color:#6b3a36}body.jDark[data-modo=comercial] .confcap .cc-repetir .ccPill{background:#4a2624;color:#f3b3ae}
 .camErr{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.gdLista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.gdLista li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
 .qual li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:7px 0;font-size:14px;border-top:1px solid var(--soft)}
 .qual li:first-child{border-top:0}
 .qual li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c,#1F7A55)}
@@ -1941,7 +1942,7 @@ async function openSave(){
         wrMask:await (async()=>{const c=cnv(A.W,A.H),x=c.getContext('2d'),im=x.createImageData(A.W,A.H);for(let i=0;i<A.W*A.H;i++)if(A.wr[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=255;im.data[i*4+3]=255}x.putImageData(im,0,0);return toBlob(c,'image/png')})(),
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
       await dbPut('sessions',s);TRK.dia=s.data;TRK.sel=[];A.paciente=code;pAtual=false;box.hidden=true;
-      msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);
+      msg('');status(`Sessão salva para ${code}${DB.ok?'':' (somente nesta aba: o armazenamento do navegador não está disponível)'}.`);aposSalvarBackup();
       enviarSessaoSilenciosa(s);
       await openTrk(code);
     }catch(e){console.error(e);msg('Não foi possível salvar a sessão: '+(e&&e.message||e))}finally{$('svOk')&&($('svOk').disabled=false)}
@@ -2545,24 +2546,125 @@ $('bCsv').onclick=async()=>{
     for(const z of s.zones){MET.forEach(m=>add(ZN[z.i],m.k,z[m.k]));['acne','spots','scars'].forEach(k=>add(ZN[z.i],k,z[k]))}}
   await saveFile(`mapa-da-pele-${today()}.csv`,'﻿'+L.join('\n'),'text/csv')};
 const b64=async blob=>{const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-$('bBackup').onclick=async()=>{
-  const ps=await dbAll('participants'),ss=await dbAll('sessions');if(!ss.length&&!ps.length){msg('Nada para salvar ainda.');return}
-  status('Preparando o backup…');
+async function montarBackup(){
+  const ps=await dbAll('participants'),ss=await dbAll('sessions');if(!ss.length&&!ps.length)return null;
   const out={app:'mapa-da-pele',formato:2,profissional:EU.id,versao:ALG_VERSION,exportadoEm:new Date().toISOString(),participants:ps,sessions:[]};
   for(const s of ss)out.sessions.push({...s,img:await b64(s.img),mk:await b64(s.mk),pelosMask:s.pelosMask?await b64(s.pelosMask):null,wrMask:s.wrMask?await b64(s.wrMask):null});
+  return out}
+$('bBackup').onclick=async()=>{
+  status('Preparando o backup…');const out=await montarBackup();if(!out){msg('Nada para salvar ainda.');return}
   await saveFile(`mapa-da-pele-backup-${today()}.json`,JSON.stringify(out),'application/json');status('Backup pronto.')};
 $('restore').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';msg('');
-  try{const j=JSON.parse(await f.text());if(j.app!='mapa-da-pele')throw new Error('arquivo não é um backup do Mapa da Pele');
+  try{const n=await restaurarTexto(await f.text());if(n!=null){status(`Backup restaurado: ${n} sessões.`);openTrk()}}
+  catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
+// restaura um backup (texto JSON); devolve o número de sessões, ou null se a pessoa cancelar
+async function restaurarTexto(texto){
+  {const j=JSON.parse(texto);if(j.app!='mapa-da-pele')throw new Error('arquivo não é um backup do Mapa da Pele');
     if(j.profissional&&j.profissional!==EU.id)throw Error('Este backup pertence a outra conta.');
-    if(!j.profissional&&!confirm('Backup antigo sem titular. Confirme que todos os registros pertencem à sua conta e que verificou os códigos.'))return;
+    if(!j.profissional&&!confirm('Backup antigo sem titular. Confirme que todos os registros pertencem à sua conta e que verificou os códigos.'))return null;
     const existentes=await dbAll('participants');
     if(existentes.some(p=>(j.participants||[]).some(q=>q.code===p.code))||(await dbAll('sessions')).some(s=>(j.sessions||[]).some(q=>q.id===s.id||q.code===s.code)))throw Error('Há códigos ou sessões já existentes. Restauração cancelada para evitar sobreposição.');
     const unb=(s,t='image/jpeg')=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:t})};
     for(const p of j.participants||[])if(/^[A-Z0-9_-]{1,20}$/.test(p.code))await dbPut('participants',{code:p.code,criadoEm:p.criadoEm});
     let n=0;for(const s of j.sessions||[]){if(!/^[A-Z0-9_-]{1,20}$/.test(s.code))continue;await dbPut('sessions',{...s,img:unb(s.img),mk:unb(s.mk),pelosMask:s.pelosMask?unb(s.pelosMask,'image/png'):null,wrMask:s.wrMask?unb(s.wrMask,'image/png'):null});n++}
-    status(`Backup restaurado: ${n} sessões.`);openTrk()}
-  catch(err){msg('Não foi possível restaurar: '+(err&&err.message||err))}e.target.value=''};
+    return n}}
+/* ---------- backup no Google Drive do profissional ----------
+   Única exceção de rede além do Supabase: o login do Google (accounts.google.com) e a API do Drive
+   (www.googleapis.com), usados só depois que o profissional conecta a própria conta Google.
+   Escopo drive.file: o app enxerga apenas os arquivos que ele mesmo criou no Drive.
+   O ID do cliente OAuth é público (não é segredo); para homologação pode vir de localStorage 'mdp-gdrive-client'. */
+const GDRIVE={clientId:(()=>{try{return localStorage.getItem('mdp-gdrive-client')||''}catch(e){return''}})(),escopo:'https://www.googleapis.com/auth/drive.file',pasta:'Mapa da Pele - backups',manter:30};
+const GD_API='https://www.googleapis.com/drive/v3/',GD_UP='https://www.googleapis.com/upload/drive/v3/';
+const lerGD=()=>{try{return JSON.parse(lsGet(chavePro('mdp-gdrive'))||'{}')||{}}catch(e){return{}}};
+const gravarGD=v=>lsSet(chavePro('mdp-gdrive'),JSON.stringify(v));
+const gdDisponivel=()=>!!GDRIVE.clientId&&!window.claude;
+let gdToken={v:null,exp:0},gisCarga=null;
+function carregarGIS(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve();
+  return gisCarga||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+    s.onload=()=>res();s.onerror=()=>{gisCarga=null;rej(Error('Não foi possível carregar o login do Google. Verifique a internet.'))};document.head.appendChild(s)})}
+// Pede o acesso ao Drive. Precisa partir de um toque: a janela do Google é bloqueada fora de um gesto.
+function conectarDrive(){
+  if(gdToken.v&&Date.now()<gdToken.exp-60000)return Promise.resolve(gdToken.v);
+  if(!window.google?.accounts?.oauth2){carregarGIS().catch(()=>{});return Promise.reject(Error('Preparando a conexão com o Google. Toque de novo em alguns segundos.'))}
+  return new Promise((res,rej)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:GDRIVE.clientId,scope:GDRIVE.escopo,hint:EU?.email||undefined,
+      callback:r=>{if(r.error)return rej(Error('O Google recusou o acesso ('+(r.error_description||r.error)+').'));
+        if(r.scope&&!google.accounts.oauth2.hasGrantedAllScopes(r,GDRIVE.escopo))return rej(Error('Marque a permissão de acesso aos arquivos do Mapa da Pele no Drive.'));
+        gdToken={v:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};gravarGD({...lerGD(),conectado:true});res(gdToken.v)},
+      error_callback:e=>rej(Error(e?.type==='popup_closed'?'A janela do Google foi fechada antes de concluir.':e?.type==='popup_failed_to_open'?'O navegador bloqueou a janela do Google. Libere pop-ups para este endereço.':'Não foi possível conectar ao Google Drive.'))});
+    c.requestAccessToken({prompt:lerGD().conectado?'':'consent'})})}
+async function gd(caminho,{metodo='GET',corpo,tipo,base=GD_API}={}){
+  if(!gdToken.v||Date.now()>=gdToken.exp-30000)throw Error('A conexão com o Google Drive expirou. Toque em "Fazer backup agora" para reconectar.');
+  const r=await fetch(base+caminho,{method:metodo,headers:{Authorization:'Bearer '+gdToken.v,...(tipo?{'Content-Type':tipo}:{})},body:corpo});
+  if(r.status===401){gdToken={v:null,exp:0};throw Error('A conexão com o Google Drive expirou. Toque em "Fazer backup agora" para reconectar.')}
+  if(!r.ok)throw Error(`O Google Drive respondeu com erro ${r.status}.`);
+  return r.status===204?null:r.json()}
+const gdQ=s=>encodeURIComponent(s);
+async function pastaDrive(){
+  const c=lerGD();
+  if(c.pastaId){const f=await gd(`files/${encodeURIComponent(c.pastaId)}?fields=id,trashed`).catch(e=>{if(/expirou/.test(e.message))throw e;return null});if(f&&!f.trashed)return f.id}
+  const l=await gd(`files?q=${gdQ(`name='${GDRIVE.pasta}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`);
+  let id=l.files?.[0]?.id;
+  if(!id)id=(await gd('files?fields=id',{metodo:'POST',tipo:'application/json',corpo:JSON.stringify({name:GDRIVE.pasta,mimeType:'application/vnd.google-apps.folder'})})).id;
+  gravarGD({...lerGD(),pastaId:id});return id}
+async function listarBackupsDrive(){
+  const p=await pastaDrive();
+  return(await gd(`files?q=${gdQ(`'${p}' in parents and trashed=false and name contains 'mapa-da-pele-backup-'`)}&orderBy=${gdQ('name desc')}&pageSize=100&fields=files(id,name,size,modifiedTime)`)).files||[]}
+// Um arquivo por dia (o do mesmo dia é atualizado); guarda os 30 mais recentes e manda os mais antigos para a lixeira do Drive.
+async function enviarBackupDrive(){
+  const out=await montarBackup();if(!out)throw Error('Nada para salvar ainda.');
+  const p=await pastaDrive(),nome=`mapa-da-pele-backup-${today()}.json`;
+  const ex=(await gd(`files?q=${gdQ(`name='${nome}' and '${p}' in parents and trashed=false`)}&fields=files(id)`)).files?.[0];
+  const b='mdp'+Math.random().toString(36).slice(2),meta=ex?{}:{name:nome,parents:[p],mimeType:'application/json'};
+  const corpo=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(out)}\r\n--${b}--`;
+  await gd(ex?`files/${ex.id}?uploadType=multipart&fields=id`:'files?uploadType=multipart&fields=id',{metodo:ex?'PATCH':'POST',corpo,tipo:`multipart/related; boundary=${b}`,base:GD_UP});
+  const lista=await listarBackupsDrive();
+  for(const f of lista.slice(GDRIVE.manter))await gd(`files/${f.id}?fields=id`,{metodo:'PATCH',tipo:'application/json',corpo:JSON.stringify({trashed:true})}).catch(()=>{});
+  gravarGD({...lerGD(),ultimo:new Date().toISOString(),sessoes:out.sessions.length});
+  return out.sessions.length}
+async function baixarBackupDrive(id){
+  const r=await fetch(`${GD_API}files/${encodeURIComponent(id)}?alt=media`,{headers:{Authorization:'Bearer '+gdToken.v}});
+  if(!r.ok)throw Error(`O Google Drive respondeu com erro ${r.status}.`);return r.text()}
+const quandoGD=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function blocoDrive(){
+  const c=lerGD();
+  if(window.claude)return`<div class="mmbox"><h3>Backup no Google Drive</h3><p class="muted" style="font-size:14px;margin:0">Disponível no endereço do app, fora do Claude.</p></div>`;
+  if(!GDRIVE.clientId)return PERFIL?.papel==='coordenador'?`<div class="mmbox"><h3>Backup no Google Drive</h3><p class="muted" style="font-size:14px;margin:0">Ainda não configurado: falta o ID do cliente OAuth do Google (veja docs/BACKUP-DRIVE.md).</p></div>`:'';
+  return`<div class="mmbox" id="gdBox"><h3>Backup no Google Drive</h3>
+    <p class="muted" style="font-size:14px;margin:0 0 8px">Guarda pacientes, avaliações e fotos na pasta "${esc(GDRIVE.pasta)}" do seu Google Drive. O app só enxerga os arquivos que ele mesmo criou ali. Use a mesma conta do Google em todos os aparelhos.</p>
+    <p id="gdEstado" style="font-size:14px;margin:0 0 10px">${c.ultimo?`Último backup: <b>${esc(quandoGD(c.ultimo))}</b> (${c.sessoes} ${c.sessoes==1?'sessão':'sessões'}).`:c.conectado?'Conectado. Nenhum backup feito ainda neste aparelho.':'Não conectado.'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="gdAgora">Fazer backup agora</button><button id="gdRest">Restaurar do Drive</button><button id="gdSair" ${c.conectado?'':'hidden'}>Desconectar</button></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px"><input type="checkbox" id="gdAuto" ${c.auto!==false?'checked':''} style="width:20px;height:20px"> Enviar ao Drive depois de salvar cada avaliação</label>
+    <div id="gdLista"></div></div>`}
+function gdEstado(t){if($('gdEstado'))$('gdEstado').textContent=t}
+function ligarDrive(){
+  if(!$('gdBox'))return;
+  carregarGIS().catch(()=>{});
+  $('gdAuto').onchange=e=>gravarGD({...lerGD(),auto:e.target.checked});
+  $('gdAgora').onclick=async()=>{const b=$('gdAgora');b.disabled=true;
+    try{await conectarDrive();$('gdSair').hidden=false;gdEstado('Enviando o backup ao Google Drive…');const n=await enviarBackupDrive();
+      gdEstado(`Último backup: ${quandoGD(lerGD().ultimo)} (${n} ${n==1?'sessão':'sessões'}).`);status('Backup salvo no Google Drive.')}
+    catch(e){gdEstado(e.message)}finally{b.disabled=false}};
+  $('gdRest').onclick=async()=>{
+    try{await conectarDrive();$('gdSair').hidden=false;gdEstado('Procurando backups no Google Drive…');const l=await listarBackupsDrive();
+      $('gdLista').innerHTML=l.length?`<ul class="gdLista">${l.map(f=>`<li><span>${esc(f.name.replace('mapa-da-pele-backup-','').replace('.json',''))} · ${Math.round((+f.size||0)/1024)} KB</span><button data-gd="${esc(f.id)}">Restaurar</button></li>`).join('')}</ul>`:'<p class="muted" style="font-size:14px">Nenhum backup feito pelo app nesta conta do Google.</p>';
+      gdEstado(l.length?'Escolha o backup. A restauração não apaga nada e recusa códigos que já existem neste aparelho.':'Nenhum backup encontrado.')}
+    catch(e){gdEstado(e.message)}};
+  $('gdLista').onclick=async e=>{const b=e.target.closest('button[data-gd]');if(!b)return;b.disabled=true;
+    try{gdEstado('Baixando o backup…');const n=await restaurarTexto(await baixarBackupDrive(b.dataset.gd));gdEstado(`Backup restaurado: ${n} ${n==1?'sessão':'sessões'}.`);status(`Backup restaurado do Google Drive: ${n} sessões.`)}
+    catch(err){gdEstado('Não foi possível restaurar: '+(err?.message||err));b.disabled=false}};
+  $('gdSair').onclick=()=>{try{if(gdToken.v)google.accounts.oauth2.revoke(gdToken.v,()=>{})}catch(e){}
+    gdToken={v:null,exp:0};const c=lerGD();gravarGD({auto:c.auto});openConta(true)}}
+// Depois de salvar uma avaliação: envia em segundo plano se a conexão da última hora ainda vale; senão oferece um toque.
+function aposSalvarBackup(){
+  const c=lerGD();if(!gdDisponivel()||!c.conectado||c.auto===false)return;
+  carregarGIS().catch(()=>{});
+  const falha=t=>{$('msg').innerHTML=`<p>${esc(t)}</p><div class="camErr"><button class="primary" id="gdPend">Enviar backup ao Drive</button></div>`;
+    $('gdPend').onclick=async()=>{msg('');try{await conectarDrive();status('Enviando o backup ao Google Drive…');const n=await enviarBackupDrive();status(`Backup salvo no Google Drive (${n} sessões).`)}catch(e){falha(e.message)}}};
+  if(gdToken.v&&Date.now()<gdToken.exp-60000)enviarBackupDrive().then(n=>status(`Sessão salva e backup enviado ao Google Drive (${n} sessões).`)).catch(e=>falha(e.message));
+  else falha('Backup no Google Drive pendente: toque para enviar.')}
 /* ---------- avaliações salvas antes da 1.1 ----------
    A base antiga 'mapa-da-pele' não identifica o profissional. Ela nunca é atribuída por inferência:
    o profissional confirma que as avaliações são dele, e só então elas são copiadas para a base da conta.
@@ -2920,8 +3022,8 @@ async function openConta(noScroll){
       <span class="muted" style="font-size:14px"> · ${esc(EU.email||'')}</span>${P.papel=='coordenador'?' <button id="pfAdm" style="min-height:34px;margin-left:6px">Abrir administração</button>':''}</p>
     ${formPerfil(P)}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="pfOk">Salvar alterações</button><button id="pfSair">Sair</button></div>
-    ${blocoModoMarca()}`;
-  ligarPerfil(false);ligarModoMarca();
+    ${blocoModoMarca()}${blocoDrive()}`;
+  ligarPerfil(false);ligarModoMarca();ligarDrive();
   if($('pfAdm'))$('pfAdm').onclick=()=>openAdmin();
 }
 
