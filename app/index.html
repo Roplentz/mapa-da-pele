@@ -771,9 +771,19 @@ function go(sec){if(!SEC[sec])sec='analise';if(document.body.dataset.auth!='ok')
 const msg=t=>$('msg').innerHTML=t?`<p>${esc(t)}</p>`:'';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 // modo de uso: 'pesquisa' (clássica + IA de uso não comercial) ou 'comercial' (só a detecção clássica). Vem de ?modo= e fica neste aparelho.
-const MODO=(()=>{let m=null;try{const u=new URL(location.href),q=u.searchParams.get('modo');
-  if(q=='comercial'||q=='pesquisa'){localStorage.setItem('mdp-modo',q);u.searchParams.delete('modo');try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}}
-  m=localStorage.getItem('mdp-modo')}catch(e){}return m=='comercial'?'comercial':'pesquisa'})();
+const MODO=(()=>{
+  const u=new URL(location.href),q=u.searchParams.get('modo');
+  if(q==='comercial'||q==='pesquisa'){
+    try{localStorage.setItem('mdp-modo',q)}catch(e){}
+    u.searchParams.delete('modo');
+    // O cliente de autenticação ainda precisa dos parâmetros e do fragmento do link.
+    try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
+    return q;
+  }
+  try{return localStorage.getItem('mdp-modo')==='comercial'?'comercial':'pesquisa'}catch(e){return 'pesquisa'}
+})();
+// Não copie tokens, erros ou parâmetros arbitrários para o próximo e-mail.
+const retornoConta=()=>location.origin+location.pathname+'?modo='+MODO;
 document.body.dataset.modo=MODO;
 const nomeModo=MODO==='comercial'?'Comercial':'Pesquisa';
 function definirModo(m){try{localStorage.setItem('mdp-modo',m)}catch(e){}location.reload()}
@@ -1496,7 +1506,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.2.0',ALG_VERSION='0.8.0';
+const APP_VERSION='1.2.1',ALG_VERSION='0.8.0';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
@@ -2450,7 +2460,7 @@ async function nuvem(){
   SB.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(EU&&EU.id!==u?.id){trocarConta();return}if(ev=='PASSWORD_RECOVERY'){RECUPERAR=true;EU=u;setTimeout(()=>openConta(true));return}
     if((u&&u.id)!==(EU&&EU.id)){EU=u;PERFIL=null;quem()}});   // saída (inclusive em outra aba) cai no portão e volta para a tela de entrada
   return SB}
-function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':'Entrar no banco do estudo';
+function quem(){$('whoName').textContent=PERFIL?PERFIL.nome:EU?'Complete o cadastro':MODO==='comercial'?'Entrar na conta profissional':'Entrar no banco do estudo';
   const coord=!!(EU&&PERFIL&&PERFIL.papel=='coordenador');$('navAdm').hidden=!coord;if(!coord&&document.body.dataset.sec=='admin')go('conta');portao()}
 async function carregarPerfil(){if(!EU)return null;const {data,error}=await SB.from('mdp_profissionais').select('*').eq('id',EU.id).maybeSingle();
   if(error){let c=null;try{c=JSON.parse(localStorage.getItem(PERFIL_CACHE)||'null')}catch(e){}
@@ -2463,14 +2473,14 @@ function erroNuvem(e){const m=e&&(e.message||e.error_description)||String(e);
   if(/duplicate key.*cpf/i.test(m))return 'Este CPF já está cadastrado no banco.';
   if(/cpf/i.test(m)&&/check/i.test(m))return 'CPF inválido.';
   if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
-  if(/Database error saving new user|owner-only/i.test(m))return 'Não foi possível criar a conta: o cadastro aberto está fechado ou as vagas acabaram. Peça um convite ao coordenador do estudo.';
-  if(/not authorized|email_address_not_authorized|Error sending confirmation|sending .*email/i.test(m))return 'Não conseguimos enviar o e-mail de confirmação agora. Tente de novo mais tarde ou fale com o coordenador do estudo.';
+  if(/Database error saving new user|owner-only/i.test(m))return MODO==='comercial'?'O cadastro está fechado ou as vagas acabaram. Solicite um convite à administração.':'Não foi possível criar a conta: o cadastro aberto está fechado ou as vagas acabaram. Peça um convite ao coordenador do estudo.';
+  if(/not authorized|email_address_not_authorized|Error sending confirmation|sending .*email/i.test(m))return MODO==='comercial'?'Não conseguimos enviar o e-mail de confirmação. Tente novamente mais tarde ou fale com a administração.':'Não conseguimos enviar o e-mail de confirmação agora. Tente de novo mais tarde ou fale com o coordenador do estudo.';
   if(/rate limit|over_email_send_rate_limit/i.test(m))return 'O banco atingiu o limite de e-mails por hora (o plano gratuito envia poucos). Tente de novo mais tarde.';
   if(/only request this after|security purposes/i.test(m))return 'Aguarde um minuto antes de pedir outro e-mail.';
   if(/should be different/i.test(m))return 'A nova senha precisa ser diferente da atual.';
   if(/weak_password|Password should|password is known/i.test(m))return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.';
   if(/email_address_invalid|Email address .* is invalid|Unable to validate email/i.test(m))return 'Este e-mail não foi aceito. Confira se está escrito corretamente.';
-  if(/Signups not allowed/i.test(m))return 'Novos cadastros estão desativados no banco do estudo.';
+  if(/Signups not allowed/i.test(m))return 'Novos cadastros estão desativados.';
   if(/principal do estudo/i.test(m))return 'O coordenador principal do estudo não pode perder o papel.';
   if(/duplicate key.*mdp_convites/i.test(m))return 'Este e-mail já está na lista de convites.';
   if(/mdp_convites_email_check/i.test(m))return 'E-mail inválido.';
@@ -2516,10 +2526,10 @@ function ligarPerfil(primeiro){
   $('pfSair').onclick=sair}
 async function openConta(noScroll){
   go('conta');
-  $('conta').hidden=false;const el=$('contaBody');el.innerHTML=`${liberado()?'':marca()}<p class="muted">Conectando ao banco do estudo…</p>`;
+  $('conta').hidden=false;const el=$('contaBody');el.innerHTML=`${liberado()?'':marca()}<p class="muted">${MODO==='comercial'?'Acessando o Mapa da Pele PRO…':'Conectando ao banco do estudo…'}</p>`;
   if(!noScroll)$('conta').scrollIntoView({behavior:'smooth'});
   try{await nuvem();if(EU&&!PERFIL)await carregarPerfil()}catch(e){quem();
-    el.innerHTML=`${liberado()?'':marca()}<p class="warn">${esc(erroNuvem(e))}</p>${liberado()?'':`<p class="muted" style="font-size:14px">O app só abre depois de entrar na sua conta, e para isso precisa de internet. Endereço do app: <a href="https://mapa-da-pele-fisio-achei.vercel.app" target="_blank" rel="noopener">mapa-da-pele-fisio-achei.vercel.app</a></p>`}<button id="cxRetry" style="margin-top:6px">Tentar de novo</button>`;
+    el.innerHTML=`${liberado()?'':marca()}<p class="warn">${esc(erroNuvem(e))}</p>${liberado()?'':`<p class="muted" style="font-size:14px">O app só abre depois de entrar na sua conta, e para isso precisa de internet. Endereço do app: <a href="https://mapa-da-pele-fisio-achei.vercel.app/?modo=${MODO}" target="_blank" rel="noopener">mapa-da-pele-fisio-achei.vercel.app</a></p>`}<button id="cxRetry" style="margin-top:6px">Tentar de novo</button>`;
     $('cxRetry').onclick=()=>openConta(true);return}
   quem();
   if(RETORNO){const r=RETORNO;RETORNO=null;try{history.replaceState(null,'',location.pathname)}catch(e){}
@@ -2537,7 +2547,7 @@ async function openConta(noScroll){
   if(!EU){
     const criar=MODO_ENTRADA=='criar';
     el.innerHTML=`${marca()}<h2 class="gtit">${criar?'Criar conta':'Entrar'}</h2>
-      <p class="muted gsub">${criar?'Crie sua conta de profissional com e-mail e senha. Depois você confirma o e-mail e completa o cadastro.':'O Mapa da Pele é de uso restrito aos profissionais cadastrados no estudo. Entre com a sua conta para começar.'}</p>${criar?'<p class="vagas" id="lgVagas"></p>':''}
+      <p class="muted gsub">${criar?'Crie sua conta de profissional com e-mail e senha. Depois você confirma o e-mail e completa o cadastro.':MODO==='comercial'?'Entre com sua conta profissional para acessar o painel de atendimento.':'O Mapa da Pele é de uso restrito aos profissionais cadastrados no estudo. Entre com a sua conta para começar.'}</p>${criar?'<p class="vagas" id="lgVagas"></p>':''}
       <form id="lgF" class="gform" novalidate>
         <label>E-mail<input type="email" id="lgE" value="${esc(EMAIL_DIG)}" autocomplete="${criar?'email':'username'}" inputmode="email"></label>
         <label>Senha${criar?' (mínimo 8 caracteres)':''}<input type="password" id="lgS" autocomplete="${criar?'new-password':'current-password'}"></label>
@@ -2559,18 +2569,18 @@ async function openConta(noScroll){
         if(PERFIL)entrouNoApp();else openConta(true);return}
       if(password.length<8){solta();return msg('Use uma senha com pelo menos 8 caracteres.')}
       if(password!==$('lgS2').value){solta();return msg('As duas senhas não são iguais.')}
-      const {data,error}=await SB.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});solta();if(error)return msg(erroNuvem(error));
+      const {data,error}=await SB.auth.signUp({email,password,options:{emailRedirectTo:retornoConta()}});solta();if(error)return msg(erroNuvem(error));
       if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){MODO_ENTRADA='entrar';openConta(true);
         return msg('Este e-mail já tem conta. Entre com a sua senha; se não lembra, toque em “Esqueci a senha”.')}
       if(data.session){EU=data.user;msg('');openConta(true);return}
       msg('');el.innerHTML=`${marca()}<h2 class="gtit">Confirme seu e-mail</h2>
-        <p class="gsub" style="font-size:15px">Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o link <b>neste mesmo navegador</b>: você volta para cá já conectado para completar o cadastro.</p>
+        <p class="gsub" style="font-size:15px">Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o link para voltar ao modo <b>${nomeModo}</b>. Se necessário, entre com sua senha para completar o cadastro.</p>
         <p class="muted" style="font-size:14px">Não chegou? Confira o spam e aguarde alguns minutos.</p>
         <p class="gfoot"><button class="lnk" id="lgVolta" type="button">Voltar para entrar</button></p>`;
       $('lgVolta').onclick=()=>{MODO_ENTRADA='entrar';openConta(true)}};
     if($('lgRe'))$('lgRe').onclick=async()=>{const e=$('lgE').value.trim();if(!e)return msg('Digite o e-mail e toque de novo em “Esqueci a senha”.');
-      const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
-      msg(error?erroNuvem(error):'Se este e-mail tem conta, enviamos um link para criar uma nova senha (confira também o spam). Abra o link neste mesmo navegador; ele vale por cerca de 1 hora.')};
+      const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:retornoConta()});
+      msg(error?erroNuvem(error):'Se este e-mail tem conta, enviamos um link para criar uma nova senha (confira também o spam). Abra o link no modo '+nomeModo+'. Se ele expirar, solicite outro.')};
     return}
   if(!PERFIL){
     el.innerHTML=`${marca()}<h2 class="gtit">Complete seu cadastro</h2>
@@ -2911,7 +2921,7 @@ async function admCarregar(){
       tcle:valido?'valido':revog?'revogado':'sem',imagem:!!(valido&&valido.aceita_uso_imagem),anam:a.reduce((m,x)=>x.data>m?x.data:m,''),nProc:(D.procP.get(p.id)||[]).length}});
   ADM.d=D;return D}
 async function openAdmin(){
-  go('admin');$('admin').hidden=false;$('admBody').innerHTML='<p class="muted">Carregando dados do estudo…</p>';$('admKpis').innerHTML='';$('admTabs').innerHTML='';
+  go('admin');$('admin').hidden=false;$('admBody').innerHTML=`<p class="muted">${MODO==='comercial'?'Carregando painel administrativo…':'Carregando dados do estudo…'}</p>`;$('admKpis').innerHTML='';$('admTabs').innerHTML='';
   try{await pronto();if(PERFIL?.papel!='coordenador'){$('admBody').innerHTML='<p class="warn">A administração é só para o coordenador do estudo.</p>';return}
     await admCarregar()}catch(e){$('admBody').innerHTML=`<p class="warn">${esc(e.message?.startsWith('entre')||e.message?.startsWith('complete')?'Para abrir a administração, '+e.message+'.':erroNuvem(e))}</p>`;return}
   admKpis();admTabs();admRender()}

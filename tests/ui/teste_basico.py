@@ -266,6 +266,7 @@ def fotos_captura(foto, pasta):
     ok = Image.fromarray(np.clip(big + tex, 0, 255).astype(np.uint8))
     caminhos = {}
     for nome, img in [("adequada", ok), ("escura", ImageEnhance.Brightness(ok).enhance(0.33)),
+                      ("escura_sem_foco", ImageEnhance.Brightness(ok.filter(ImageFilter.GaussianBlur(10))).enhance(0.33)),
                       ("inclinada", ok.rotate(24, resample=Image.BICUBIC, fillcolor=(200, 200, 200))),
                       ("desfocada", ok.filter(ImageFilter.GaussianBlur(14)))]:
         caminhos[nome] = os.path.join(pasta, f"captura_{nome}.jpg"); img.save(caminhos[nome], quality=95)
@@ -290,10 +291,11 @@ async def testar_captura(nav, url, foto, saida):
     await pg.goto(url + "?modo=pesquisa"); await pg.wait_for_timeout(400)
     await entrar(pg, url); await pg.evaluate("localStorage.setItem('mdp-ia-auto','0')")
     esperado = {"adequada": {"Pose": "Adequada", "Distância": "Adequada", "Foco": "Adequada"},
-                "escura": {"Luz": "Repetir", "Foco": "Atenção"},
+                "escura": {"Luz": "Repetir"},  # A redução de brilho pode preservar a nitidez.
+                "escura_sem_foco": {"Luz": "Repetir", "Foco": "Atenção"},
                 "inclinada": {"Pose": "Repetir", "Foco": "Adequada"},
                 "desfocada": {"Foco": "Repetir", "Pose": "Adequada"}}
-    for nome in ["adequada", "inclinada", "escura", "desfocada"]:
+    for nome in ["adequada", "inclinada", "escura", "escura_sem_foco", "desfocada"]:
         st = await analisar(pg, fotos[nome])
         est = await estados_conferencia(pg)
         confere(all(est.get(k) == v for k, v in esperado[nome].items()), f"conferência da foto {nome}: {est}")
@@ -353,12 +355,57 @@ async def testar_captura(nav, url, foto, saida):
     confere(not erros, "sem erros de JavaScript na captura" + ("" if not erros else ": " + erros[0]))
     await ctx.close()
 
+async def testar_retorno(nav, url, saida):
+    """Banco simulado. O navegador do e-mail não compartilha a conta da aba original."""
+    for modo, outro in [('comercial','pesquisa'), ('pesquisa','comercial')]:
+        ctx = await nav.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        pg = await ctx.new_page()
+        esperado = f"{url}?modo={modo}"
+        await pg.goto(esperado + "&origem=teste#temporario")
+        await pg.wait_for_selector("#lgE")
+        if modo == 'comercial':
+            confere("cadastrados no estudo" not in await pg.inner_text("#contaBody"), "entrada profissional")
+            await pg.screenshot(path=os.path.join(saida, "entrada_cel.png"))
+        await pg.fill("#lgE", "exemplo@example.org")
+        await pg.tap("#lgRe")
+        await pg.wait_for_function("window.__auth.some(a=>a[0]==='reset')")
+        await pg.tap("#lgModo")
+        await pg.fill("#lgE", "exemplo@example.org")
+        await pg.fill("#lgS", SENHA)
+        await pg.fill("#lgS2", SENHA)
+        await pg.tap("#lgOk")
+        await pg.wait_for_selector("#lgVolta")
+        await pg.evaluate("document.fonts.ready.then(() => true)")
+        links = await pg.evaluate("window.__auth.filter(a=>['signUp','reset'].includes(a[0])).map(a=>a[2].emailRedirectTo || a[2].redirectTo)")
+        confere(links == [esperado, esperado], f"{modo} • cadastro e recuperação sem parâmetros extras")
+        await ctx.close()
+        for tipo, link in zip(['recovery','signup'], links):
+            novo = await nav.new_context(viewport={"width": 1366, "height": 1000})
+            volta = await novo.new_page()
+            if tipo == 'recovery':
+                await volta.goto(url + "?modo=" + outro)
+                await volta.wait_for_load_state("networkidle")
+                await volta.wait_for_selector("#lgE")
+            await volta.goto(link + "#type=" + tipo)
+            await volta.wait_for_selector("#lgE")
+            await volta.evaluate("document.fonts.ready.then(() => true)")
+            confere(await volta.get_attribute("body", "data-modo") == modo and volta.url == url,
+                    f"{modo} • retorno {tipo} e limpeza do endereço")
+            await volta.reload()
+            await volta.wait_for_selector("#lgE")
+            await volta.evaluate("document.fonts.ready.then(() => true)")
+            confere(await volta.get_attribute("body","data-modo") == modo, f"{modo} • mantém modo após recarregar")
+            if tipo == 'signup' and modo == 'comercial':
+                await volta.screenshot(path=os.path.join(saida, "entrada_pc.png"))
+            await novo.close()
+
 async def main(a):
     os.makedirs(a.saida, exist_ok=True)
     pasta = montar_pasta(); srv, url = servir(pasta)
     erros = []
     async with async_playwright() as p:
         nav = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        await testar_retorno(nav, url, a.saida)
         for nome, tela in [("pc", (1366, 1000)), ("cel", (390, 844))]:
             for modo in ["comercial", "pesquisa"]:
                 ctx = await nav.new_context(viewport={"width": tela[0], "height": tela[1]})
