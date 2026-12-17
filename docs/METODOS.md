@@ -1,5 +1,21 @@
 # Métodos
 
+## Versão 0.8.1 experimental · PRO 1.3.1
+
+A máscara de pelos opera localmente sobre a foto frontal recortada com largura de 640 pixels. A estimativa usa contraste e textura. Não identifica com certeza um pelo, não distingue tipos de barba e não reconstrói a pele oculta.
+
+1. Nas zonas 8 a 15 da máscara geométrica de pele, manter o detector de 0.8.0. Candidato quando a diferença absoluta de L* em relação à média local normalizada (σ 3 px) supera 9. Suavizar os candidatos com σ 5 px. Usar densidade acima de 0,27 nas zonas 8–11 e 0,14 nas zonas 12–15.
+2. Expandir uma única vez nas bordas. Suavizar a primeira máscara binária com σ 4 px. Incluir um pixel da região permitida se a vizinhança suavizada for pelo menos 0,35 e a densidade de candidatos ultrapassar 75% do limiar da sua zona. Parâmetros experimentais, sem modelo externo.
+3. Em **Análise → Barba e bigode**, o profissional pode excluir áreas com pincel e laço ou restaurar pele com a borracha. O diâmetro varia de 6 a 96 pixels da foto recortada. A máscara aceita cobertura de pelo menos 50% do pixel e respeita os recortes de olhos, boca e demais limites geométricos. Há 12 passos de desfazer. Para ampliar toque em 1× e use Mover para navegar. Cancelar descarta as alterações. Restaurar automática retorna à estimativa desta foto.
+4. **Recalcular análise** usa a foto em memória, a calibração e o enquadramento originais. A máscara atua antes da compensação de luz e do cálculo de indicadores. Outros filtros, incluindo sombra, continuam ativos após a borracha. A fração exibida usa a área geométrica inicial de pele do rosto como denominador. Não é uma medida de confiança. Zonas com menos de 50 pixels válidos ficam sem índice. Sem as duas bochechas, a comparação de iluminação lateral fica indisponível. Os traçados manuais de rugas são preservados e devem ser revistos se cruzarem pelos.
+5. Salve no acompanhamento para manter a máscara aplicada como PNG local. O backup inclui essa camada. Na sessão salva abra a revisão de rugas e selecione **Pelos excluídos** para conferência. Sessões antigas não recebem máscara retroativa. O PNG não integra o envio ao banco. O resumo da exclusão integra os avisos de qualidade já presentes nos relatórios e nas métricas. Os avisos entre sessões com resumos diferentes não asseguram coincidência espacial se os percentuais forem iguais.
+
+### Verificação antes da integração
+
+- Rodar `node tests/ui/teste_pelos.mjs` e o teste de interface com foto frontal autorizada. Os padrões sintéticos verificam a lógica básica e os limites de região.
+- No celular, conferir orientação e zoom, pincel, borracha, laço, cancelamento, restauração, recálculo, PDF e reabertura. Repetir sem barba e com barba curta, cheia, grisalha, bigode e cavanhaque em diferentes tons de pele.
+- Antes de afirmar ganho de precisão, comparar com máscaras de referência independentes por zona, incluindo sobre-exclusão de pele, subexclusão de pelos e estabilidade dos índices em capturas repetidas. Esta versão não compara automaticamente a interseção da pele visível entre visitas.
+
 ## Versão 0.8.0 experimental
 
 Estas alterações prevalecem sobre a descrição anterior. A escala clínica não foi validada para pontos automáticos. No modo comercial o painel, resumo e PDF solicitam revisão. O grau derivado continua armazenado para pesquisa. Não interpretar a contagem como diagnóstico.
