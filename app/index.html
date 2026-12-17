@@ -635,7 +635,7 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 #d3 .dcaption{position:absolute;bottom:8px;left:10px;color:#fff;background:#06252bd9;padding:6px 10px;border-radius:10px;pointer-events:none}
 #d3 .dpanel input,#d3 .dpanel select{width:100%;min-width:0;box-sizing:border-box}
 #d3 .dpanel label{font-size:14px;display:grid;gap:5px}
-#d3 .dpanel .drow button{flex:1}#d3 .dpanel>button{flex:none}
+#d3 .dpanel .drow button{flex:1 1 auto;min-width:max-content;padding-left:10px;padding-right:10px}#d3 .dpanel .dtools{display:grid;grid-template-columns:repeat(2,1fr)}@media(max-width:600px){#d3 .dpanel .dtools{grid-template-columns:repeat(4,1fr)}}#d3 .dpanel .dtools button{min-width:0}#d3 .dpanel>button{flex:none}
 #d3 .dhead strong{font-size:20px}
 #d3 .dhead span{color:#087675;background:#dff3ee;border-radius:16px;padding:4px 9px;font-size:12px}
 #d3 .dfoot small{max-width:65%}
@@ -667,7 +667,7 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 <div class="dgrid">
 <div class="dstage"><canvas id="dView" aria-label="Superfície facial estimada. Arraste para girar."></canvas><div class="drow dfloat"><button id="dAuto" aria-pressed="false">▶ Girar</button><button id="dFull" aria-pressed="false">⛶ Tela cheia</button></div><small class="dcaption" id="dAngle"></small></div>
 <div class="dpanel">
-<div class="drow"><button data-dtool="girar">Girar</button><button data-dtool="mover">Mover</button><button data-dtool="ponto">Ponto</button><button data-dtool="linha">Traçar</button></div>
+<div class="drow dtools"><button data-dtool="girar">Girar</button><button data-dtool="mover">Mover</button><button data-dtool="ponto">Ponto</button><button data-dtool="linha">Traçar</button></div>
 <small id="dTip" role="status"></small>
 <label>Visualização<select id="dStyle"><option value="foto">Foto</option><option value="rede">Foto e malha</option><option value="relevo">Relevo estimado</option><option value="porcelana">Porcelana</option><option value="titanio">Titânio</option></select></label>
 <label id="dWireBox" hidden>Opacidade da malha<input id="dWire" type="range" min="0" max="100" value="45"></label>
