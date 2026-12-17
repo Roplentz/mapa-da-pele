@@ -272,7 +272,7 @@ body.jDark[data-modo=comercial] .svCap.svRep{background:#3a2422;border-color:#6b
 
 <section id="work" data-grp="analise" hidden>
   <div id="viewer" class="panel">
-    <label class="expCampo">Expressão<select id="expAtual"></select><small id="expAtualDica"></small></label><div class="tools"><button id="hOpen">Barba e bigode</button><button id="rugOpen">Marcar rugas</button><button id="pShow" class="so-comercial">Apresentar</button><span class="muted">Traçado e régua · revisão local</span></div>
+    <label class="expCampo">Expressão<select id="expAtual"></select><small id="expAtualDica"></small></label><div class="tools"><button id="dOpen">Face 3D</button><button id="hOpen">Barba e bigode</button><button id="rugOpen">Marcar rugas</button><button id="pShow" class="so-comercial">Apresentar</button><span class="muted">Traçado e régua · revisão local</span></div>
     <canvas id="cv" aria-label="Foto analisada com camadas de análise"></canvas>
     <div class="tools">
       <div class="seg so-pesquisa" role="group" aria-label="Fonte da detecção" id="srcs"><button data-s="classic" aria-pressed="true">Detecção clássica</button><button data-s="ai" aria-pressed="false">IA · pesquisa</button></div>
@@ -619,6 +619,53 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 #hDlg [hidden]{display:none!important}
 @media(max-width:600px){#hDlg{padding:10px}#hDlg[open]{gap:7px}#hDlg button{padding:6px 8px;font-size:13px}#hTools{gap:4px}}
 </style>
+<style>
+#d3{box-sizing:border-box;width:min(1050px,97vw);height:min(850px,96dvh);max-width:97vw;max-height:96dvh;border:0;padding:0;border-radius:20px;color:var(--ink);background:var(--panel,#fff)}
+#d3::backdrop{background:#061b20c9}
+#d3[open]{display:flex;flex-direction:column}
+#d3 .drow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#d3 .dhead,#d3 .dfoot{justify-content:space-between;padding:12px 16px}
+#d3 button,#d3 select{padding:8px 12px;min-height:40px;font-size:14px}
+#d3 button[aria-pressed=true]{background:#00615f;color:white;border-color:#00615f}
+#d3 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;flex:1;min-height:0}
+#d3 .dstage{position:relative;background:radial-gradient(ellipse at 50% 43%,#225557,#0b282e 74%);min-width:0;overflow:hidden;min-height:0}
+#dView{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#d3 .dpanel{padding:15px;overflow:auto;display:flex;flex-direction:column;gap:12px;min-width:0}
+#d3 small{font-size:13px;line-height:1.45;display:block}
+#d3 .dcaption{position:absolute;bottom:8px;left:10px;color:#fff;background:#06252bd9;padding:6px 10px;border-radius:10px;pointer-events:none}
+#d3 .dpanel input,#d3 .dpanel select{width:100%;min-width:0;box-sizing:border-box}
+#d3 .dpanel label{font-size:14px;display:grid;gap:5px}
+#d3 .dpanel .drow button{flex:1}#d3 .dpanel>button{flex:none}
+#d3 .dhead strong{font-size:20px}
+#d3 .dhead span{color:#087675;background:#dff3ee;border-radius:16px;padding:4px 9px;font-size:12px}
+#d3 .dfoot small{max-width:65%}
+#d3 .dpanel [hidden]{display:none}
+@media(max-width:760px){
+#d3 .dgrid{grid-template-columns:1fr;grid-template-rows:minmax(0,1.25fr) minmax(0,1fr)}
+#d3 .dpanel{padding:10px;gap:8px}
+#d3 .dhead,#d3 .dfoot{padding:8px 10px}
+#d3 button,#d3 select{padding:7px 9px}
+#d3 .dfoot small{max-width:58%;font-size:12px}
+}
+</style>
+<dialog id="d3" aria-labelledby="dTitle">
+<div class="drow dhead"><div class="drow"><strong id="dTitle">Face 3D</strong><span>Experimental</span></div><button id="dClose">Cancelar</button></div>
+<div class="dgrid">
+<div class="dstage"><canvas id="dView" aria-label="Superfície facial estimada. Arraste para girar."></canvas><small class="dcaption" id="dAngle"></small></div>
+<div class="dpanel">
+<div class="drow"><button data-dtool="girar">Girar</button><button data-dtool="mover">Mover</button><button data-dtool="ponto">Ponto</button><button data-dtool="linha">Traçar</button></div>
+<small id="dTip" role="status"></small>
+<label>Visualização<select id="dStyle"><option value="foto">Foto</option><option value="rede">Foto e malha</option><option value="relevo">Relevo estimado</option></select></label>
+<div class="drow"><button id="dLeft" aria-label="Girar para a esquerda">↶ 30°</button><button id="dFront">Frente</button><button id="dRight" aria-label="Girar para a direita">30° ↷</button></div>
+<label>Zoom<input type="range" id="dScale" min="65" max="220" value="100"></label>
+<div class="drow"><strong id="dCount"></strong><button id="dUndo">Desfazer</button></div>
+<label id="dListBox">Marcação<select id="dList"></select></label>
+<label id="dLabelBox">Descrição<input type="text" id="dLabel" maxlength="70" placeholder="Ex. Testa direita"></label>
+<button id="dRemove">Excluir selecionada</button>
+<small id="dScope"></small>
+</div></div>
+<div class="drow dfoot"><small>Uma foto frontal. Profundidade estimada, sem escala clínica. A parte posterior não foi capturada.</small><button class="primary" id="dOK">Aplicar</button></div>
+</dialog>
 <dialog id="hDlg" aria-labelledby="hTitle">
 <header><strong id="hTitle">Barba e bigode</strong><button id="hCancel">Cancelar</button></header>
 <small id="hHelp">Em azul, a área excluída. Edite bochechas, bigode, queixo e mandíbula. O laço fecha ao soltar. A borracha recupera pele.</small>
@@ -987,7 +1034,7 @@ $('op').oninput=render;$('split').oninput=render;
 function detectFace(c){
   const tryOn=(x,y,w,h)=>{x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));w=Math.round(Math.min(w,c.width-x));h=Math.round(Math.min(h,c.height-y));
     const t=cnv(w,h);t.getContext('2d').drawImage(c,x,y,w,h,0,0,w,h);const r=fl.detect(t);
-    return r.faceLandmarks&&r.faceLandmarks.length?{r,lm:r.faceLandmarks[0].map(p=>({x:x+p.x*w,y:y+p.y*h,z:p.z}))}:null};
+    return r.faceLandmarks&&r.faceLandmarks.length?{r,lm:r.faceLandmarks[0].map(p=>({x:x+p.x*w,y:y+p.y*h,z:p.z*w}))}:null};
   let hit=tryOn(0,0,c.width,c.height);
   for(const f of [.6,.4]){if(hit)break;const S=Math.min(c.width,c.height)*f,st=S/2;
     for(let y=0;y+S<=c.height+1&&!hit;y+=st)for(let x=0;x+S<=c.width+1&&!hit;x+=st)hit=tryOn(x,y,S,S)}
@@ -1093,7 +1140,7 @@ $('hApply').onclick=async()=>{
   try{
     await analyze(lastImg,{...a.opts,expressao:expId(a),paciente:a.paciente,det:a.det,pelos});
     if(A===a)throw Error('Falha na análise');
-    A.revisaoRugas=a.revisaoRugas;
+    A.revisaoRugas=a.revisaoRugas;A.notas3D=a.notas3D;
     if(A.revisaoRugas)$('rugOpen').textContent='Revisar rugas · '+rResumo(A)[0]+' traçado(s)';
     $('savebox').hidden=true;
     if(a.src==='ai')await useSource('ai');
@@ -1141,7 +1188,7 @@ async function analyze(img,opts={}){
   const base=document.createElement('canvas');base.width=W;base.height=H;const bx=base.getContext('2d');
   bx.imageSmoothingQuality='high';bx.drawImage(sCan,x0,y0,cw,ch,0,0,W,H);
   const img0=bx.getImageData(0,0,W,H),N=W*H;
-  const lm=lmS.map(p=>({x:(p.x-x0)*k,y:(p.y-y0)*k}));
+  const lm=lmS.map(p=>({x:(p.x-x0)*k,y:(p.y-y0)*k,z:p.z*k}));
   const P=i=>lm[i];
   status('Mapeando zonas…');await tick();
 
@@ -1711,7 +1758,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.3.1',ALG_VERSION='0.8.1';
+const APP_VERSION='1.3.2',ALG_VERSION='0.8.1';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
@@ -1871,7 +1918,7 @@ async function openSave(){
         zones:A.zones.filter(Boolean).map(z=>({i:z.i,wr:z.wr,red:z.red,pg:z.pg,tex:z.tex,sh:z.sh,acne:z.acne,spots:z.spots,scars:z.scars})),
         qual:A.q.map(q=>({t:q.t,aviso:!!q.c})),lm:A.lm.map(p=>[Math.round(p.x*10)/10,Math.round(p.y*10)/10]),
         lesoes:[...A.acne.map(k=>['acne',k]),...A.spots.map(k=>['mancha',k]),...A.scars.map(k=>['relevo',k])].map(([t,k])=>({tipo:t,x:+k.cx.toFixed(1),y:+k.cy.toFixed(1),dmm:+(2*Math.sqrt(k.n/Math.PI)/A.pxmm).toFixed(2),zona:A.zone[clamp(Math.round(k.cy),0,A.H-1)*A.W+clamp(Math.round(k.cx),0,A.W-1)]||0})),
-        pelosResumo:A.resumoPelos,pelosMask:await toBlob(hLayer(A.pelos,A.W,A.H),'image/png'),
+        profundidade:A.lm.map(p=>p.z),notas3D:A.notas3D||[],pelosResumo:A.resumoPelos,pelosMask:await toBlob(hLayer(A.pelos,A.W,A.H),'image/png'),
         wrMask:await (async()=>{const c=cnv(A.W,A.H),x=c.getContext('2d'),im=x.createImageData(A.W,A.H);for(let i=0;i<A.W*A.H;i++)if(A.wr[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=255;im.data[i*4+3]=255}x.putImageData(im,0,0);return toBlob(c,'image/png')})(),
         img:await toBlob(A.baseC,'image/jpeg',.9),mk:await toBlob(markedCanvas(),'image/jpeg',.85),criadoEm:new Date().toISOString()};
       await dbPut('sessions',s);TRK.dia=s.data;TRK.sel=[];A.paciente=code;pAtual=false;box.hidden=true;
@@ -1911,7 +1958,7 @@ function renderDetail(list){
     <section class="expSeq" id="expSeq"></section>
     ${serie.length>=2?'<p>'+esc(expNome(ref))+'</p><svg id="trend" role="img" aria-label="Evolução dos índices por sessão"></svg>':''}
     <div class="scroll"><table><thead><tr><th>Comparar</th><th>Data</th><th>Momento</th>${MET.map(m=>`<th>${m.n}</th>`).join('')}<th>Acne</th><th>ITA°</th><th>Detecção</th><th>Cor</th><th>Avaliadores</th><th></th></tr></thead><tbody>
-    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}<small style="display:block">${esc(expNome(s))}</small>${MODO==='comercial'?'<small style="display:block">'+esc(s.procedimentoLocal||'')+(s.retornoLocal?' · Retorno '+esc(fmtD(s.retornoLocal)):'')+'</small>':''}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button class="so-comercial" data-apresentar="${esc(s.id)}">Apresentar</button> <button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
+    ${list.map(s=>`<tr><td><input type="checkbox" data-sel="${s.id}" ${TRK.sel.includes(s.id)?'checked':''} aria-label="Selecionar sessão de ${esc(fmtD(s.data))}" style="width:20px;height:20px"></td><td>${esc(fmtD(s.data))}</td><td>${esc(s.rotulo)}<small style="display:block">${esc(expNome(s))}</small>${MODO==='comercial'?'<small style="display:block">'+esc(s.procedimentoLocal||'')+(s.retornoLocal?' · Retorno '+esc(fmtD(s.retornoLocal)):'')+'</small>':''}</td>${MET.map(m=>`<td class="n">${s.G[m.k]}</td>`).join('')}<td class="n">${s.counts.acne}</td><td class="n">${Math.round(s.ita)}</td><td>${s.deteccao=='ai'?'IA':'clássica'}</td><td>${esc(s.calibracao)}</td><td>${esc(Object.keys(s.anotacoes||{}).join(', ')||'–')}</td><td style="white-space:nowrap"><button class="so-comercial" data-apresentar="${esc(s.id)}">Apresentar</button> ${Array.isArray(s.profundidade)?`<button data-face3d="${esc(s.id)}">Face 3D</button>`:""} <button data-rugas="${esc(s.id)}">Rugas</button> <button data-pdf="${s.id}" style="min-height:36px;padding:4px 10px">PDF</button> <button class="so-pesquisa" data-ann="${s.id}" style="min-height:36px;padding:4px 10px">Marcar</button> <button data-del="${s.id}" style="min-height:36px;padding:4px 10px">Excluir</button></td></tr>`).join('')}
     </tbody></table></div>
     <div id="cmpbox"></div>`;
   expSequencia(list,TRK.dia||today());
@@ -1919,6 +1966,7 @@ function renderDetail(list){
   el.onclick=async e=>{const fi=e.target.closest('button[data-ficha]');if(fi){openFicha(fi.dataset.ficha);return}
     const apresentar=e.target.closest('button[data-apresentar]');
     if(apresentar){const s=list.find(v=>v.id==apresentar.dataset.apresentar);if(s)await pApresentar(s);return}
+    const td=e.target.closest('button[data-face3d]');if(td){abrirFace(list.find(s=>s.id===td.dataset.face3d),true);return}
     const rb=e.target.closest('button[data-rugas]');if(rb){await rOpen(list.find(s=>s.id==rb.dataset.rugas),true);return}
     const pb=e.target.closest('button[data-pdf]');if(pb){const s=list.find(x=>x.id==pb.dataset.pdf);if(s)pedirPDF({tipo:'avaliacao',s,desc:`${s.code} · ${expRotulo(s)} · ${fmtD(s.data)}`,titulo:'Relatório de avaliação da pele',arquivo:`relatorio-${s.code}-${s.data}.pdf`});return}
     const an=e.target.closest('button[data-ann]');if(an){const s=list.find(x=>x.id==an.dataset.ann);if(s)openAnn(s);return}
@@ -2112,6 +2160,32 @@ async function rOpen(s,salva=false){
   $('rugTitle').textContent='Revisão profissional · '+expNome(s);
   rDlg.showModal();rDlg.scrollTop=0;rTool('linha');rUI();
 }
+let abrindoFace=false;
+async function abrirFace(s,salva=false){
+  if(!s||abrindoFace||jOcupado||$('d3').open)return;
+  abrindoFace=true;
+  const conta=EU?.id;
+  let imagem;
+  try{
+    const [mod,mp]=await Promise.all([import('./face3d.js'),import('./vision_bundle.js')]);
+    imagem=salva?await createImageBitmap(s.img):s.baseC;
+    const vertices=salva?s.lm.map(([x,y],i)=>({x,y,z:s.profundidade[i]})):s.lm;
+    if(!liberado()||conta!==EU?.id||(!salva&&A!==s))return;
+    await mod.abrir3D({vertices,imagem,edges:mp.FaceLandmarker.FACE_LANDMARKS_TESSELATION,marcas:s.notas3D,salva,
+      salvar:async notas3D=>{
+        if(!liberado()||conta!==EU?.id)throw Error('Conta alterada');
+        if(salva){
+          const atual=(await dbAll('sessions')).find(v=>v.id===s.id&&v.code===s.code);
+          if(!atual||conta!==EU?.id)throw Error('Sessão indisponível');
+          await dbPut('sessions',{...atual,notas3D});
+        }else if(s!==A)throw Error('Análise alterada');
+        s.notas3D=notas3D;
+        status(salva?'Marcações 3D salvas nesta sessão.':'Marcações 3D aplicadas. Salve no acompanhamento para guardar.');
+      }});
+  }catch(e){console.error(e);msg('Não foi possível abrir a superfície 3D. A avaliação 2D continua disponível.')}
+  finally{abrindoFace=false;if(salva)imagem?.close?.()}
+}
+$('dOpen').onclick=()=>abrirFace(A);
 $('rugOpen').onclick=()=>rOpen(A);
 rDlg.onclose=()=>{if(rDlg.open)return;if(R?.salva)R.img.close?.();R?.pelos?.close?.();R=null};
 $('rugCancel').onclick=()=>rDlg.close();
