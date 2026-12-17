@@ -669,6 +669,14 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 <div class="dpanel">
 <div class="drow"><button data-dtool="girar">Girar</button><button data-dtool="mover">Mover</button><button data-dtool="ponto">Ponto</button><button data-dtool="linha">Traçar</button></div>
 <small id="dTip" role="status"></small>
+<details id="dMulti" style="border:1px solid #78999166;border-radius:12px;padding:10px">
+<summary style="cursor:pointer;font-weight:600">Multivista · <span id="dTotal"></span></summary>
+<p>Use a mesma pessoa e expressão. Adicione uma foto a 45° e outra do lado oposto, com os olhos visíveis.</p>
+<button id="dAdd">Adicionar vista</button><input hidden type="file" id="dFile" accept="image/*">
+<p id="dStatus" role="status"></p>
+<div class="drow"><button id="dCompare"></button><button id="dClear">Limpar</button></div>
+<small>Textura frontal. As laterais ajustam o relevo só enquanto o Studio estiver aberto. Exporte o PNG para guardar a vista.</small>
+</details>
 <label>Visualização<select id="dStyle"><option value="foto">Foto</option><option value="rede">Foto e malha</option><option value="relevo">Relevo estimado</option><option value="porcelana">Porcelana</option><option value="titanio">Titânio</option></select></label>
 <label id="dWireBox" hidden>Opacidade da malha<input id="dWire" type="range" min="0" max="100" value="45"></label>
 <div id="dLightBox" hidden><label>Direção da luz<input id="dLight" type="range" min="-85" max="85" value="-35"></label>
@@ -683,7 +691,7 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 <button id="dRemove">Excluir selecionada</button>
 <small id="dScope"></small>
 </div></div>
-<div class="drow dfoot"><small>Uma foto frontal. Profundidade estimada, sem escala clínica. A parte posterior não foi capturada.</small><button class="primary" id="dOK">Aplicar</button></div>
+<div class="drow dfoot"><small>Profundidade estimada, sem escala clínica. A parte posterior não foi capturada.</small><button class="primary" id="dOK">Aplicar</button></div>
 </dialog>
 <dialog id="hDlg" aria-labelledby="hTitle">
 <header><strong id="hTitle">Barba e bigode</strong><button id="hCancel">Cancelar</button></header>
@@ -1777,7 +1785,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.3.3',ALG_VERSION='0.8.1';
+const APP_VERSION='1.3.4',ALG_VERSION='0.8.1';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
@@ -2190,7 +2198,7 @@ async function abrirFace(s,salva=false){
     imagem=salva?await createImageBitmap(s.img):s.baseC;
     const vertices=salva?s.lm.map(([x,y],i)=>({x,y,z:s.profundidade[i]})):s.lm;
     if(!liberado()||conta!==EU?.id||(!salva&&A!==s))return;
-    await mod.abrir3D({vertices,imagem,edges:mp.FaceLandmarker.FACE_LANDMARKS_TESSELATION,marcas:s.notas3D,salva,
+    await mod.abrir3D({detectar:async c=>{await loadModel();return detectFace(c)?.lm},vertices,imagem,edges:mp.FaceLandmarker.FACE_LANDMARKS_TESSELATION,marcas:s.notas3D,salva,
       salvar:async notas3D=>{
         if(!liberado()||conta!==EU?.id)throw Error('Conta alterada');
         if(salva){
