@@ -1,3 +1,19 @@
+# Face 3D Studio · PRO 1.3.3 experimental
+
+Após analisar uma foto, abra Face 3D. Use Girar ou Mover e a pinça com dois dedos para ajustar o zoom. As vistas de ±45° e ±90° facilitam a inspeção. Frente restaura o enquadramento. A rotação automática pausa com a interação manual. Tela cheia amplia o espaço de trabalho dentro do navegador.
+
+Ajuste o fundo, a transparência da malha e, em relevo, porcelana ou titânio, a direção e a intensidade da luz simulada. A foto mantém a iluminação original. A rotação mostra uma superfície estimada a partir de uma única vista frontal. O perfil é aproximado e a parte posterior não foi capturada. Não use para medições clínicas.
+
+Exportar PNG gera uma imagem local da vista com marcações numeradas, sem incluir o texto das notas. O maior lado tem 2560 pixels. Isso não aumenta o detalhe capturado. Trate a imagem como identificável.
+
+## Homologação e retorno
+
+No celular físico, conferir pinça sem marcas acidentais, rotação, saída da tela cheia, download e reabertura das marcações na mesma sessão. Conferir também Cancelar e Aplicar. Manter a versão em preview até a aprovação.
+
+A branch de retorno `backup/pro-1-3-2-antes-studio` preserva o commit `224b8f91ac9e553294b634965bfef53cab621cef` do PR #20. Para voltar, publique esse commit no mesmo ambiente comercial. Esta atualização não altera o banco de dados.
+
+---
+
 # Face 3D · PRO 1.3.2 experimental
 
 ## Retorno à versão 1.3.1

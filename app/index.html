@@ -648,14 +648,33 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
 #d3 .dfoot small{max-width:58%;font-size:12px}
 }
 </style>
+<style>
+#d3 .dpanel{gap:10px;scrollbar-width:thin}
+#d3 .dpanel>*{flex-shrink:0}
+#d3 .dpanel input[type=range]{accent-color:#087675;height:23px;margin:0}
+#d3 .dpanel button[data-pose]{padding:6px 2px}
+#d3 .dfloat{position:absolute;right:12px;top:12px}
+#d3 .dfloat button{background:#05262bdf;color:white;border:1px solid #9dc8be80;border-radius:20px;font-size:13px}
+#d3 .dfloat button[aria-pressed=true]{color:#123432;background:#f4d9a1}
+#d3.expandido{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}
+#d3.expandido .dpanel,#d3.expandido .dhead,#d3.expandido .dfoot{display:none}
+#d3.expandido .dgrid{grid-template-columns:1fr;grid-template-rows:1fr}
+#d3 .dstage{background:radial-gradient(ellipse at 50% 43%,var(--luz,#286361),var(--sombra,#061e26) 74%)}
+@media(max-width:600px){#d3 .dhead span{display:none}#d3 .dhead strong{font-size:16px}#d3 .dfloat{top:5px;right:6px}#d3 .dfloat button{min-height:33px;font-size:12px}#d3 .dhead .drow{gap:4px}}
+</style>
 <dialog id="d3" aria-labelledby="dTitle">
-<div class="drow dhead"><div class="drow"><strong id="dTitle">Face 3D</strong><span>Experimental</span></div><button id="dClose">Cancelar</button></div>
+<div class="drow dhead"><div class="drow"><strong id="dTitle">Face 3D Studio</strong><span>Experimental</span></div><div class="drow"><button id="dExport">Exportar PNG</button><button id="dClose">Cancelar</button></div></div>
 <div class="dgrid">
-<div class="dstage"><canvas id="dView" aria-label="Superfície facial estimada. Arraste para girar."></canvas><small class="dcaption" id="dAngle"></small></div>
+<div class="dstage"><canvas id="dView" aria-label="Superfície facial estimada. Arraste para girar."></canvas><div class="drow dfloat"><button id="dAuto" aria-pressed="false">▶ Girar</button><button id="dFull" aria-pressed="false">⛶ Tela cheia</button></div><small class="dcaption" id="dAngle"></small></div>
 <div class="dpanel">
 <div class="drow"><button data-dtool="girar">Girar</button><button data-dtool="mover">Mover</button><button data-dtool="ponto">Ponto</button><button data-dtool="linha">Traçar</button></div>
 <small id="dTip" role="status"></small>
-<label>Visualização<select id="dStyle"><option value="foto">Foto</option><option value="rede">Foto e malha</option><option value="relevo">Relevo estimado</option></select></label>
+<label>Visualização<select id="dStyle"><option value="foto">Foto</option><option value="rede">Foto e malha</option><option value="relevo">Relevo estimado</option><option value="porcelana">Porcelana</option><option value="titanio">Titânio</option></select></label>
+<label id="dWireBox" hidden>Opacidade da malha<input id="dWire" type="range" min="0" max="100" value="45"></label>
+<div id="dLightBox" hidden><label>Direção da luz<input id="dLight" type="range" min="-85" max="85" value="-35"></label>
+<label>Intensidade<input id="dPower" type="range" min="10" max="150" value="95"></label></div>
+<label>Fundo<select id="dBg"><option value="jade">Verde-petróleo</option><option value="noite">Grafite</option><option value="areia">Areia</option></select></label>
+<div class="drow"><button data-pose="-90">−90°</button><button data-pose="-45">−45°</button><button data-pose="45">45°</button><button data-pose="90">90°</button></div>
 <div class="drow"><button id="dLeft" aria-label="Girar para a esquerda">↶ 30°</button><button id="dFront">Frente</button><button id="dRight" aria-label="Girar para a direita">30° ↷</button></div>
 <label>Zoom<input type="range" id="dScale" min="65" max="220" value="100"></label>
 <div class="drow"><strong id="dCount"></strong><button id="dUndo">Desfazer</button></div>
@@ -1758,7 +1777,7 @@ $('bShot').onclick=capture;$('bFlip').onclick=async()=>{facing=facing=='user'?'e
 
 
 /* ================= Sprint 4: acompanhamento longitudinal (armazenamento local) ================= */
-const APP_VERSION='1.3.2',ALG_VERSION='0.8.1';
+const APP_VERSION='1.3.3',ALG_VERSION='0.8.1';
 const DB={db:null,ok:true,mem:{participants:new Map(),sessions:new Map()}};
 function idbOpen(owner){return new Promise((res,rej)=>{try{const r=indexedDB.open('mapa-da-pele-pro-'+owner,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('participants',{keyPath:'code'});d.createObjectStore('sessions',{keyPath:'id'}).createIndex('code','code')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 // A base anterior não identifica o profissional. Nunca atribuir seu conteúdo por inferência.
