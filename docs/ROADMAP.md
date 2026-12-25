@@ -133,3 +133,11 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 - ICA de cromóforos cai para os vetores de referência em fotos de baixa resolução.
 - Execução dentro do visualizador de artifacts do Claude ainda não confirmada para o modo IA; o banco do estudo só funciona pelo endereço da Vercel.
 - Banco num projeto Supabase compartilhado que só aceita a conta do coordenador; para outros profissionais, liberar o cadastro (ou mover para projeto próprio, plano Pro). Links de confirmação e de nova senha voltam para o endereço configurado no Supabase (Auth → URL Configuration): incluir o endereço da Vercel.
+
+
+### Piloto PRO documental — trilha segregada (25/12/2026)
+
+- PRO 1.5 / piloto fictício: build independente, marcação, duas sessões, relatório e reset; PR #27 em rascunho, sem alteração de produção.
+- PRO 1.5.1 / CI: Chromium mobile e desktop aprovados, evidências sintéticas e PDF (execução 51724960606).
+- PRO 1.5.2 / compatibilidade: perfis emulados Pixel 7 e iPhone 13 (WebKit) mais regressão Chromium aprovados (execução [51733275338](https://github.com/Roplentz/mapa-da-pele/actions/runs/51733275338)). PDF headless em Chromium; impressão nativa iOS e Android, acessibilidade física e homologação integral permanecem pendentes. Ver `docs/PILOTO_DOCUMENTAL.md`.
+- Próximo gate: revisão de ativos/licenças, finalidade e privacidade (#25), dispositivos físicos e autorização expressa. Não cobrar, publicar ou coletar dados reais até liberação.
