@@ -141,3 +141,5 @@ Meta: app pronto para coleta piloto ao fim do Sprint 5 e validado ao fim do Spri
 - PRO 1.5.1 / CI: Chromium mobile e desktop aprovados, evidências sintéticas e PDF (execução 51724960606).
 - PRO 1.5.2 / compatibilidade: perfis emulados Pixel 7 e iPhone 13 (WebKit) mais regressão Chromium aprovados (execução [51733275338](https://github.com/Roplentz/mapa-da-pele/actions/runs/51733275338)). PDF headless em Chromium; impressão nativa iOS e Android, acessibilidade física e homologação integral permanecem pendentes. Ver `docs/PILOTO_DOCUMENTAL.md`.
 - Próximo gate: revisão de ativos/licenças, finalidade e privacidade (#25), dispositivos físicos e autorização expressa. Não cobrar, publicar ou coletar dados reais até liberação.
+
+- PRO 1.5.3 / demonstração portátil: [CI 51786713376](https://github.com/Roplentz/mapa-da-pele/actions/runs/51786713376) aprovada; artefato HTML independente com SHA-256, somente caso fictício. Sem deploy público. Testes físicos Android/iOS continuam pendentes e #25 permanece aberto.
