@@ -1,0 +1,40 @@
+name: Piloto documental - homologação
+on:
+  pull_request:
+    paths:
+      - 'pilot-documental/**'
+      - 'tools/build_documental.py'
+      - 'tests/ui/teste_documental.*'
+      - '.github/workflows/piloto-documental.yml'
+permissions:
+  contents: read
+jobs:
+  homologacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testar lógica isolada
+        run: node tests/ui/teste_documental.mjs
+      - name: Preparar Chromium
+        run: |
+          python -m pip install playwright==1.58.0
+          python -m playwright install --with-deps chromium
+      - name: Testar interface, PDF e ausência de rede
+        env:
+          EVIDENCE_DIR: evidence-documental
+        run: python tests/ui/teste_documental.py
+      - name: Guardar evidências fictícias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: piloto-documental-evidencias
+          path: evidence-documental/
+          if-no-files-found: warn
+          retention-days: 7
