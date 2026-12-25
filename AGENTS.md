@@ -9,7 +9,7 @@ App web de análise da pele do rosto por foto, para profissionais de saúde e es
 - Idioma: português do Brasil em textos da interface, comentários, documentação, mensagens de commit e descrições de pull request.
 - Dependências e modelos são gerados por `tools/build_app.py` e **não vão para o git** (ver `.gitignore`).
 - Fotos nunca saem do aparelho nem vão para o banco. Não crie nenhum envio de imagem para servidor.
-- A página não acessa a internet, com uma exceção: o banco do estudo no Supabase (login, cadastro, anamnese e envio de métricas). Não adicione CDN, fontes externas, analytics nem bibliotecas carregadas da rede.
+- A página não acessa a internet, com duas exceções: o banco do estudo no Supabase (login, cadastro, anamnese e envio de métricas) e o backup no Google Drive do profissional (`accounts.google.com` e `www.googleapis.com`, escopo `drive.file`, só depois que ele conecta a própria conta; ver `docs/BACKUP-DRIVE.md`). Não adicione CDN, fontes externas, analytics nem bibliotecas carregadas da rede.
 
 ## O que você NÃO pode fazer
 

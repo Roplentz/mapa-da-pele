@@ -593,6 +593,112 @@ async def testar_expressoes(nav, url, foto, saida):
     confere(not erros,"sequência sem erros de JavaScript "+str(erros[:1]))
     await ctx.close()
 
+GOOGLE_FALSO = """localStorage.setItem('mdp-gdrive-client','teste.apps.googleusercontent.com');
+window.google={accounts:{oauth2:{
+  initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'token-teste',expires_in:3600,scope:c.scope}),20)}),
+  hasGrantedAllScopes:()=>true,revoke:(t,cb)=>cb&&cb()}}};"""
+
+class DriveFalso:
+    """Google Drive simulado (API v3) para o teste do backup: pastas, envio multipart, listagem, lixeira e download."""
+    def __init__(self): self.arq = {}; self.n = 0; self.pedidos = 0
+    def _q(self, q):
+        import re
+        out = []
+        for i, f in self.arq.items():
+            ok = True
+            for nome in re.findall(r"name='([^']*)'", q): ok &= f["name"] == nome
+            for pai in re.findall(r"'([^']*)' in parents", q): ok &= pai in f["parents"]
+            for mt in re.findall(r"mimeType='([^']*)'", q): ok &= f["mimeType"] == mt
+            for c in re.findall(r"name contains '([^']*)'", q): ok &= c in f["name"]
+            if "trashed=false" in q: ok &= not f["trashed"]
+            if ok: out.append({"id": i, "name": f["name"], "size": str(len(f["conteudo"])), "modifiedTime": "2026-12-16T12:00:00Z"})
+        return sorted(out, key=lambda x: x["name"], reverse=True)
+    async def rota(self, route):
+        import json, re
+        from urllib.parse import urlparse, parse_qs
+        req = route.request; u = urlparse(req.url); qs = parse_qs(u.query); self.pedidos += 1
+        if req.headers.get("authorization") != "Bearer token-teste":
+            return await route.fulfill(status=401, body="{}")
+        corpo = req.post_data_buffer or b""
+        m = re.match(r"/(upload/)?drive/v3/files(?:/([^/?]+))?$", u.path)
+        if not m: return await route.fulfill(status=404, body="{}")
+        up, fid = m.group(1), m.group(2)
+        resp = lambda d, st=200: route.fulfill(status=st, content_type="application/json", body=json.dumps(d))
+        if up:
+            b = req.headers["content-type"].split("boundary=")[1]
+            partes = corpo.split(("--" + b).encode())
+            meta = json.loads(partes[1].split(b"\r\n\r\n", 1)[1].strip() or b"{}")
+            dados = partes[2].split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n", 1)[0]
+            if req.method == "POST":
+                self.n += 1; fid = f"f{self.n}"
+                self.arq[fid] = {"name": meta["name"], "parents": meta.get("parents", []), "mimeType": meta.get("mimeType", ""), "trashed": False, "conteudo": dados}
+            else: self.arq[fid]["conteudo"] = dados
+            return await resp({"id": fid})
+        if req.method == "POST":
+            meta = json.loads(corpo); self.n += 1; fid = f"f{self.n}"
+            self.arq[fid] = {"name": meta["name"], "parents": meta.get("parents", []), "mimeType": meta.get("mimeType", ""), "trashed": False, "conteudo": b""}
+            return await resp({"id": fid})
+        if req.method == "PATCH":
+            self.arq[fid].update(json.loads(corpo)); return await resp({"id": fid})
+        if fid:
+            f = self.arq.get(fid)
+            if not f: return await resp({}, 404)
+            if qs.get("alt") == ["media"]: return await route.fulfill(status=200, content_type="application/json", body=f["conteudo"])
+            return await resp({"id": fid, "trashed": f["trashed"]})
+        return await resp({"files": self._q(qs.get("q", [""])[0])})
+
+async def preparar_google(ctx, drive):
+    await ctx.add_init_script(GOOGLE_FALSO)
+    await ctx.route("https://accounts.google.com/**", lambda r: r.fulfill(status=200, content_type="text/javascript", body=""))
+    await ctx.route("https://www.googleapis.com/**", drive.rota)
+
+async def testar_backup_drive(nav, url, foto, saida):
+    """Backup no Google Drive (drive.file): sem rede antes de conectar, envio manual e após salvar,
+    um arquivo por dia, restauração em outro aparelho e desconexão."""
+    drive = DriveFalso(); erros = []
+    ctx = await nav.new_context(viewport={"width": 390, "height": 844}); await preparar_google(ctx, drive)
+    pg = await ctx.new_page(); pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.goto(url + "?modo=pesquisa"); await pg.wait_for_timeout(400); await entrar(pg, url)
+    await pg.evaluate("localStorage.setItem('mdp-ia-auto','0')")
+    await analisar(pg, foto)
+    async def salvar(data, rot):
+        await pg.click("#bSave"); await pg.wait_for_timeout(400)
+        if await pg.is_visible("#svNew"): await pg.fill("#svNew", "BKP01")
+        else: await pg.select_option("#svP", "BKP01")
+        await pg.fill("#svD", data); await pg.fill("#svR", rot)
+        if await pg.is_visible("#svLimOk"): await pg.check("#svLimOk")
+        await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+    await salvar("2026-11-01", "Linha de base")
+    confere(drive.pedidos == 0, "nenhum acesso ao Drive antes de conectar")
+    await pg.click("#bConta"); await pg.wait_for_timeout(600)
+    confere(await pg.is_visible("#gdBox"), "bloco do backup no Drive na conta")
+    await pg.click("#gdAgora"); await pg.wait_for_timeout(1500)
+    vivos = [f for f in drive.arq.values() if not f["trashed"]]
+    pastas = [f for f in vivos if f["mimeType"] == "application/vnd.google-apps.folder"]
+    backups = [f for f in vivos if f["name"].startswith("mapa-da-pele-backup-")]
+    confere(len(pastas) == 1 and len(backups) == 1, "backup manual cria a pasta e um arquivo")
+    confere("Último backup" in await pg.inner_text("#gdEstado"), "estado mostra o último backup")
+    await pg.locator("#gdBox").screenshot(path=os.path.join(saida, "backup_drive.png"))
+    await pg.click("[data-go=analise]") if await pg.is_visible("[data-go=analise]") else await pg.click("#side [data-go=analise]")
+    await salvar("2026-12-01", "Reavaliação")
+    confere("backup enviado" in await pg.inner_text("#status"), "envio automático depois de salvar")
+    backups = [f for f in drive.arq.values() if f["name"].startswith("mapa-da-pele-backup-") and not f["trashed"]]
+    import json as _j
+    confere(len(backups) == 1 and len(_j.loads(backups[0]["conteudo"])["sessions"]) == 2, "mesmo dia atualiza o arquivo, com as 2 sessões")
+    await ctx.close()
+    # outro aparelho: navegador vazio, mesma conta do Google
+    ctx = await nav.new_context(viewport={"width": 1366, "height": 900}); await preparar_google(ctx, drive)
+    pg = await ctx.new_page(); pg.on("pageerror", lambda e: erros.append(str(e)))
+    await pg.goto(url + "?modo=pesquisa"); await pg.wait_for_timeout(400); await entrar(pg, url)
+    await pg.click("#bConta"); await pg.wait_for_timeout(600)
+    await pg.click("#gdRest"); await pg.wait_for_timeout(1200)
+    confere(await pg.locator("#gdLista [data-gd]").count() == 1, "lista os backups do Drive")
+    await pg.click("#gdLista [data-gd]"); await pg.wait_for_timeout(2000)
+    confere("Backup restaurado: 2 sessões" in await pg.inner_text("#gdEstado"), "restaura as 2 sessões em outro aparelho")
+    await pg.click("#gdSair"); await pg.wait_for_timeout(500)
+    confere("Não conectado" in await pg.inner_text("#gdEstado"), "desconectar volta ao estado inicial")
+    confere(not erros, "sem erros de JavaScript no backup do Drive" + ("" if not erros else ": " + erros[0]))
+
 async def testar_evolucao(nav, url, foto, saida):
     """PRO 1.4: série conhecida com lacuna, base zero, versão e correção de cor diferentes e procedimentos na ficha."""
     erros = []
@@ -779,6 +885,7 @@ async def main(a):
                 await ctx.close()
         await testar_legado(nav, url)
         if a.foto: await testar_captura(nav, url, a.foto, a.saida)
+        if a.foto: await testar_backup_drive(nav, url, a.foto, a.saida)
         if a.foto: await testar_expressoes(nav, url, a.foto, a.saida)
         if a.foto: await testar_evolucao(nav, url, a.foto, a.saida)
         await nav.close()
