@@ -41,3 +41,16 @@ jobs:
           path: evidence-documental/
           if-no-files-found: warn
           retention-days: 7
+      - name: Gerar demonstração portátil (somente conteúdo fictício)
+        run: |
+          python tools/build_documental.py --output portable-documental
+          cd portable-documental
+          mv index.html Mapa_da_Pele_PRO_Demonstracao.html
+          sha256sum Mapa_da_Pele_PRO_Demonstracao.html > SHA256SUMS.txt
+      - name: Guardar demonstração portátil
+        uses: actions/upload-artifact@v4
+        with:
+          name: piloto-documental-portatil
+          path: portable-documental/
+          if-no-files-found: error
+          retention-days: 7
