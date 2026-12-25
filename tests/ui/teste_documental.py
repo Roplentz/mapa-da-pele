@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -12,11 +13,16 @@ def main():
         subprocess.run([sys.executable, str(ROOT/"tools/build_documental.py"), "--output", str(output)], check=True)
         assert [x.name for x in output.iterdir()] == ["index.html"]
         with sync_playwright() as p:
-            import os
             executable = os.environ.get("CHROMIUM_EXECUTABLE")
-            browser = p.chromium.launch(headless=True, **({"executable_path": executable} if executable else {}))
-            for width, height in [(390,844),(1366,1000)]:
-                context = browser.new_context(viewport={"width":width,"height":height})
+            profiles = [("chromium-390", "chromium", {"viewport":{"width":390,"height":844}}),
+                        ("chromium-desktop", "chromium", {"viewport":{"width":1366,"height":1000}})]
+            if os.environ.get("MULTI_BROWSER") == "1":
+                profiles += [("android-pixel7", "chromium", p.devices["Pixel 7"]),
+                             ("ios-iphone13", "webkit", p.devices["iPhone 13"])]
+            for label, engine, options in profiles:
+                browser_type = getattr(p, engine)
+                browser = browser_type.launch(headless=True, **({"executable_path": executable} if executable and engine=="chromium" else {}))
+                context = browser.new_context(**options)
                 page = context.new_page()
                 errors=[]; network=[]
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -36,7 +42,11 @@ def main():
                 page.get_by_role("button",name="Desfazer",exact=True).click()
                 assert "Nenhuma" in page.locator("#marklist").inner_text()
                 page.get_by_role("button",name="Bochecha E",exact=True).click()
-                page.locator("#markcanvas").click(position={"x":100,"y":150})
+                canvas = page.locator("#markcanvas")
+                if options.get("has_touch"):
+                    canvas.tap(position={"x":100,"y":150})
+                else:
+                    canvas.click(position={"x":100,"y":150})
                 page.locator("#note").fill("<img src=x onerror=alert(1)> Registro fictício")
                 page.locator("#prepare").click()
                 assert "Testa" in page.locator("#reportMarks0").inner_text()
@@ -52,8 +62,9 @@ def main():
                 dest=os.environ.get("EVIDENCE_DIR")
                 if dest:
                     Path(dest).mkdir(parents=True,exist_ok=True)
-                    page.screenshot(path=str(Path(dest)/f"documental-{width}.png"),full_page=True)
-                    page.pdf(path=str(Path(dest)/f"documental-{width}.pdf"),format="A4",print_background=True)
+                    page.screenshot(path=str(Path(dest)/f"documental-{label}.png"),full_page=True)
+                    if engine == "chromium":
+                        page.pdf(path=str(Path(dest)/f"documental-{label}.pdf"),format="A4",print_background=True)
                 assert page.locator("#report").is_visible()
                 page.locator("#edit").click()
                 page.locator("#clear").click()
@@ -68,6 +79,6 @@ def main():
                 assert not errors,errors
                 assert not network,network
                 context.close()
-                print(f"OK {width}x{height}: fluxo, isolamento das sessões, PDF, reset, zero rede e erros.")
-            browser.close()
+                browser.close()
+                print(f"OK {label}: fluxo, isolamento, acionamento da impressão, reset, zero rede e erros. PDF em Chromium; WebKit sem exportação headless.")
 if __name__=="__main__": main()
