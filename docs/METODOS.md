@@ -72,6 +72,20 @@ Foco: variância do Laplaciano de L* na pele (limiar provisório 1,5). Olhos: bl
 
 Sessão salva com: foto do rosto com cor corrigida (JPEG), imagem com marcações, 478 pontos, índices do rosto e das 15 zonas, contagens, ITA°, Hayashi, px/mm, foco, avisos de qualidade, tipo de detecção, correção de cor (ΔE) e versão do algoritmo. Comparação: transformação de similaridade (Umeyama 2D) entre 18 pontos estáveis (cantos dos olhos, dorso e ponta do nariz, testa, laterais do rosto); erro RMS em mm; avisos quando detecção, correção de cor ou versão diferem, ou quando o erro passa de 2 mm. Variação por zona = depois − antes (destaque a partir de ±5 pontos, provisório).
 
+## Evolução por região e procedimento (PRO 1.4)
+
+A série reúne as sessões do mesmo paciente com a mesma expressão, em ordem de data. As fotos aparecem alinhadas à primeira sessão pela mesma similaridade de 18 pontos. Para cada região (rosto inteiro e 15 zonas) e medida, a tabela mostra o valor inicial e o final (primeira e última sessão **com dado**), a diferença (final − inicial) e o número de sessões com dado.
+
+| Regra | Como o app aplica |
+|---|---|
+| Percentual | Só quando o valor inicial é maior que zero. Com base zero, mostra "base zero" e nenhum percentual. |
+| Dado ausente | Sessão sem a zona é lacuna: interrompe a linha do gráfico, aparece como "sem dado" e não entra como zero. |
+| Erro de medida | MDC95 da Validação só no rosto inteiro, com as duas sessões na versão do algoritmo em que foi medido e com o mesmo detector. Nas zonas ainda não há MDC validado: nenhuma diferença é classificada. A tabela da 1.4 não usa o limite provisório de 5 pontos. |
+| Comparabilidade | Avisa versão do algoritmo, detecção ou correção de cor diferentes, condições de captura diferentes (limites de `CAPTURA.comparar`), expressão sem registro, alinhamento acima de 2 mm e avisos de qualidade. No gráfico, sessão com versão, detecção ou correção de cor diferentes da primeira aparece com ponto vazado. |
+| Procedimentos | Lidos da ficha (`mdp_procedimentos`, só os que têm data) e das anotações feitas ao salvar a sessão. São marcados como datas de contexto, filtrados pela região da ficha quando há regiões. Um procedimento na data de uma sessão conta como feito depois da foto. O app nunca atribui a mudança ao procedimento. |
+
+A apresentação ao paciente (modo comercial) mostra as duas fotos alinhadas com controle deslizante, os índices do rosto inteiro antes e depois, os procedimentos do período e um aviso simples quando as condições diferem. Não mostra o código do paciente.
+
 ## Marcação por especialista e concordância
 
 Avaliadores identificados por código marcam lesões (centro e diâmetro) e traçam rugas sobre a foto com cor corrigida da sessão, sem ver a detecção do app por padrão. Lesões: pareamento guloso por distância, aceitando pares a até max(2 mm, soma dos raios); F1 = 2·VP/(n₁ + n₂). Rugas: traços rasterizados (0,5 mm) comparados à máscara do app ou de outro avaliador; precisão e sensibilidade com tolerância de 1 mm (dilatação), F1 das duas. Coordenadas exportadas em mm com origem no ponto médio dos cantos externos dos olhos, eixo x ao longo da linha dos olhos.

@@ -573,10 +573,10 @@ async def testar_expressoes(nav, url, foto, saida):
     confere(await pg.inner_text("#pReturn")=="0","cinco expressões no dia sem reavaliação artificial")
     await pg.click("#side [data-go=acomp]")
     await pg.wait_for_selector("#expSeq")
-    confere(await pg.locator("[data-sel]:checked").count()==0 and not await pg.is_visible("#trend"),"sem seleção automática de poses diferentes")
+    confere(await pg.locator("[data-sel]:checked").count()==0 and not await pg.is_visible("#trend") and not await pg.is_visible("#evo"),"sem seleção automática de poses diferentes")
     await pg.locator("[data-sel]").first.check()
     await pg.locator("[data-sel]").last.check()
-    confere(await pg.is_visible("#cmpbox .warn") and not await pg.is_visible("#cmpcv") and not await pg.is_visible("#trend"),"expressões distintas sem comparação ou gráfico conjunto")
+    confere(await pg.is_visible("#cmpbox .warn") and not await pg.is_visible("#cmpcv") and not await pg.is_visible("#trend") and not await pg.is_visible("#evo"),"expressões distintas sem comparação ou gráfico conjunto")
     for k in etapas:
         await pg.click(f'[data-exp="{k}"]')
         await pg.click("#expOpen")
@@ -698,6 +698,90 @@ async def testar_backup_drive(nav, url, foto, saida):
     await pg.click("#gdSair"); await pg.wait_for_timeout(500)
     confere("Não conectado" in await pg.inner_text("#gdEstado"), "desconectar volta ao estado inicial")
     confere(not erros, "sem erros de JavaScript no backup do Drive" + ("" if not erros else ": " + erros[0]))
+
+async def testar_evolucao(nav, url, foto, saida):
+    """PRO 1.4: série conhecida com lacuna, base zero, versão e correção de cor diferentes e procedimentos na ficha."""
+    erros = []
+    ctx = await nav.new_context(viewport={"width": 1366, "height": 1000})
+    pg = await ctx.new_page(); pg.on("pageerror", lambda e: erros.append(str(e)))
+    await entrar(pg, url + "?modo=comercial")
+    await pg.click("#side [data-go=analise]")
+    st = await analisar(pg, foto); confere("pronta" in st, f"evolução: análise base ({st})")
+    await pg.click("#bSave"); await pg.wait_for_timeout(400)
+    if await pg.is_visible("#svNew"): await pg.fill("#svNew", "EVO01")
+    await pg.fill("#svD", "2026-01-10"); await pg.fill("#svR", "Linha de base")
+    if await pg.is_visible("#svLimOk"): await pg.check("#svLimOk")
+    await pg.click("#svOk"); await pg.wait_for_timeout(1500)
+    # série com valores conhecidos (mesma foto, números controlados)
+    await pg.evaluate("""async()=>{const n=(await indexedDB.databases()).map(d=>d.name).find(x=>x.startsWith('mapa-da-pele-pro-'));
+      const d=await new Promise(r=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result)});
+      const st=m=>d.transaction('sessions',m).objectStore('sessions');
+      const all=await new Promise(r=>{const q=st('readonly').getAll();q.onsuccess=()=>r(q.result)});
+      const b=all.find(s=>s.code==='EVO01');
+      const z1=(s,v)=>{s.zones=s.zones.filter(z=>z.i!==1);if(v!=null)s.zones.push({...b.zones.find(z=>z.i===1)||{i:1,n:500,acne:0,spots:0,scars:0},i:1,wr:v})};
+      const mk=(id,data,wr,testa,acne,extra)=>{const s={...structuredClone({...b,img:null,mk:null,wrMask:null}),img:b.img,mk:b.mk,wrMask:b.wrMask,id,data,criadoEm:data+'T10:00:00Z',G:{...b.G,wr},counts:{...b.counts,acne},...extra};z1(s,testa);return s};
+      const ss=[mk('evo1','2026-01-10',40,30,0,{}),mk('evo2','2026-02-10',35,null,2,{}),mk('evo3','2026-03-10',30,24,3,{versao:'0.7.0'}),mk('evo4','2026-04-10',28,21,4,{calibracao:'teste-outra'})];
+      await new Promise(r=>{const t=d.transaction('sessions','readwrite'),o=t.objectStore('sessions');o.delete(b.id);ss.forEach(s=>o.put(s));t.oncomplete=r});d.close();
+      localStorage.setItem('mdp-mdc-'+b.versao+':u1',JSON.stringify({wr:5,red:5,pg:5,tex:5,sh:5,pares:30}));
+      __T.mdp_participantes.push({id:'pe1',codigo:'EVO01',profissional_id:'u1',situacao:'ativo'});
+      __T.mdp_procedimentos.push({id:'pr1',participante_id:'pe1',tipo:'toxina_botulinica',data:'2026-02-20',data_aproximada:false,regioes:['testa']},
+        {id:'pr2',participante_id:'pe1',tipo:'peeling_quimico',data:'2026-03-15',data_aproximada:true,regioes:['malar']},{id:'pr3',participante_id:'pe1',tipo:'outro',data:null,data_aproximada:false,regioes:[]})}""")
+    await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(800)
+    await pg.click('#plist [data-c="EVO01"]'); await pg.wait_for_selector("#evoTab tbody tr")
+    await pg.wait_for_function("document.querySelectorAll('#evoFotos canvas').length===4")
+    linha = lambda nome: pg.locator(f'#evoTab tr[data-linha="{nome}"] td').all_inner_texts()
+    r = await linha("Linhas e rugas")
+    confere(r[1].startswith("40") and r[2].startswith("28") and r[3] == "−12" and r[4] == "−30%", f"par conhecido no rosto inteiro: {r}")
+    av = await pg.inner_text("#evoAv")
+    confere("Acima do erro de medida" in r[6] and "correção de cor diferente" in av, f"MDC validado aplicado e diferença de cor sinalizada: {r[6]} | {av}")
+    a = await linha("Pontos de acne (n)")
+    confere(a[1].startswith("0") and "base zero" in a[4] and "%" not in a[4], f"base zero sem percentual: {a}")
+    leg = await pg.inner_text("#evoLeg")
+    confere("Toxina botulínica" in leg and "Peeling químico" in leg and "data aproximada" in leg and "Outro" not in leg, f"procedimentos com data no gráfico: {leg}")
+    confere("Ponto vazado" in leg, "sessão com versão diferente marcada no gráfico")
+    confere(await pg.locator("#evoG line[stroke-dasharray]").count() == 2, "duas marcas de procedimento")
+    fotos = await pg.inner_text("#evoFotos")
+    confere("após 1 procedimento" in fotos, "foto indica procedimento antes dela")
+    await pg.select_option("#evoMet", "wr")
+    t = await linha("Testa")
+    confere(t[1].startswith("30") and t[2].startswith("21") and t[3] == "−9" and "3 de 4" in t[5] and "lacunas" in t[5], f"lacuna na região conta só sessões com dado: {t}")
+    confere("erro de medida" not in t[6], "MDC não aplicado a região não validada")
+    await pg.select_option("#evoReg", "1")
+    confere("sem dado" in await pg.inner_html("#evoG"), "lacuna marcada no gráfico")
+    leg = await pg.inner_text("#evoLeg")
+    confere("Toxina botulínica" in leg and "Peeling" not in leg, "procedimentos filtrados pela região")
+    txt = (await pg.inner_text("#evo")).lower()
+    confere(not any(p in txt for p in ["graças", "causou", "efeito do procedimento", "resultado do tratamento", "melhorou", "piorou"]), "sem atribuição causal")
+    confere("contexto" in txt and "outras causas" in txt, "datas de procedimento descritas como contexto")
+    await pg.locator("#evo").screenshot(path=os.path.join(saida, "evolucao_pc.png"))
+    # duas fotos escolhidas pela linha do tempo
+    await pg.click('[data-evofoto="evo2"]'); await pg.wait_for_timeout(600)
+    await pg.wait_for_selector("#evoFotos")
+    sel = await pg.eval_on_selector_all('#evoFotos [aria-pressed="true"]', "l=>l.map(b=>b.dataset.evofoto)")
+    confere(len(sel) == 2 and "evo2" in sel, f"foto da linha do tempo entra na comparação: {sel}")
+    confere(await pg.is_visible("#cmpcv"), "comparação com controle deslizante abaixo")
+    await pg.click("#evoApr"); await pg.wait_for_selector("#evStage[open]")
+    ap = await pg.inner_text("#evStage")
+    confere("EVO01" not in ap and "Evolução" in ap and "não são um diagnóstico" in ap.lower(), "apresentação ao paciente sem código")
+    await pg.locator("#evSplit").fill("20")
+    await pg.screenshot(path=os.path.join(saida, "evolucao_apresentacao_pc.png"))
+    await pg.click("#evExit"); confere(not await pg.is_visible("#evStage"), "sair da apresentação")
+    await pg.click("#cmpPdf"); await baixar_pdf(pg, saida, "evolucao_14")
+    for nome, w, h in [("cel", 390, 844)]:
+        await pg.set_viewport_size({"width": w, "height": h}); await pg.wait_for_timeout(400)
+        confere(await pg.locator("#evo").evaluate("el=>el.getBoundingClientRect().right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1"), f"{nome} • painel de evolução cabe na tela")
+        await pg.locator("#evo").screenshot(path=os.path.join(saida, f"evolucao_{nome}.png"))
+        await pg.click("#evoApr"); await pg.wait_for_selector("#evStage[open]")
+        confere(await pg.locator("#evStage").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), f"{nome} • apresentação cabe na tela")
+        await pg.screenshot(path=os.path.join(saida, f"evolucao_apresentacao_{nome}.png"))
+        await pg.click("#evExit")
+    # modo pesquisa: mesmo painel, sem apresentação ao paciente
+    await pg.set_viewport_size({"width": 1366, "height": 1000})
+    await pg.goto(url + "?modo=pesquisa"); await pg.wait_for_timeout(600); await entrar(pg, url)
+    await pg.click("#side [data-go=acomp]"); await pg.wait_for_timeout(800)
+    await pg.click('#plist [data-c="EVO01"]'); await pg.wait_for_selector("#evoTab tbody tr")
+    confere(await pg.is_visible("#evo") and not await pg.is_visible("#evoApr"), "pesquisa: painel sem botão de apresentação")
+    confere(not erros, "evolução sem erros de JavaScript " + str(erros[:2]))
     await ctx.close()
 
 async def main(a):
@@ -803,6 +887,7 @@ async def main(a):
         if a.foto: await testar_captura(nav, url, a.foto, a.saida)
         if a.foto: await testar_backup_drive(nav, url, a.foto, a.saida)
         if a.foto: await testar_expressoes(nav, url, a.foto, a.saida)
+        if a.foto: await testar_evolucao(nav, url, a.foto, a.saida)
         await nav.close()
     srv.shutdown(); shutil.rmtree(pasta, ignore_errors=True)
     confere(not erros, "sem erros de JavaScript" + ("" if not erros else ": " + " | ".join(erros[:5])))
