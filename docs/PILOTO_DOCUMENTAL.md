@@ -53,3 +53,7 @@ Executar apenas em ambiente de teste autorizado; gerar build segregado pelo coma
 - [ ] Testar VoiceOver/TalkBack: rótulos, ordem de foco, leitura dos controles e alternativa por regiões aos pontos livres.
 
 Aceite: todos os itens aprovados nos dois sistemas físicos e desktop, sem falha crítica; registrar limitações específicas, não aprovar por inferência. A coordenação decide liberação separadamente após resolver #25.
+
+## Sprint PRO 1.5.3 — demonstração portátil
+
+A CI gera o build isolado, renomeia o HTML como `Mapa_da_Pele_PRO_Demonstracao.html` e publica o artefato `piloto-documental-portatil` com `SHA256SUMS.txt` após testes aprovados. O pacote contém somente HTML autônomo e checksum, não contém fotos reais, modelos, banco ou segredos. O artefato é de teste, acessível pelo GitHub conforme permissões do repositório; não é deploy público. Baixar, descompactar o artefato e abrir HTML no navegador local. Android/iOS podem abrir HTML como prévia sem executar JavaScript; nesse caso, registrar a limitação e usar o ambiente de teste autorizado ou desktop. Não usar dados reais. Homologação física permanece pendente; seguir o roteiro acima. 
