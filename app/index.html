@@ -620,7 +620,7 @@ body[data-modo=comercial] .so-pesquisa,body:not([data-modo=comercial]) .so-comer
   <h2 id="pdfT">Relatório em PDF</h2><p class="muted" id="pdfSub"></p>
   <label>Nome do cliente no relatório (opcional, não fica salvo)<input id="pdfNome" maxlength="80" autocomplete="off"></label>
   <p class="muted" style="font-size:14px" id="pdfMarca"></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="pdfOk">Gerar PDF</button><button id="pdfX">Cancelar</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="pdfOk">Gerar PDF</button><button id="pdfShare" type="button" hidden>Preparar compartilhamento</button><button id="pdfX">Cancelar</button></div>
 </div></div>
 <style>
 #rugDlg{width:min(1140px,98vw);max-width:98vw;max-height:96dvh;padding:0;border:0;border-radius:18px;color:#163739;background:#f5f9f9}
@@ -2678,21 +2678,51 @@ async function montarPDF(canvases,titulo){
   put(`trailer\n<< /Size ${info+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(partes,{type:'application/pdf'})}
 
-let PDFREQ=null;
-function pedirPDF(req){PDFREQ=req;const M=lerMarca(),P=PERFIL||{};
+let PDFREQ=null,PDFSHARE=null,PDFSHARESEQ=0;
+function aceitaPDFShare(){
+  try{return MODO==='comercial'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[new File([''], 'relatorio.pdf',{type:'application/pdf'})]})}catch(e){return false}}
+function limparPDFShare(){
+  PDFSHARE=null;PDFSHARESEQ++;const b=$('pdfShare');b.disabled=false;b.textContent='Preparar compartilhamento';b.hidden=!aceitaPDFShare();$('pdfOk').disabled=false;$('pdfNome').disabled=false}
+function fecharPDF(){ $('pdfdlg').hidden=true;limparPDFShare() }
+function pedirPDF(req){PDFREQ=req;limparPDFShare();const M=lerMarca(),P=PERFIL||{};
   $('pdfSub').textContent=req.desc;$('pdfNome').value='';
   $('pdfMarca').innerHTML=(M.clinica||M.logo?`Marca: <b>${esc(M.clinica||P.nome||'')}</b>${M.logo?' com logotipo':''}.`:'Sem marca configurada: o relatório sai com seu nome e registro.')+' <button class="lnk" id="pdfConta" type="button">'+(M.clinica||M.logo?'Alterar':'Configurar marca')+'</button>';
-  $('pdfConta').onclick=()=>{$('pdfdlg').hidden=true;openConta()};
+  $('pdfConta').onclick=()=>{fecharPDF();openConta()};
   $('pdfdlg').hidden=false;$('pdfNome').focus()}
-$('pdfX').onclick=()=>{$('pdfdlg').hidden=true};
-$('pdfdlg').onkeydown=e=>{if(e.key=='Escape')$('pdfdlg').hidden=true};
-$('pdfOk').onclick=async()=>{if(!PDFREQ)return;const nome=$('pdfNome').value.trim(),q=PDFREQ;$('pdfOk').disabled=true;$('pdfOk').textContent='Montando…';
+$('pdfX').onclick=fecharPDF;
+$('pdfdlg').onkeydown=e=>{if(e.key=='Escape')fecharPDF()};
+$('pdfNome').addEventListener('input',limparPDFShare);
+$('pdfShare').onclick=async()=>{
+  if(!PDFREQ||$('pdfdlg').hidden||!aceitaPDFShare())return;
+  const b=$('pdfShare'),q=PDFREQ,nome=$('pdfNome').value.trim(),seq=PDFSHARESEQ;
+  if(PDFSHARE){
+    const file=PDFSHARE;b.disabled=true;
+    try{
+      await navigator.share({files:[file]});
+      if(seq===PDFSHARESEQ)fecharPDF()
+    }catch(e){if(seq===PDFSHARESEQ&&e?.name!=='AbortError')msg('Não foi possível compartilhar. Use Gerar PDF para baixar o arquivo.')}
+    finally{if(seq===PDFSHARESEQ)b.disabled=false}
+    return
+  }
+  b.disabled=true;$('pdfOk').disabled=true;$('pdfNome').disabled=true;b.textContent='Preparando…';
+  try{
+    try{await Promise.all(['400 10px Inter','600 10px Inter','700 10px Inter','600 10px "IBM Plex Mono"'].map(f=>document.fonts.load(f)))}catch(e){}
+    const M=lerMarca(),pags=q.tipo==='evolucao'?await relEvolucao(q.a,q.b,M,nome):await relAvaliacao(q.s,M,nome);
+    const blob=await montarPDF(pags,q.titulo);
+    if(seq!==PDFSHARESEQ||$('pdfdlg').hidden)return;
+    const file=new File([blob],q.arquivo,{type:'application/pdf'});
+    if(!navigator.canShare({files:[file]})){msg('Este dispositivo não aceita o PDF para compartilhamento. Use Gerar PDF.');return}
+    PDFSHARE=file;b.textContent='Compartilhar PDF';status('PDF preparado. Toque em Compartilhar PDF e escolha o destinatário.')
+  }catch(e){if(seq===PDFSHARESEQ)msg('Não foi possível preparar o PDF. Use Gerar PDF.')}
+  finally{if(seq===PDFSHARESEQ){b.disabled=false;$('pdfOk').disabled=false;$('pdfNome').disabled=false;if(!PDFSHARE)b.textContent='Preparar compartilhamento'}}
+};
+$('pdfOk').onclick=async()=>{if(!PDFREQ)return;limparPDFShare();const nome=$('pdfNome').value.trim(),q=PDFREQ;$('pdfOk').disabled=true;$('pdfShare').disabled=true;$('pdfNome').disabled=true;$('pdfOk').textContent='Montando…';
   try{try{await Promise.all(['400 10px Inter','600 10px Inter','700 10px Inter','600 10px "IBM Plex Mono"'].map(f=>document.fonts.load(f)))}catch(e){}
     const M=lerMarca(),pags=q.tipo=='evolucao'?await relEvolucao(q.a,q.b,M,nome):await relAvaliacao(q.s,M,nome);
     const blob=await montarPDF(pags,q.titulo);window.__ultimoPDF=blob;
-    const ok=await saveFile(q.arquivo,blob,'application/pdf');$('pdfdlg').hidden=true;status(ok?'Relatório em PDF pronto.':'Download cancelado.')}
+    const ok=await saveFile(q.arquivo,blob,'application/pdf');fecharPDF();status(ok?'Relatório em PDF pronto.':'Download cancelado.')}
   catch(e){console.error(e);msg('Não foi possível montar o PDF: '+(e&&e.message||e))}
-  finally{$('pdfOk').disabled=false;$('pdfOk').textContent='Gerar PDF'}};
+  finally{$('pdfOk').disabled=false;$('pdfShare').disabled=false;$('pdfNome').disabled=false;$('pdfOk').textContent='Gerar PDF'}};
 $('bPdf').onclick=()=>{const s=sessaoAtual();if(!s)return;
   pedirPDF({tipo:'avaliacao',s,desc:'Avaliação da foto analisada agora.',titulo:'Relatório de avaliação da pele',arquivo:`relatorio-avaliacao-${today()}.pdf`})};
 
